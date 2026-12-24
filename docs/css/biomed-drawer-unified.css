@@ -1,0 +1,167 @@
+/* One navigation surface. Keep visibility permissions in the existing DOM and JS. */
+html body #drawerBackdrop:is(#drawerBackdrop) .drawer {
+  --drawer-row: #173757;
+  --drawer-row-focus: #244968;
+  --drawer-panel: #0d2744;
+  --drawer-gold: #f3cf8a;
+  --drawer-control-accent: #91ded2;
+  --drawer-ink: #f1f7fd;
+  --drawer-border: #56738c;
+  background: #0a203a !important;
+  color: var(--drawer-ink) !important;
+  scrollbar-color: #6f8ba3 #0a203a;
+}
+html body #drawerBackdrop:is(#drawerBackdrop) .drawer-head {
+  background: #0d2744 !important;
+  color: var(--drawer-ink) !important;
+  border-bottom: 1px solid var(--drawer-border);
+}
+html body #drawerBackdrop:is(#drawerBackdrop) .drawer-head .drawer-close {
+  background: var(--drawer-row) !important;
+  border: 1px solid var(--drawer-border) !important;
+}
+html body #drawerBackdrop:is(#drawerBackdrop) :is(#mainRoutes,.drawer-items) {
+  padding: 0 11px;
+  margin: 0;
+  gap: 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+html body #drawerBackdrop:is(#drawerBackdrop) .drawer-items .drawer-group {
+  margin: 0;
+  padding: 6px 0 0;
+  gap: 6px;
+  border: 0;
+}
+html body #drawerBackdrop:is(#drawerBackdrop) :is(#mainRoutes .bioNavLabel,.drawer-items .drawer-group-title) {
+  margin: 6px 0 2px;
+  padding: 4px 1px 5px;
+  color: var(--drawer-gold) !important;
+  border: 0;
+  line-height: 1.5;
+  font-family: inherit;
+  font-size: .82rem;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+html body #drawerBackdrop:is(#drawerBackdrop) #mainRoutes button,
+html body #drawerBackdrop:is(#drawerBackdrop) .drawer .drawer-items .drawer-group > .themed-btn:not(.atlas-routed),
+html[data-theme="dark"] body.dark-mode #drawerBackdrop:is(#drawerBackdrop) .drawer .drawer-items .drawer-group > .themed-btn:not(.atlas-routed) {
+  min-height: 46px;
+  padding: 8px 12px;
+  width: 100%;
+  color: var(--drawer-ink) !important;
+  background: var(--drawer-row) !important;
+  border: 1px solid var(--drawer-border) !important;
+  border-radius: 12px;
+  box-shadow: none !important;
+  text-align: start;
+  line-height: 1.4;
+  text-decoration: none;
+}
+html body #drawerBackdrop:is(#drawerBackdrop) .drawer .drawer-items .drawer-group > .themed-btn:not(.atlas-routed)::before {
+  content: "";
+  display: inline-block;
+  width: .64rem;
+  height: .64rem;
+  margin-inline-end: .8rem;
+  border: 1px solid var(--drawer-control-accent);
+  border-radius: 2px;
+  transform: rotate(45deg);
+  vertical-align: .08em;
+}
+html body #drawerBackdrop:is(#drawerBackdrop) #mainRoutes button svg {color: var(--drawer-control-accent)}
+html body #drawerBackdrop:is(#drawerBackdrop) #mainRoutes button:hover,
+html body #drawerBackdrop:is(#drawerBackdrop) .drawer .drawer-items .drawer-group > .themed-btn:not(.atlas-routed):hover,
+html[data-theme="dark"] body.dark-mode #drawerBackdrop:is(#drawerBackdrop) .drawer .drawer-items .drawer-group > .themed-btn:not(.atlas-routed):hover {
+  background: var(--drawer-row-focus) !important;
+}
+html body #drawerBackdrop:is(#drawerBackdrop) #mainRoutes button[aria-current="true"] {
+  background: #08635f !important;
+  border-color: #75bdb7 !important;
+  border-inline-start: 4px solid var(--drawer-control-accent) !important;
+}
+html body #drawerBackdrop:is(#drawerBackdrop) .drawer :is(button,a):focus-visible {
+  outline: 3px solid var(--drawer-control-accent);
+  outline-offset: 2px;
+}
+html body #drawerBackdrop:is(#drawerBackdrop) .drawer-footer-credit {
+  margin: 4px 11px 0;
+  padding: 12px 8px;
+  color: #d4e5f4 !important;
+  border-top: 1px solid var(--drawer-border);
+  background: transparent !important;
+}
+/* The global dark-theme catch-all must not paint nested drawer sections. */
+html[data-theme="dark"] body.dark-mode #drawerBackdrop:is(#drawerBackdrop) .drawer {
+  background: #0a203a !important;
+  color: var(--drawer-ink) !important;
+}
+html[data-theme="dark"] body.dark-mode #drawerBackdrop:is(#drawerBackdrop) .drawer :is(#mainRoutes,.drawer-items,.drawer-group,.drawer-footer-credit) {
+  background: transparent !important;
+}
+html[data-theme="dark"] body.dark-mode #drawerBackdrop:is(#drawerBackdrop) .drawer :is(.bioNavLabel,.drawer-group-title) {
+  color: var(--drawer-gold) !important;
+}
+html[data-theme="dark"] body.dark-mode #drawerBackdrop:is(#drawerBackdrop) .drawer .drawer-footer-credit {
+  color: #d4e5f4 !important;
+}
+
+/* Uniform royal-navy rows with a restrained champagne-gold outline.
+   A disclosure differs only by its chevron; no background changes on expansion. */
+html body #drawerBackdrop:is(#drawerBackdrop) #mainRoutes :is(button,a.themed-btn,.bioDrawerDisclosure > summary),
+html[data-theme="dark"] body.dark-mode #drawerBackdrop:is(#drawerBackdrop) #mainRoutes :is(button,a.themed-btn,.bioDrawerDisclosure > summary) {
+  background: var(--drawer-row) !important;
+  color: var(--drawer-ink) !important;
+  border: 1px solid #c4a76c !important;
+  border-radius: 11px;
+  min-height: 46px;
+  padding: 10px 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  box-sizing: border-box;
+  width: 100%;
+}
+html body #drawerBackdrop:is(#drawerBackdrop) #mainRoutes .bioDrawerDisclosure {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0;
+}
+html body #drawerBackdrop:is(#drawerBackdrop) #mainRoutes .bioDrawerBody {
+  padding: 6px 0 4px;
+}
+html body #drawerBackdrop:is(#drawerBackdrop) #mainRoutes :is(button,a.themed-btn,.bioDrawerDisclosure > summary):hover,
+html[data-theme="dark"] body.dark-mode #drawerBackdrop:is(#drawerBackdrop) #mainRoutes :is(button,a.themed-btn,.bioDrawerDisclosure > summary):hover {
+  background: var(--drawer-row) !important;
+  border-color: var(--drawer-gold) !important;
+}
+html body #drawerBackdrop:is(#drawerBackdrop) #mainRoutes button[aria-current="true"],
+html[data-theme="dark"] body.dark-mode #drawerBackdrop:is(#drawerBackdrop) #mainRoutes button[aria-current="true"] {
+  background: var(--drawer-row) !important;
+  border: 2px solid var(--drawer-gold) !important;
+  padding: 9px 11px;
+  box-shadow: none !important;
+}
+html body #drawerBackdrop:is(#drawerBackdrop) #mainRoutes button svg,
+html body #drawerBackdrop:is(#drawerBackdrop) #mainRoutes .bioDrawerDisclosure > summary::after {
+  color: var(--drawer-gold) !important;
+}
+html body #drawerBackdrop:is(#drawerBackdrop) #mainRoutes :is(button,a.themed-btn,.bioDrawerDisclosure > summary):focus-visible {
+  outline: 3px solid var(--drawer-gold) !important;
+  outline-offset: 2px;
+}
+
+/* Nested destinations retain the navy fill but use a fine white border,
+   distinguishing them from the gold-framed expandable groups. */
+html body #drawerBackdrop:is(#drawerBackdrop) #mainRoutes .bioDrawerBody :is(button,a.themed-btn),
+html[data-theme="dark"] body.dark-mode #drawerBackdrop:is(#drawerBackdrop) #mainRoutes .bioDrawerBody :is(button,a.themed-btn) {
+  border-color: #fff !important;
+}
+html body #drawerBackdrop:is(#drawerBackdrop) #mainRoutes .bioDrawerBody button[aria-current="true"],
+html[data-theme="dark"] body.dark-mode #drawerBackdrop:is(#drawerBackdrop) #mainRoutes .bioDrawerBody button[aria-current="true"] {
+  border-color: #fff !important;
+}
+html body #drawerBackdrop:is(#drawerBackdrop) #mainRoutes .bioDrawerBody :is(button,a.themed-btn):focus-visible {
+  outline-color: #fff !important;
+}

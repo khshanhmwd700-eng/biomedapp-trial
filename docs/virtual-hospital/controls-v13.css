@@ -1,0 +1,54 @@
+/* Original hospital simulation HUD: two genuinely different control profiles. */
+#hudTop{align-items:center}
+#profileSwitch{display:flex;gap:3px;pointer-events:auto;background:#122f41d9;border:1px solid #c5dde2a0;padding:3px;border-radius:14px;flex-shrink:0;direction:rtl}
+#profileSwitch button{min-height:34px;border:0;border-radius:10px;background:transparent;color:#eef7fa;padding:5px 12px;font-size:13px;font-weight:700}
+#profileSwitch button[aria-pressed=true]{background:#e6fcf7;color:#125e60;box-shadow:0 2px 9px #061d2b44}
+#quickTraining #inventoryOpen{position:static;width:auto;max-width:none;min-width:0;background:#183c50e8;color:#fff;border-color:#8fbdc7}
+#navMini .control-config{display:grid;gap:7px}
+.control-config label{font-size:14px;color:#315364;font-weight:600}
+.control-config output{float:left;color:#117e77}
+.control-config input[type=range]{width:100%;accent-color:#137d79;min-height:30px}
+.control-config .checkline{display:flex;align-items:center;gap:8px;font-size:13px}
+.control-config input[type=checkbox]{accent-color:#137d79;width:19px;height:19px;flex:none}
+#movementDeck{left:clamp(15px,4vw,36px);bottom:max(23px,env(safe-area-inset-bottom));gap:7px}
+#moveHeader{background:none;padding:0;justify-content:flex-start;width:auto}
+#movementDeck #controlMode{border:1px solid #d9edf0a0;background:#152e3d9e;color:#fff;border-radius:99px;font-size:12px;padding:4px 13px;min-height:32px;box-shadow:none}
+#moveStick{width:clamp(132px,36vw,174px);height:clamp(132px,36vw,174px);background:#122e3b35;border:2px solid #e4f3f3c0;box-shadow:inset 0 0 0 7px #eef9f61a,0 3px 10px #0a273033;cursor:grab}
+#moveStick:before{inset:15%;border:1px solid #c8e2e37d;transform:translate(var(--origin-x,0px),var(--origin-y,0px));transition:none}
+#moveStick .stick-thumb{width:44%;height:44%;background:radial-gradient(circle at 32% 25%,#f3fffce8,#9bc9cbd6 65%,#477884e8);border:2px solid #f7fffde0;box-shadow:0 3px 12px #153c4d70,inset 0 0 0 4px #f3fff51f}
+#moveStick.engaged{border-color:#efffffcf;box-shadow:inset 0 0 0 7px #6acbb74d,0 3px 15px #13374666}
+.stick-n,.stick-s,.stick-w,.stick-e{font-size:17px;text-shadow:0 1px 3px #122f40}
+#lookDeck{right:clamp(10px,2.6vw,28px);bottom:max(16px,env(safe-area-inset-bottom));gap:12px}
+#lookDeck #lookStick{display:none;width:91px;height:91px;align-self:flex-end;background:#152e3e69;border-color:#e8f4f5aa;box-shadow:none}
+#app[data-profile=mobile][data-look-pad=true] #lookStick{display:block}
+#actionCluster{display:grid;grid-template-columns:repeat(2,60px);grid-template-rows:repeat(3,60px);gap:9px;align-items:center;justify-items:center;pointer-events:none;direction:ltr}
+#lookDeck .game-action{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:58px;height:58px;min-width:0;min-height:0;border-radius:50%;padding:2px;color:#fff;background:#173646ad;border:1.5px solid #d7edf1cc;box-shadow:0 3px 10px #102f3940,inset 0 0 0 3px #e6f9f510;font-size:11px;font-weight:700;line-height:1.1;touch-action:manipulation;white-space:nowrap;pointer-events:auto}
+#lookDeck .game-action svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#lookDeck .game-action circle:first-child{fill:currentColor;stroke:none}
+#lookDeck .game-action kbd{display:none;font-family:inherit}
+#lookDeck #perspective{width:58px;min-width:0;max-width:none}
+#lookDeck .run-action{grid-column:2;grid-row:1}
+#lookDeck .camera-action{grid-column:1;grid-row:1}
+#lookDeck .interact-action{grid-column:2;grid-row:2;width:68px;height:68px;background:#147e77dc;border-color:#d7fff0;box-shadow:0 3px 15px #0c58465e;z-index:1}
+#lookDeck .talk-action{grid-column:1;grid-row:2}
+#lookDeck .stop-action{grid-column:2;grid-row:3;width:49px;height:49px;background:#183748ab}
+#lookDeck .stop-action svg{width:19px;height:19px}
+#lookDeck #speedToggle[aria-pressed=true]{background:#c18b35dc;border-color:#ffe4a0;box-shadow:0 0 0 3px #ecca7040}
+#lookDeck .game-action:active{transform:scale(.95);background:#166c70}
+#touchHint{position:absolute;bottom:9px;left:50%;transform:translateX(-50%);font-size:11px;color:white;background:#142f4080;padding:4px 9px;border-radius:30px;pointer-events:none;white-space:nowrap}
+#desktopControls{display:none}
+#app[data-profile=desktop] #movementDeck,#app[data-profile=desktop] #touchHint{display:none}
+#app[data-profile=desktop] #desktopControls{position:absolute;z-index:10;left:14px;bottom:15px;display:flex;align-items:center;gap:12px;direction:ltr;background:#142f43df;color:#e8f6f8;padding:11px 12px;border:1px solid #a0c4cd8c;border-radius:12px;max-width:calc(100% - 28px)}
+.keys-group{display:grid;justify-items:center;gap:3px}.keys-group>div{display:flex;gap:3px}.keys-group kbd{display:grid;place-items:center;width:25px;height:25px;border-radius:5px;background:#dcebf020;border:1px solid #c4e3e386;font-weight:bold;color:#fff;font:600 13px Arial}
+.desktop-hints{display:grid;direction:rtl;text-align:left;gap:3px;font-size:12px}.desktop-hints b{font-size:13px;color:white}
+#mouseLook{min-height:36px;white-space:nowrap;background:#226b72;color:#fff;font-size:13px;border-color:#8bced3;padding:6px 10px}
+#mouseLook[aria-pressed=true]{background:#e6fcf7;color:#164f54}
+#app[data-profile=desktop] #actionCluster{grid-template-columns:repeat(5,57px);grid-template-rows:60px;gap:8px;direction:rtl}
+#app[data-profile=desktop] #lookDeck .game-action{width:56px;height:56px;grid-column:auto;grid-row:auto;gap:0}
+#app[data-profile=desktop] #lookDeck .game-action svg{width:19px;height:19px}
+#app[data-profile=desktop] #lookDeck .game-action kbd{display:block;background:#e8f5f51a;color:#d6eeee;border-radius:4px;padding:1px 4px;font-size:9px}
+#viewport.menu-open #desktopControls,#viewport.panel-open #desktopControls,#viewport.menu-open #touchHint,#viewport.panel-open #touchHint{visibility:hidden;pointer-events:none}
+#viewport #toast{bottom:clamp(205px,28vh,255px)}
+@media(max-width:850px){#app[data-profile=desktop] #desktopControls{bottom:88px;padding:7px 8px;gap:7px}.desktop-hints span:last-child{display:none}#app[data-profile=desktop] #actionCluster{grid-template-columns:repeat(5,51px);gap:6px}#app[data-profile=desktop] #lookDeck .game-action{width:50px;height:50px}}
+@media(max-width:750px){#hudTop #floorBadge{max-width:55%;padding:6px 9px}#profileSwitch button{font-size:12px;padding:5px 9px;min-height:32px}#quickTraining{top:53px;gap:4px}#quickTraining button{min-height:38px;font-size:11px;padding:4px 2px}#movementDeck{left:15px;bottom:max(26px,env(safe-area-inset-bottom))}#lookDeck{right:11px;bottom:max(16px,env(safe-area-inset-bottom))}#actionCluster{grid-template-columns:repeat(2,55px);grid-template-rows:repeat(3,57px);gap:8px}#lookDeck .game-action,#lookDeck #perspective{width:54px;height:54px;font-size:10.5px}#lookDeck .interact-action{width:62px;height:62px}#lookDeck .stop-action{width:46px;height:46px}#lookDeck .game-action svg{width:24px;height:24px}#touchHint{font-size:10px;bottom:5px}#app[data-profile=desktop] #desktopControls{max-width:calc(100% - 18px);left:9px}#app[data-profile=desktop] #lookDeck{bottom:12px}}
+@media(max-height:550px) and (orientation:landscape){#movementDeck{bottom:13px;left:24px}#moveStick{width:120px;height:120px}#lookDeck{bottom:10px;right:15px}#actionCluster{grid-template-rows:repeat(2,49px);grid-template-columns:repeat(3,48px);gap:7px}#lookDeck .game-action,#lookDeck #perspective{width:48px;height:48px;font-size:10px}#lookDeck .interact-action{width:54px;height:54px;grid-column:3;grid-row:2}#lookDeck .run-action{grid-column:3;grid-row:1}#lookDeck .camera-action{grid-column:2;grid-row:1}#lookDeck .talk-action{grid-column:2;grid-row:2}#lookDeck .stop-action{grid-column:1;grid-row:2}#lookDeck .game-action svg{width:20px;height:20px}#touchHint{bottom:2px}#quickTraining{top:50px;left:auto;right:8px}#quickTraining button{min-width:91px;min-height:33px;font-size:12px}#app[data-profile=desktop] #desktopControls{bottom:9px}.desktop-hints span:last-child{display:none}}

@@ -1,0 +1,3 @@
+#research-check{min-height:44px;max-width:100%;padding:.65rem 1rem;border:1px solid #0e6d67;border-radius:.65rem;background:#096d6c;color:#fff;font:inherit;font-weight:700;overflow-wrap:anywhere;cursor:pointer}
+#research-check:disabled{opacity:.65;cursor:not-allowed}
+#research-result{padding:.75rem 1rem;border-inline-start:3px solid #0e6d67;border-radius:.5rem;background:light-dark(#e8f7f5,#163947);overflow-wrap:anywhere}

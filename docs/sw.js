@@ -1,0 +1,139 @@
+/* BIOMEDAPP v354 public offline education only. No account/session/owner/private caches. */
+const CACHE_NAME='biomed-encyclopedia-v354-public-education';
+const SCOPE=new URL(self.registration.scope);
+const absolute=p=>new URL(p,SCOPE).href;
+const ASSETS={"core":["offline-education.html","offline-education.css","offline-education.js","js/scientific-content-en.js?v=184","js/scientific-assistant-local.js?v=184","js/catalogue-photos.js?v=200","assets/brand/entry-app-192-v70.png","assets/brand/entry-app-512-v70.png","manifest.json"],"groups":{"scientific-assistant.html":["css/section-back.css?v=151","js/atlas-return.js?v=102","js/scientific-assistant-language.js?v=140","js/scientific-assistant-local.js?v=184","js/scientific-assistant.js?v=139","js/scientific-content-en.js?v=184","preview-records.css","scientific-assistant.html"],"beam-bending-lab.html":["beam-bending-lab.html","css/section-back.css?v=151","js/atlas-return.js?v=1","js/beam-bending-core.mjs","js/beam-bending-lab-language.js?v=142","js/beam-bending-lab.mjs?v=reset125","js/biomed-lab-language.js?v=142","vendor/three/three.module.min.js"],"common-mode-noise-lab.html":["common-mode-noise-lab.html","css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/common-mode-noise-lab-language.js?v=142"],"prosthetics-joint-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/prosthetics-joint-lab-language.js?v=208","prosthetics-joint-lab.html"],"prosthetics-load-balance-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/prosthetics-load-balance-lab-language.js?v=216-balance-entry","prosthetics-load-balance-lab.html"],"prosthetics-fixture-check.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=145","js/prosthetics-fixture-check-language.js?v=145","prosthetics-fixture-check.html"],"quantizer-range-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/quantizer-range-lab-language.js?v=142","quantizer-range-lab.html"],"sampling-twins-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/sampling-twins-lab-language.js?v=142","sampling-twins-lab.html"],"sensor-calibration-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/sensor-calibration-lab-language.js?v=142","sensor-calibration-lab.html"],"signal-transients-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/signal-transients-lab-language.js?v=214","signal-transients-lab.html"]},"photos":["assets/photos/review/ankle-foot-orthosis.jpg","assets/photos/review/audiometer.jpg","assets/photos/review/balance.jpg","assets/photos/review/infrared-thermometer.jpg","assets/photos/review/lab-incubator.jpg","assets/photos/review/ph-meter.jpg","assets/photos/review/smart-wheelchair.jpg","assets/photos/review/vernier-caliper.jpg","assets/photos/v188-device-03.webp","assets/photos/v188-device-05.webp","assets/photos/v188-device-06.webp","assets/photos/v188-device-11.webp","assets/photos/v188-device-17.webp","assets/photos/v188-device-20.webp","assets/photos/v188-device-21.webp","assets/photos/v188-device-22.webp","assets/photos/v191-device-19.webp","assets/photos/v192-device-12.webp","assets/photos/v192-device-13.webp","assets/photos/v192-device-23.webp","assets/photos/v200-device-04.webp"]};
+
+const roots=new Set([absolute('./'),absolute('index.html')]);
+const groupEntries=Object.entries(ASSETS.groups);
+const pageAliases=new Map();
+for(const p of ['offline-education.html',...Object.keys(ASSETS.groups)]){
+ const key=absolute(p);pageAliases.set(key,key);pageAliases.set(absolute(p.replace(/\.html$/,'')),key);
+}
+const staticURLs=new Set([...ASSETS.core,...ASSETS.photos,...groupEntries.flatMap(([,v])=>v)].map(absolute));
+function responseValid(res,url){
+ if(!res||res.status!==200||res.type!=='basic')return false;
+ const final=new URL(res.url||url);
+ if(final.origin!==SCOPE.origin)return false;
+ if(final.href!==url&&pageAliases.get(final.href)!==url)return false;
+ if(final.href===url&&res.redirected)return false;
+ if(/\b(?:private|no-store)\b/i.test(res.headers.get('cache-control')||'')||/(?:^|,)\s*(?:authorization|cookie|\*)\s*(?:,|$)/i.test(res.headers.get('vary')||''))return false;
+ const n=new URL(url).pathname.toLowerCase(),ct=(res.headers.get('content-type')||'').toLowerCase();
+ if(n.endsWith('.html'))return ct.includes('text/html');
+ if(/\.(?:mjs|js)$/.test(n))return /(?:javascript|ecmascript)/.test(ct);
+ if(n.endsWith('.css'))return ct.includes('text/css');
+ if(n.endsWith('.json'))return /json/.test(ct);
+ if(/\.(?:png|jpg|jpeg|webp|svg)$/.test(n))return ct.startsWith('image/');
+ if(n.endsWith('.glb'))return /(?:model\/gltf-binary|application\/octet-stream)/.test(ct);
+ if(n.endsWith('.woff2'))return /(?:font\/woff2|application\/font-woff|application\/octet-stream)/.test(ct);
+ return false;
+}
+async function downloadPublic(cache,url){
+ if(!staticURLs.has(url))throw Error('asset not allowlisted');
+ const hit=await cache.match(url);if(hit)return;
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),15000);
+ try{
+  const response=await fetch(url,{method:'GET',credentials:'omit',cache:'reload',redirect:'follow',referrerPolicy:'no-referrer',signal:abort.signal});
+  if(!responseValid(response,url))throw Error('not a verified public static response');
+  const safe=response.redirected?new Response(await response.blob(),{status:200,headers:response.headers}):response;
+  await cache.put(url,safe);
+ }finally{clearTimeout(timer);}
+}
+async function pool(list,fn){let i=0;const failures=[];await Promise.all(Array.from({length:Math.min(6,list.length)},async()=>{while(i<list.length){const v=list[i++];try{await fn(v);}catch{failures.push(v);}}}));return failures;}
+self.addEventListener('install',event=>{
+ event.waitUntil((async()=>{
+  const cache=await caches.open(CACHE_NAME);
+  const mandatory=ASSETS.core.slice(0,6).map(absolute);
+  if((await pool(mandatory,url=>downloadPublic(cache,url))).length)throw Error('Offline reader did not finish downloading');
+  const others=[...new Set([...ASSETS.core.slice(6),...ASSETS.photos,...groupEntries.flatMap(([,list])=>list)].map(absolute))];
+  await pool(others,url=>downloadPublic(cache,url));
+  for(const [page,files] of groupEntries){
+   const complete=(await Promise.all(files.map(f=>cache.match(absolute(f))))).every(Boolean);
+   if(!complete)await cache.delete(absolute(page));
+  }
+  await self.skipWaiting();
+ })());
+});
+self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting();});
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ for(const k of await caches.keys())if(k.startsWith('biomed-encyclopedia-')&&k!==CACHE_NAME)await caches.delete(k);
+ await self.clients.claim();
+})()));
+self.addEventListener('fetch',event=>{
+ const req=event.request;
+ if(req.method!=='GET'||req.headers.has('authorization')||req.headers.has('range')||req.headers.has('cookie'))return;
+ const url=new URL(req.url);
+ if(url.origin!==SCOPE.origin)return;
+ if(req.mode==='navigate'&&(roots.has(url.href)||pageAliases.has(url.href))){
+  event.respondWith((async()=>{
+   try{return await fetch(req);}catch{
+    const cache=await caches.open(CACHE_NAME);
+    if(pageAliases.has(url.href)){const page=pageAliases.get(url.href);const saved=await cache.match(page);if(saved)return saved;}
+    return (await cache.match(absolute('offline-education.html')))||Response.error();
+   }
+  })());return;
+ }
+ if(!staticURLs.has(url.href)||pageAliases.has(url.href)||roots.has(url.href))return;
+ event.respondWith((async()=>{
+  const cache=await caches.open(CACHE_NAME);const saved=await cache.match(url.href);if(saved)return saved;
+  return fetch(req);
+ })());
+});
+
+self.addEventListener("push", (event) => {
+  let payload = {
+    title: "موسوعة الطب الحياتي",
+    body: "يوجد تحديث جديد في الموسوعة.",
+    url: "./",
+    tag: "biomedapp-notification"
+  };
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      payload = { ...payload, ...parsed };
+    } catch (_) {
+      const text = String(event.data.text() || "").trim();
+      if (text) payload.body = text;
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      dir: "rtl",
+      lang: "ar",
+      tag: payload.tag || "biomedapp-notification",
+      renotify: true,
+      icon: "./icon-192.png",
+      badge: "./icon-192.png",
+      data: { url: payload.url || "./" }
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const rawUrl = event.notification?.data?.url || "./";
+  let targetUrl=self.registration.scope;
+  try {
+    const target=new URL(rawUrl,self.registration.scope);
+    if(roots.has(target.href)||pageAliases.has(target.href))targetUrl=target.href;
+  }catch{}
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ("focus" in client) {
+          if ("navigate" in client && client.url !== targetUrl) {
+            try { client.navigate(targetUrl); } catch (_) {}
+          }
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return null;
+    })
+  );
+});

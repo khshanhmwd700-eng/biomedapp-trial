@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" translate="no" class="notranslate">
+<head><meta name="google" content="notranslate">
+<meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;self&#x27; &#x27;unsafe-inline&#x27;; style-src &#x27;self&#x27; &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; data: blob:; font-src &#x27;self&#x27; data:; connect-src &#x27;self&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; frame-src &#x27;none&#x27;; worker-src &#x27;none&#x27;; form-action &#x27;none&#x27;">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محاكي ورشة الأجهزة الطبية — موسوعة الطب الحياتي</title>
+  <style>
+    :root {
+      --bg: #F4F7FA;
+      --card: #ffffff;
+      --accent: #19B8B0;
+      --accent-dark: #10243A;
+      --accent-soft: #E6F7F6;
+      --border: #D6E4F0;
+      --text: #10243A;
+      --muted: #52667A;
+      --ok: #15803D;
+      --gold: #D6A84B;
+      --slate: #243B53;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
+
+    .topbar {
+      background: #10243A;
+      color: #ffffff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .topbar h1 { margin: 0; font-size: 1.02rem; font-weight: 800; color: #ffffff; }
+
+    .btn {
+      background: #ffffff;
+      color: var(--accent-dark);
+      border: 1.5px solid #19B8B0;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: #10243A;
+      border-color: var(--accent);
+      font-weight: 800;
+    }
+
+    .btn.success {
+      background: var(--ok);
+      color: #ffffff;
+      border-color: var(--ok);
+    }
+
+    .btn.danger {
+      background: #fef2f2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+
+    .wrap { max-width: 1060px; margin: 0 auto; padding: 14px 16px 36px; display: grid; gap: 14px; }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .panel-title {
+      margin: 0 0 8px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--accent-dark);
+    }
+
+    .lab-status { margin-bottom: 0; border-color: #92AFBF; }
+    .lab-status[hidden], #labRetry[hidden] { display: none; }
+    .btn:disabled { cursor: not-allowed; opacity: 0.55; }
+
+    .shelf-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .shelf-chip {
+      background: #F4F7FA;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .shelf-chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .workshop-grid {
+      display: grid;
+      grid-template-columns: minmax(0,1.38fr) minmax(0,.95fr);
+      gap: 12px;
+      align-items: start;
+    }
+
+    #viewport3d {
+      width: 100%;
+      height: 390px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #E6F7F6;
+      border: 1px solid var(--border);
+      position: relative;
+      touch-action: none;
+    }
+
+    .workshop-grid > * { min-width: 0; }
+    #viewport3d canvas { display:block; }
+    #sceneContext { margin:.38rem 0 0; font-size:.82rem; color:var(--muted); }
+
+    /* شارة اسم الجزء الفورية داخل المشهد مثل الألعاب */
+    .floating-part-tag {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(16, 36, 58, 0.92);
+      color: #ffffff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      pointer-events: none;
+      border: 1px solid rgba(25, 184, 176, 0.5);
+      z-index: 5;
+    }
+
+    .progress-box {
+      background: #F4F7FA;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10243A, #19B8B0);
+      transition: width 0.25s ease;
+    }
+
+    .parts-tray { display: grid; gap: 8px; }
+
+    .tray-item {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: right;
+    }
+
+    .tray-item.mounted {
+      background: #FEF9EC;
+      border-color: var(--gold);
+    }
+
+    .tray-item.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(25, 184, 176, 0.2);
+    }
+
+    .color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,0.25);
+      flex-shrink: 0;
+    }
+
+    .visual-refs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .ref-box {
+      background: #F4F7FA;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .ref-box strong {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--accent-dark);
+      margin-bottom: 6px;
+    }
+
+    .ref-img {
+      width: 100%;
+      max-height: 230px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid #E2E8F0;
+      display: none;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; color: var(--accent-dark); }
+    .field input, .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      font-size: 0.88rem;
+      color: var(--text);
+    }
+
+    .draft-part-row {
+      background: #F4F7FA;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 820px) {
+      .workshop-grid, .visual-refs, .grid-2 { grid-template-columns: 1fr; }
+      #viewport3d { height: clamp(326px, 51vh, 420px); }
+    }
+
+    .training-navigation {display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+    .training-navigation .btn {flex:1 1 10rem;justify-content:center;text-decoration:none;}
+    .btn,.shelf-chip,.tray-item,.biomed-lab-language {min-height:44px;}
+    .panel {min-width:0;overflow-wrap:anywhere;scroll-margin-block-start:1rem;}
+    .workshop-grid > *, .visual-refs > *, .field {min-width:0;}
+    .field input[type=file] {max-width:100%;}
+    #workshopStorageStatus {margin:0;font-size:.9rem;}
+    @media(max-width:480px){.wrap{padding:8px}.panel{padding:11px}.training-navigation .btn{flex-basis:100%;}}
+  </style>
+<link rel="icon" sizes="32x32" href="./icon-32.png"><link rel="icon" sizes="64x64" href="./icon-64.png"><meta property="og:image" content="./icon-512.png"><meta name="twitter:image" content="./icon-512.png"><link rel="stylesheet" href="./css/section-back.css?v=151"><script defer src="./js/atlas-return.js?v=1"></script><script defer src="./js/biomed-lab-language.js?v=147"></script><script defer src="./js/lab3d-language.js?v=149"></script></head>
+<body>
+  <header class="topbar">
+    <h1>محاكي ورشة الأجهزة الطبية — النمذجة ثلاثية الأبعاد</h1>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn primary" disabled data-lab-control onclick="scrollToBuilder()">+ إضافة جهاز جديد</button>
+      <a href="./index.html#area=sampling-lab" class="biomedStandaloneBack btn" id="backToAtlas" style="display:inline-flex;align-items:center;gap:.45rem;min-height:44px;padding-inline:.6rem" aria-label="العودة إلى المختبرات الهندسية" title="العودة إلى المختبرات الهندسية"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <nav class="training-navigation panel" aria-label="أقسام الورشة">
+      <a class="btn" href="#shelfSection">رف النماذج</a>
+      <a class="btn" href="#assemblySection">التركيب والفحص</a>
+      <a class="btn" href="#builderSection">إضافة نموذج محلي</a>
+    </nav>
+    <p id="workshopStorageStatus" class="panel" role="status" aria-live="polite">النماذج المضافة تُحفظ في هذا المتصفح فقط، لا في حساب الطالب. تقدّم النماذج الجاهزة لا يُحفظ.</p>
+    <section class="panel lab-status" id="labStatus">
+      <p id="labStatusText" role="status" aria-live="polite" aria-atomic="true">جاري تحميل المختبر ثلاثي الأبعاد…</p>
+      <button type="button" class="btn primary" id="labRetry" hidden>إعادة المحاولة</button>
+      <noscript><p>شغّل JavaScript حتى يشتغل المختبر ثلاثي الأبعاد.</p></noscript>
+    </section>
+    <!-- الرف -->
+    <section class="panel" id="shelfSection" aria-labelledby="shelfTitle">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <h2 class="panel-title" id="shelfTitle" style="margin:0;">رف النماذج التعليمية</h2>
+        <button type="button" class="btn danger" id="deleteDeviceBtn" style="display:none;" disabled data-lab-control onclick="deleteCurrentDevice()">حذف الجهاز المضاف</button>
+      </div>
+      <p id="schematicNotice" style="font-size:0.84rem; color:var(--muted);">نماذج هندسية تعليمية أصلية مبسّطة، غير مطابقة لطراز شركة ولا تصلح للصيانة أو التشخيص.</p>
+      <div class="shelf-bar" id="deviceShelf"></div>
+    </section>
+
+    <!-- الورشة التفاعلية -->
+    <section class="panel" id="assemblySection" aria-labelledby="assemblyTitle">
+      <h2 class="panel-title" id="assemblyTitle">التركيب والفحص التعليمي</h2>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+        <div>
+          <strong id="activeDeviceTitle" style="font-size:1rem; color:var(--accent-dark);"></strong>
+          <div style="font-size:0.8rem; color:var(--muted);">اضغط على جزء في المشهد أو في الرف لتركيبه أو إعادته للطاولة.</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn success" disabled data-lab-control onclick="mountNextPart()">+ تركيب الجزء التالي</button>
+          <button type="button" class="btn primary" disabled data-lab-control onclick="assembleAllParts()">تجميع الجهاز بالكامل</button>
+          <button type="button" class="btn" disabled data-lab-control onclick="disassembleAllParts()">إعادة الأجزاء للرف</button>
+        </div>
+      </div>
+
+      <div class="workshop-grid">
+        <div>
+          <div id="viewport3d">
+            <div class="floating-part-tag" id="floatingPartName">الجزء المحدد: —</div>
+          </div>
+
+          <p id="sceneContext" role="status"></p>
+          <div class="progress-box">
+            <div style="display:flex; justify-content:space-between; font-size:0.84rem; font-weight:700;">
+              <span id="assemblyStatusText">الأجزاء المركّبة: 0 / 0</span>
+              <span id="assemblyPctText">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="assemblyProgressBar"></div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center;">
+            <button type="button" class="btn" disabled data-lab-control onclick="zoomStep(-1.1)">تقريب (+)</button>
+            <button type="button" class="btn" disabled data-lab-control onclick="zoomStep(1.1)">إبعاد (-)</button>
+            <button type="button" class="btn" disabled data-lab-control onclick="resetView()">إعادة ضبط الزاوية</button>
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; font-weight:700; margin-right:auto;">
+              <span>لون الجزء:</span>
+              <input type="color" id="selectedColorPicker" disabled data-lab-control oninput="changeSelectedColor(this.value)" style="width:32px; height:24px; border:none; background:transparent; cursor:pointer;" />
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <strong style="display:block; font-size:0.88rem; color:var(--accent-dark); margin-bottom:8px;">
+            رف الأجزاء (اضغط لتركيب الجزء فوق السابق أو فكه):
+          </strong>
+          <div class="parts-tray" id="partsTray"></div>
+
+          <div class="ref-box" style="margin-top:10px;">
+            <strong id="detailPartName" style="font-size:0.95rem;">اختر جزءاً</strong>
+            <div id="detailPartRole" style="font-size:0.85rem; color:var(--muted);"></div>
+            <img id="detailPartImg" class="ref-img" style="margin-top:8px;" alt="صورة الجزء" />
+          </div>
+        </div>
+      </div>
+
+      <div class="visual-refs">
+        <div class="ref-box">
+          <strong>مخطط الأجزاء / الرسم التوضيحي</strong>
+          <img id="explodedRefImg" class="ref-img" alt="مخطط الأجزاء" />
+        </div>
+        <div class="ref-box">
+          <strong>الصورة النهائية للجهاز بعد التركيب</strong>
+          <img id="finalRefImg" class="ref-img" alt="الصورة النهائية للجهاز" />
+        </div>
+      </div>
+    </section>
+
+    <!-- إضافة جهاز جديد -->
+    <section class="panel" id="builderSection">
+      <h2 class="panel-title">إضافة نموذج محلي وصوره وأجزائه</h2>
+      <div class="grid-2">
+        <div class="field">
+          <label for="newDevName">اسم الجهاز *</label>
+          <input type="text" id="newDevName" placeholder="مثال: جهاز التنفس الاصطناعي أو اليد الصناعية" />
+        </div>
+        <div class="field">
+          <label for="newDevFinalImg">صورة الجهاز النهائية</label>
+          <input type="file" id="newDevFinalImg" accept="image/*" disabled data-lab-control onchange="onUploadFinalImg(event)" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="newDevExplodedImg">صورة مخطط الأجزاء / التفكيك (اختياري)</label>
+        <input type="file" id="newDevExplodedImg" accept="image/*" disabled data-lab-control onchange="onUploadExplodedImg(event)" />
+      </div>
+
+      <div id="draftPartsList"></div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+        <button type="button" class="btn" disabled data-lab-control onclick="addDraftPart()">+ إضافة جزء آخر</button>
+        <button type="button" class="btn primary" disabled data-lab-control onclick="saveNewDeviceToShelf()">حفظ في الرف وفتح في الورشة</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    const THREE_MODULE_URL = "./vendor/three/three.module.min.js";
+    const statusPanel = document.getElementById("labStatus");
+    const statusText = document.getElementById("labStatusText");
+    const retry = document.getElementById("labRetry");
+    retry.addEventListener("click", () => location.reload());
+
+    function showLabError(message) {
+      statusText.textContent = message;
+      retry.hidden = false;
+    }
+
+    async function loadLab() {
+      let THREE;
+      let timeout;
+      try {
+        const deadline = new Promise((_, reject) => {
+          timeout = setTimeout(() => reject(new Error("3D library timeout")), 10000);
+        });
+        THREE = await Promise.race([import(THREE_MODULE_URL), deadline]);
+      } catch {
+        showLabError("تعذّر تحميل مكتبة المختبر المحلية. أعد المحاولة أو افتح المعاينة من النسخة التجريبية المشغّلة عبر HTTP.");
+        return;
+      } finally {
+        clearTimeout(timeout);
+      }
+
+      try {
+        startLab(THREE);
+      } catch {
+        document.querySelector("#viewport3d canvas")?.remove();
+        showLabError("تعذّر تشغيل العرض ثلاثي الأبعاد. جرّب متصفحاً يدعم WebGL أو أعد المحاولة.");
+        return;
+      }
+
+      document.querySelectorAll("[data-lab-control]").forEach((control) => { control.disabled = false; });
+      statusPanel.hidden = true;
+    }
+
+    function startLab(THREE) {
+
+    const STORAGE_KEY = "biomed_hospital_sim_v1";
+    const COLOR_CHOICES = ["#64748b", "#3b82f6", "#16a34a", "#f59e0b", "#0284c7", "#8b5cf6"];
+
+    // Original educational schematic; not a manufacturer model.
+    const MONITOR_DEMO = {
+      id: "demo-hospital-monitor",
+      name: "جهاز مراقبة العلامات الحيوية على عربة مستشفى (نموذج تجريبي)",
+      isDemo: true,
+      finalImg: "",
+      explodedImg: "",
+      parts: [
+        {
+          id: "hosp-cart-base",
+          name: "قاعدة العربة والعجلات الطبية",
+          shape: "cart_base",
+          color: "#475569",
+          role: "قاعدة متحركة في مجسّم التدريب؛ ليست مرجعاً لمتانة أو أبعاد عربة فعلية.",
+          img: "",
+          mounted: false,
+          targetPos: [0, -1.15, 0],
+          shelfPos: [-1.85, -0.85, 0]
+        },
+        {
+          id: "hosp-column",
+          name: "العمود الحامل والرف الجانبي",
+          shape: "column_stand",
+          color: "#cbd5e1",
+          role: "عمود وحامل صينية يربطان القاعدة بالوحدة في تجربة التجميع فقط.",
+          img: "",
+          mounted: false,
+          targetPos: [0, -0.32, -0.08],
+          shelfPos: [0, 1.15, 0]
+        },
+        {
+          id: "hosp-monitor-unit",
+          name: "وحدة المراقبة والشاشة الحيوية",
+          shape: "monitor_head",
+          color: "#d8e4eb",
+          role: "تعرض رسوماً مولّدة للمحاكاة فقط ولا تستقبل بيانات أو قراءات حقيقية.",
+          img: "",
+          mounted: false,
+          targetPos: [0, 0.56, 0.08],
+          shelfPos: [1.85, 0.55, 0.3]
+        },
+        {
+          id: "hosp-sensors-cable",
+          name: "حساسات المريض وكوابل الإشارة",
+          shape: "sensor_leads",
+          color: "#16a34a",
+          role: "ملحقات رسومية للتعريف بالشكل ومسار الكابل، لا تعلّم توصيله بشخص أو جهاز.",
+          img: "",
+          mounted: false,
+          targetPos: [0.62, 0.25, 0.45],
+          shelfPos: [1.85, -0.85, 0.4]
+        }
+      ]
+    };
+
+    const OXIMETER_DEMO = {
+      id: "demo-fingertip-oximeter",
+      name: "مقياس تأكسج الإصبع (مجسّم تعليمي أصلي)",
+      isDemo: true,
+      finalImg: "",
+      explodedImg: "",
+      parts: [
+        { id: "oxi-lower-housing", name: "الغلاف السفلي ومسند الإصبع", shape: "oxi_lower",
+          color: "#1d4e70", role: "يوضّح موضع المسند في المجسّم. لا يمثّل أبعاد جهاز حقيقي.",
+          mounted: false, targetPos: [0, -0.55, 0], shelfPos: [-1.65, -0.8, 0.35] },
+        { id: "oxi-optical-insert", name: "وحدة الحساس الضوئي", shape: "oxi_insert",
+          color: "#22a28c", role: "تمثيل بصري لمكوّنات الاستشعار فقط؛ المجسّم لا يقيس التأكسج أو النبض.",
+          mounted: false, targetPos: [0.2, -0.33, 0], shelfPos: [1.5, -0.65, 0.5] },
+        { id: "oxi-hinge", name: "المفصل الخلفي", shape: "oxi_hinge",
+          color: "#8fa7b8", role: "يبين المفصل ارتباط جزأي المشبك في الرسم التدريبي، دون مواصفات ميكانيكية.",
+          mounted: false, targetPos: [-0.71, -0.23, 0], shelfPos: [-1.4, 0.65, -0.45] },
+        { id: "oxi-upper-housing", name: "الغلاف العلوي ومنطقة العرض", shape: "oxi_upper",
+          color: "#32b9a2", role: "موضع عرض رمزي. لا يعرض قياسات حقيقية أو قيماً سريرية.",
+          mounted: false, targetPos: [0, -0.03, 0], shelfPos: [1.3, 0.75, -0.45] }
+      ]
+    };
+    const BUILT_IN_MODELS = [MONITOR_DEMO, OXIMETER_DEMO];
+
+    function loadDevices() {
+      try {
+        const custom = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        return [...BUILT_IN_MODELS, ...(Array.isArray(custom) ? custom : [])];
+      } catch {
+        return [...BUILT_IN_MODELS];
+      }
+    }
+
+    function saveCustomDevices(list) {
+      const status = document.getElementById("workshopStorageStatus");
+      try {
+        const payload = JSON.stringify(list);
+        localStorage.setItem(STORAGE_KEY, payload);
+        if (localStorage.getItem(STORAGE_KEY) !== payload) throw new Error("local verification failed");
+        status.textContent = "تم الحفظ في هذا المتصفح فقط.";
+        return true;
+      } catch {
+        status.textContent = "تعذّر الحفظ في هذا المتصفح. لم يُتحقق من بقاء التغييرات.";
+        return false;
+      }
+    }
+
+    let devices = loadDevices();
+    const linkParams = new URLSearchParams(location.hash.slice(1));
+    const linkedModel = BUILT_IN_MODELS.find((d) => d.id === linkParams.get("model"));
+    const linkOrigin = linkParams.get("from");
+    if (linkedModel && ["hospital", "catalog"].includes(linkOrigin)) {
+      const back = document.getElementById("backToAtlas");
+      back.href = "./index.html#" + new URLSearchParams({ device3d: linkedModel.id, origin3d: linkOrigin });
+      back.setAttribute("aria-label", "العودة إلى بطاقة الجهاز");
+      back.title = "العودة إلى بطاقة الجهاز";
+    }
+    let currentDeviceId = linkedModel?.id || devices[0].id;
+    let selectedPartId = (linkedModel || devices[0]).parts[0].id;
+
+    let uploadedFinalImg = "";
+    let uploadedExplodedImg = "";
+    const draftImgs = {};
+
+    const container = document.getElementById("viewport3d");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xdbe9ec);
+    scene.fog = new THREE.Fog(0xdbe9ec, 12, 30);
+
+    const camera = new THREE.PerspectiveCamera(45, 1, .08, 120);
+    const focus = new THREE.Vector3(), direction = new THREE.Vector3(), right = new THREE.Vector3(), vertical = new THREE.Vector3();
+    const worldUp = new THREE.Vector3(0, 1, 0);
+    let relativeCorners = [], zoomScale = 1, rotY = .34, rotX = .49;
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+    container.appendChild(renderer.domElement);
+    renderer.domElement.setAttribute("aria-label", "مشهد ورشة ثلاثي الأبعاد تفاعلي؛ يتوفر رف الأجزاء كنص وأزرار");
+
+    scene.add(new THREE.HemisphereLight(0xf3fcff, 0x9daaab, 2.1));
+    const mainLight = new THREE.DirectionalLight(0xfffaf2, 2.12);
+    mainLight.position.set(3, 6, 4); scene.add(mainLight);
+    const fillLight = new THREE.DirectionalLight(0xd2eeff, .68);
+    fillLight.position.set(-4, 2, -2.5); scene.add(fillLight);
+
+    const floorY = -1.45, benchTop = -.36, benchCenter = -2.22, benchWidth = 4.15, benchDepth = 2.52;
+    const palette = {
+      top: 0xe6edf0, edge: 0x94adb6, frame: 0x748c99, feet: 0x3c515f, body: 0xc2d3dc,
+      slot: 0x126177, seam: 0x6aa7b1, frameLight: 0xc4dce2, dark: 0x294657,
+      wall: 0xedf6f5, tools: 0x77afaf, assembly: 0x3b7684
+    };
+    const tone = (color, roughness=.68, metalness=.03) => new THREE.MeshStandardMaterial({color,roughness,metalness});
+    function softBox(w,h,d,r){
+      r=Math.min(r,w*.475,h*.475);
+      const s=new THREE.Shape(),x=w/2,y=h/2;
+      s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,-y+r);
+      s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(-x+r,y);
+      s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,-y+r);s.quadraticCurveTo(-x,-y,-x+r,-y);
+      const g=new THREE.ExtrudeGeometry(s,{depth:d,curveSegments:4,steps:1,bevelEnabled:false});
+      g.translate(0,0,-d/2);return g;
+    }
+    function prop(parent,w,h,d,x,y,z,color,r=0){
+      const m=new THREE.Mesh(r?softBox(w,h,d,r):new THREE.BoxGeometry(w,h,d),tone(color));
+      m.position.set(x,y,z);parent.add(m);return m;
+    }
+    function deck(parent,w,d,thickness,x,y,z,color,round=.11){
+      const m=prop(parent,w,d,thickness,x,y,z,color,round);m.rotation.x=-Math.PI/2;return m;
+    }
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(23,23), tone(0xd9e5e7,.92));
+    floor.rotation.x=-Math.PI/2;floor.position.y=floorY;scene.add(floor);
+    const seams=new THREE.GridHelper(20,28,0xc3d2d4,0xc3d2d4);seams.position.y=floorY+.002;scene.add(seams);
+    prop(scene,13,5,.13,0,1.05,-4.7,palette.wall);
+    prop(scene,12.5,.19,.14,0,-1.35,-4.61,palette.edge);
+    prop(scene,4.35,.98,.10,0,.86,-4.59,0xaeced1,.075);
+    const holes = new THREE.InstancedMesh(new THREE.CircleGeometry(.025,8),new THREE.MeshBasicMaterial({color:0x6c9da6}),55);
+    const stamp=new THREE.Matrix4();for(let row=0;row<5;row++)for(let col=0;col<11;col++){
+      stamp.makeTranslation((col-5)*.356,.54+row*.155,-4.532);holes.setMatrixAt(row*11+col,stamp);
+    }scene.add(holes);
+    prop(scene,4.10,.12,.26,0,.33,-4.48,palette.frameLight,.05);
+    prop(scene,.55,.19,.25,-1.36,.488,-4.37,palette.tools,.055);
+    prop(scene,.55,.19,.25,-.70,.488,-4.37,0x648696,.055);
+    prop(scene,.48,.15,.24,.94,.468,-4.37,0xc59459,.055);
+    prop(scene,.61,.19,.26,1.57,.488,-4.37,palette.tools,.055);
+    const cupboard=new THREE.Group();cupboard.position.set(-3.18,0,-3.57);scene.add(cupboard);
+    prop(cupboard,1.20,1.35,.74,0,-.734,0,palette.body,.07);
+    for(let i=0;i<4;i++){
+      prop(cupboard,1.07,.245,.05,0,-.27-i*.291,.39,0xe1ebee,.026);
+      prop(cupboard,.31,.031,.062,0,-.24-i*.291,.432,palette.dark,.012);
+    }
+    const bench=new THREE.Group();bench.name="grounded workbench";scene.add(bench);
+    deck(bench,benchWidth,benchDepth,.16,0,benchTop-.08,benchCenter,palette.top,.13);
+    prop(bench,benchWidth-.17,.14,.12,0,benchTop-.21,benchCenter+benchDepth/2-.06,palette.edge,.025);
+    for(const side of [-1,1]){
+      for(const z of [benchCenter-benchDepth/2+.18,benchCenter+benchDepth/2-.18]){
+        prop(bench,.125,.84,.14,side*(benchWidth/2-.17),floorY+.48,z,palette.frame,.025);
+        deck(bench,.23,.24,.075,side*(benchWidth/2-.17),floorY+.039,z,palette.feet,.04);
+      }
+      prop(bench,.115,.10,benchDepth-.37,side*(benchWidth/2-.17),floorY+.22,benchCenter,palette.frame,.022);
+    }
+    const groundPad=deck(scene,1.84,1.50,.025,0,floorY+.017,0,palette.frameLight,.13);
+    const rootGroup=new THREE.Group(), rests=new THREE.Group();
+    scene.add(rootGroup,rests);
+    let meshByPartId = {}, clickableMeshes = [];
+
+    function disposeGroup(g){
+      const seen=new Set();
+      g.traverse(o=>{
+        if(o.geometry)seen.add(o.geometry);
+        for(const m of [].concat(o.material||[])){
+          if(m.map)seen.add(m.map);
+          seen.add(m);
+        }
+      });
+      g.clear();for(const r of seen)r.dispose?.();
+    }
+    function fitRoom(includeBench){
+      const fit=new THREE.Box3().setFromObject(rootGroup);
+      if(includeBench)fit.union(new THREE.Box3().setFromObject(bench));
+      else fit.union(new THREE.Box3().setFromObject(groundPad));
+      if(rests.children.length)fit.union(new THREE.Box3().setFromObject(rests));
+      if(fit.isEmpty())fit.set(new THREE.Vector3(-1,floorY,-1),new THREE.Vector3(1,.4,1));
+      fit.getCenter(focus); relativeCorners=[];
+      for(const x of [fit.min.x,fit.max.x])for(const y of [fit.min.y,fit.max.y])for(const z of [fit.min.z,fit.max.z]){
+        relativeCorners.push(new THREE.Vector3(x,y,z).sub(focus));
+      }
+      const radius = fit.getSize(new THREE.Vector3()).length();
+      camera.far=Math.max(120,radius*10);camera.updateProjectionMatrix();
+      updateCamera();
+    }
+    function updateCamera(){
+      direction.set(Math.sin(rotY)*Math.cos(rotX),Math.sin(rotX),Math.cos(rotY)*Math.cos(rotX));
+      right.crossVectors(worldUp,direction).normalize();vertical.crossVectors(direction,right).normalize();
+      const v=Math.tan(camera.fov*Math.PI/360), h=v*camera.aspect;
+      let radius=2.6;
+      // For each corner, depth is radius - dot(direction,corner). Fit both axes with a safe inset.
+      for(const p of relativeCorners){
+        const depth=p.dot(direction);
+        radius=Math.max(radius,depth+Math.max(Math.abs(p.dot(right))/(h*.85),Math.abs(p.dot(vertical))/(v*.83)));
+      }
+      camera.position.copy(focus).addScaledVector(direction,radius*zoomScale);
+      camera.lookAt(focus);
+      camera.updateMatrixWorld();
+    }
+    function resizeWorkshop(){
+      if(!container.clientWidth||!container.clientHeight)return;
+      camera.aspect=container.clientWidth/container.clientHeight;
+      camera.updateProjectionMatrix();renderer.setSize(container.clientWidth,container.clientHeight);
+      updateCamera();
+    }
+    resizeWorkshop();
+
+
+    function getCurrentDevice() {
+      return devices.find((d) => d.id === currentDeviceId) || devices[0];
+    }
+
+    function buildHospitalPartGroup(part, idx) {
+      const grp = new THREE.Group();
+      const baseColor = new THREE.Color(part.color || COLOR_CHOICES[idx % COLOR_CHOICES.length]);
+      const mat = new THREE.MeshStandardMaterial({
+        color: baseColor,
+        roughness: 0.56,
+        metalness: 0.07
+      });
+      const darkMetalMat = new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        roughness: 0.45,
+        metalness: 0.4
+      });
+      const screenGlowMat = new THREE.MeshStandardMaterial({
+        color: 0x0f172a,
+        emissive: 0x19B8B0,
+        emissiveIntensity: 0.22,
+        roughness: 0.2
+      });
+
+      const attachPartHit = (obj) => {
+        obj.userData.partId = part.id;
+        clickableMeshes.push(obj);
+        grp.add(obj);
+      };
+
+      const smooth=(w,h,d,r,m,x=0,y=0,z=0)=>{
+        const obj=new THREE.Mesh(softBox(w,h,d,r),m);obj.position.set(x,y,z);attachPartHit(obj);return obj;
+      };
+      const turned=(w,d,h,r,m,x=0,y=0,z=0)=>{
+        const obj=smooth(w,d,h,r,m,x,y,z);obj.rotation.x=-Math.PI/2;return obj;
+      };
+      const cylinder=(radius,length,m,x,y,z)=>{
+        const obj=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,length,16),m);
+        obj.position.set(x,y,z);attachPartHit(obj);return obj;
+      };
+      const ring=(radius,t,m,x,y,z)=>{
+        const obj=new THREE.Mesh(new THREE.TorusGeometry(radius,t,6,18),m);
+        obj.position.set(x,y,z);attachPartHit(obj);return obj;
+      };
+      const tube=(points,thickness,m)=>{
+        const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
+        const obj=new THREE.Mesh(new THREE.TubeGeometry(curve,26,thickness,6,false),m);
+        attachPartHit(obj);return obj;
+      };
+      if (part.shape === "cart_base") {
+        turned(.55,.48,.13,.13,mat);
+        const tire=tone(0x242f36,.88), axle=tone(0xa7bdc6,.43,.28);
+        for (const [wx,wz] of [[-.58,-.46],[.58,-.46],[-.58,.46],[.58,.46]]) {
+          const runner=turned(.135,.72,.085,.055,mat,wx/2,-.013,wz/2);
+          runner.rotation.order="YXZ";runner.rotation.y=Math.atan2(wx,wz);runner.name="cart-grounded-wheel-rail";
+          cylinder(.052,.11,axle,wx,-.095,wz);
+          ring(.097,.025,tire,wx,-.152,wz).rotation.y=Math.PI/2;
+          cylinder(.080,.076,darkMetalMat,wx,-.152,wz).rotation.z=Math.PI/2;
+          cylinder(.028,.083,axle,wx,-.152,wz).rotation.z=Math.PI/2;
+        }
+      } else if (part.shape === "column_stand") {
+        const post=tone(baseColor,.40,.36), liner=tone(0x354a54,.62);
+        cylinder(.100,1.36,post,0,-.075,0);
+        cylinder(.121,.19,darkMetalMat,0,-.655,0);
+        cylinder(.110,.098,darkMetalMat,0,.322,0);
+        turned(.93,.61,.075,.085,mat,0,.25,.16);
+        turned(.85,.53,.019,.075,liner,0,.288,.16);
+        smooth(.97,.041,.07,.019,mat,0,.30,.405);
+      } else if (part.shape === "monitor_head") {
+        const shell=tone(baseColor,.53,.08), face=tone(0x19343f,.58,.09);
+        smooth(1.38,.89,.43,.10,shell);
+        smooth(1.31,.81,.105,.085,face,0,0,.213);
+        smooth(1.13,.554,.035,.056,darkMetalMat,-.04,.072,.268);
+        const screen=document.createElement("canvas");screen.width=512;screen.height=246;
+        const c=screen.getContext("2d");
+        if(c){
+          c.fillStyle="#082532";c.fillRect(0,0,512,246);c.strokeStyle="#245461";c.lineWidth=1;
+          for(let x=0;x<410;x+=32){c.beginPath();c.moveTo(x,23);c.lineTo(x,244);c.stroke();}
+          for(let y=25;y<246;y+=22){c.beginPath();c.moveTo(0,y);c.lineTo(410,y);c.stroke();}
+          for(const [i,color] of ["#68e1b4","#59bcf7","#ffd38a"].entries()){
+            c.strokeStyle=color;c.lineWidth=3;c.beginPath();
+            for(let x=8;x<406;x++){
+             const phase=((x+i*18)%94)/94, wave=i===0?Math.exp(-(((phase-.36)/.08)**2))*19:i===1?Math.sin(phase*Math.PI*2)*9:Math.sin(phase*Math.PI*2)*4;
+             const y=65+i*70-wave;if(x===8)c.moveTo(x,y);else c.lineTo(x,y);
+            }c.stroke();
+          }
+          c.fillStyle="#173744";c.fillRect(416,0,96,246);c.fillRect(0,0,416,23);
+          c.fillStyle="#c4f0ea";c.font="bold 13px sans-serif";c.fillText("BIOMEDAPP / TRAINING SIGNALS",10,16);
+          c.font="bold 17px sans-serif";c.fillText("DEMO",436,50);
+          c.font="12px sans-serif";c.fillText("NO PATIENT",424,211);c.fillText("SIM DATA",434,228);
+          const texture=new THREE.CanvasTexture(screen);if(THREE.SRGBColorSpace)texture.colorSpace=THREE.SRGBColorSpace;
+          const lcd=new THREE.Mesh(new THREE.PlaneGeometry(1.072,.510),new THREE.MeshBasicMaterial({map:texture}));
+          lcd.position.set(-.04,.072,.288);attachPartHit(lcd);
+        }
+        const buttonMat=tone(0x2c5666,.54), bright=tone(0x3fa18d,.54), contact=tone(0xaabfc7,.42,.32);
+        for(let i=0;i<4;i++)smooth(.066,.031,.034,.011,buttonMat,-.43+i*.102,-.302,.274);
+        for(let i=0;i<3;i++)ring(.020,.006,contact,.26+i*.076,-.302,.277);
+        const dial=cylinder(.052,.042,bright,.578,-.276,.276);dial.rotation.x=Math.PI/2;
+        smooth(.53,.058,.125,.025,face,0,.513,-.007);
+        for(const x of [-.229,.229])smooth(.069,.097,.121,.024,face,x,.469,-.007);
+        for(let i=0;i<6;i++)smooth(.009,.019,.137,.006,face,.696,.235-i*.069,-.083);
+      } else if (part.shape === "sensor_leads") {
+        const cable=tone(baseColor,.70,.01),plug=tone(0x2b4148,.53);
+        const path=[];for(let i=0;i<=48;i++){
+          const a=i/48*Math.PI*4,r=.178+i*.0025;
+          path.push([- .10+Math.cos(a)*r,.045+i*.00038,Math.sin(a)*r]);
+        }
+        tube(path,.023,cable);
+        tube([[.175,.067,-.034],[.34,.070,-.08],[.38,.052,-.23],[.49,.037,-.25]],.022,cable);
+        smooth(.133,.064,.095,.022,plug,.53,.039,-.25);
+        smooth(.105,.058,.079,.021,plug,-.31,.039,.022);
+
+
+      } else if (part.shape === "oxi_lower") {
+        attachPartHit(new THREE.Mesh(new THREE.BoxGeometry(1.57, 0.26, 0.84), mat));
+        for (const z of [-0.26, 0.26]) {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.12, 0.18), darkMetalMat);
+          rail.position.set(0.1, 0.16, z);
+          attachPartHit(rail);
+        }
+      } else if (part.shape === "oxi_insert") {
+        attachPartHit(new THREE.Mesh(new THREE.BoxGeometry(0.61, 0.09, 0.31), mat));
+        for (const x of [-0.12, 0.12]) {
+          const window = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.076, 0.065, 20), screenGlowMat);
+          window.position.set(x, 0.06, 0);
+          attachPartHit(window);
+        }
+      } else if (part.shape === "oxi_hinge") {
+        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.82, 24), mat);
+        pin.rotation.x = Math.PI / 2;
+        attachPartHit(pin);
+      } else if (part.shape === "oxi_upper") {
+        attachPartHit(new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.27, 0.82), mat));
+        const inset = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.045, 0.49), screenGlowMat);
+        inset.position.set(0.1, 0.15, 0);
+        attachPartHit(inset);
+        for (const [x, z, width] of [[0.04, -0.12, 0.46], [0.14, 0.01, 0.36], [0.23, 0.14, 0.19]]) {
+          const mark = new THREE.Mesh(new THREE.BoxGeometry(width, 0.024, 0.035), mat);
+          mark.position.set(x, 0.18, z);
+          attachPartHit(mark);
+        }
+      } else if (part.shape === "panel") {
+        attachPartHit(new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.82, 0.12), mat));
+      } else if (part.shape === "plate") {
+        attachPartHit(new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.16, 1.4), mat));
+      } else if (part.shape === "cylinder") {
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.46, 20), mat);
+        c.rotation.z = Math.PI / 2;
+        attachPartHit(c);
+      } else {
+        attachPartHit(new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.05, 1.3), mat));
+      }
+
+      return grp;
+    }
+
+    function rebuildWorkshopScene() {
+      disposeGroup(rootGroup);disposeGroup(rests);
+      meshByPartId = {};clickableMeshes = [];
+
+      const dev = getCurrentDevice();
+      const isCart=dev.id==="demo-hospital-monitor";
+      const pending=dev.parts.filter(p=>!p.mounted), maxCols=pending.length>4?3:2;
+      // Keep the taller housing in the rear and the low wheel base in front.
+      const stableCartSlots=["hosp-monitor-unit","hosp-column","hosp-cart-base","hosp-sensors-cable"];
+      const rows=Math.max(1,Math.ceil((isCart?stableCartSlots.length:pending.length)/maxCols));
+      const availableX=benchWidth-.29,availableZ=benchDepth-.26;
+      const cellW=availableX/maxCols,cellD=availableZ/rows;
+      groundPad.visible=dev.parts.some(p=>p.mounted);
+      document.getElementById("activeDeviceTitle").textContent = dev.name;
+      document.getElementById("deleteDeviceBtn").style.display = dev.isDemo ? "none" : "inline-flex";
+
+      let shelf=0;
+      dev.parts.forEach((p, idx) => {
+        const g = buildHospitalPartGroup(p, idx);
+        g.name=p.id;
+        if(p.mounted){
+          const pos=p.targetPos || [0, (idx-1)*.55, 0];
+          // Preserve target positions and assembly semantics for the current models.
+          g.position.set(pos[0],pos[1],pos[2]);
+        } else {
+          const slot=isCart?stableCartSlots.indexOf(p.id):shelf;
+          const x=(slot%maxCols-(maxCols-1)/2)*cellW;
+          const z=benchCenter+(Math.floor(slot/maxCols)-(rows-1)/2)*cellD;
+          if(p.shape==="column_stand")g.rotation.z=Math.PI/2;
+          let bounds=new THREE.Box3().setFromObject(g);
+          const span=bounds.getSize(new THREE.Vector3());
+          const scale=Math.min(1,cellW*.88/Math.max(.035,span.x),cellD*.84/Math.max(.035,span.z));
+          g.scale.setScalar(scale);
+          bounds=new THREE.Box3().setFromObject(g);
+          const center=bounds.getCenter(new THREE.Vector3());
+          deck(rests,cellW*.95,cellD*.93,.032,x,benchTop+.016,z,palette.slot,.08);
+          // The lowest visible vertex now touches its tray. No shelf part floats in mid-air.
+          g.position.set(x-center.x,benchTop+.033-bounds.min.y,z-center.z);
+          shelf++;
+        }
+        rootGroup.add(g);meshByPartId[p.id]=g;
+      });
+
+      const mounted=dev.parts.filter(p=>p.mounted);
+      function supportFoot(g,narrow=false,showJig=false){
+        const b=new THREE.Box3().setFromObject(g);
+        const c=b.getCenter(new THREE.Vector3()),s=b.getSize(new THREE.Vector3());
+        const top=b.min.y-.004,base=floorY+.055;
+        if(top<=base+.04)return;
+        const w=narrow?.29:Math.max(.46,s.x+.16),d=narrow?.29:Math.max(.38,s.z+.14);
+        deck(rests,w,d,.035,c.x,top-.018,c.z,showJig?palette.seam:palette.assembly,.07);
+        const h=top-base-.035;
+        prop(rests,narrow?.11:.21,h,narrow?.11:.20,c.x,base+h/2,c.z,showJig?palette.edge:palette.frame,.038);
+        deck(rests,w*.83,d*.8,.069,c.x,floorY+.041,c.z,palette.frame,.048);
+      }
+      if(isCart){
+        const fitted=id=>mounted.some(p=>p.id===id);
+        for(const [part,under] of [["hosp-column","hosp-cart-base"],["hosp-monitor-unit","hosp-column"],["hosp-sensors-cable","hosp-monitor-unit"]]){
+          if(fitted(part)&&!fitted(under))supportFoot(meshByPartId[part],true,true);
+        }
+      } else if(mounted.length){
+        const shape=new THREE.Group();
+        // Use separate temporary geometry bounds rather than moving assembled pieces.
+        const b=new THREE.Box3();
+        for(const p of mounted)b.union(new THREE.Box3().setFromObject(meshByPartId[p.id]));
+        const span=b.getSize(new THREE.Vector3()),mid=b.getCenter(new THREE.Vector3());
+        shape.add(new THREE.Mesh(new THREE.BoxGeometry(span.x,span.y,span.z)));
+        shape.children[0].position.copy(mid);
+        supportFoot(shape,false,!mounted.length||mounted[0]!==dev.parts[0]);
+        disposeGroup(shape);
+      }
+
+      if (!meshByPartId[selectedPartId]) selectedPartId = dev.parts[0]?.id || "";
+      zoomScale=1;
+      fitRoom(pending.length>0);
+      document.getElementById("sceneContext").textContent=pending.length?"على طاولة وأماكن تثبيت داخل المشهد: "+pending.length+" من الأجزاء.":"الجهاز مركّب في منطقة التجميع.";
+      updateProgressAndImages();renderTray();showPartDetails(selectedPartId);
+    }
+
+
+
+    function updateProgressAndImages() {
+      const dev = getCurrentDevice();
+      const total = dev.parts.length;
+      const mountedCount = dev.parts.filter((p) => p.mounted).length;
+      const pct = total ? Math.round((mountedCount / total) * 100) : 0;
+
+      document.getElementById("assemblyStatusText").textContent = `الأجزاء المركّبة: ${mountedCount} / ${total}`;
+      document.getElementById("assemblyPctText").textContent = `${pct}%`;
+      document.getElementById("assemblyProgressBar").style.width = `${pct}%`;
+
+      const expImg = document.getElementById("explodedRefImg");
+      const finImg = document.getElementById("finalRefImg");
+
+      if (dev.explodedImg) {
+        expImg.src = dev.explodedImg;
+        expImg.style.display = "block";
+      } else {
+        expImg.src = "";
+        expImg.style.display = "none";
+      }
+
+      if (dev.finalImg) {
+        finImg.src = dev.finalImg;
+        finImg.style.display = "block";
+      } else {
+        finImg.src = "";
+        finImg.style.display = "none";
+      }
+    }
+
+    function renderTray() {
+      const dev = getCurrentDevice();
+      const tray = document.getElementById("partsTray");
+      tray.innerHTML = dev.parts.map((p, i) => `
+        <button type="button" class="tray-item ${p.mounted ? "mounted" : ""} ${p.id === selectedPartId ? "selected" : ""}" onclick="onClickTrayPart('${p.id}')">
+          <span style="display:flex; align-items:center; gap:8px; font-weight:700; font-size:0.86rem;">
+            <span class="color-dot" style="background:${p.color};"></span>
+            <span>${i + 1}. ${escapeHtml(p.name)}</span>
+          </span>
+          <span style="font-size:0.78rem; font-weight:700; color:${p.mounted ? "#15803D" : "#52667A"};">
+            ${p.mounted ? "مركّب ✓" : "على الرف — اضغط للتركيب"}
+          </span>
+        </button>
+      `).join("");
+    }
+
+    window.onClickTrayPart = function (partId) {
+      const dev = getCurrentDevice();
+      const p = dev.parts.find((x) => x.id === partId);
+      if (!p) return;
+      selectedPartId = partId;
+      p.mounted = !p.mounted;
+      persistIfCustom(dev);
+      rebuildWorkshopScene();
+    };
+
+    window.mountNextPart = function () {
+      const dev = getCurrentDevice();
+      const next = dev.parts.find((p) => !p.mounted);
+      if (!next) return;
+      next.mounted = true;
+      selectedPartId = next.id;
+      persistIfCustom(dev);
+      rebuildWorkshopScene();
+    };
+
+    window.assembleAllParts = function () {
+      const dev = getCurrentDevice();
+      dev.parts.forEach((p) => { p.mounted = true; });
+      persistIfCustom(dev);
+      rebuildWorkshopScene();
+    };
+
+    window.disassembleAllParts = function () {
+      const dev = getCurrentDevice();
+      dev.parts.forEach((p) => { p.mounted = false; });
+      persistIfCustom(dev);
+      rebuildWorkshopScene();
+    };
+
+    function showPartDetails(partId) {
+      const dev = getCurrentDevice();
+      const p = dev.parts.find((x) => x.id === partId) || dev.parts[0];
+      if (!p) return;
+      document.getElementById("floatingPartName").textContent = `الجزء: ${p.name}`;
+      document.getElementById("detailPartName").textContent = p.name;
+      document.getElementById("detailPartRole").textContent = p.role || "جزء من الجهاز.";
+      document.getElementById("selectedColorPicker").value = p.color || "#19B8B0";
+      const imgEl = document.getElementById("detailPartImg");
+      if (p.img) {
+        imgEl.src = p.img;
+        imgEl.style.display = "block";
+      } else {
+        imgEl.src = "";
+        imgEl.style.display = "none";
+      }
+    }
+
+    window.changeSelectedColor = function (hex) {
+      const dev = getCurrentDevice();
+      const p = dev.parts.find((x) => x.id === selectedPartId);
+      if (!p) return;
+      p.color = hex;
+      persistIfCustom(dev);
+      rebuildWorkshopScene();
+    };
+
+    function persistIfCustom(dev) {
+      if (!dev.isDemo) {
+        saveCustomDevices(devices.filter((d) => !d.isDemo));
+      }
+    }
+
+    function renderShelf() {
+      const shelf = document.getElementById("deviceShelf");
+      shelf.innerHTML = devices.map((d) => `
+        <button type="button" class="shelf-chip ${d.id === currentDeviceId ? "active" : ""}" onclick="selectShelfDevice('${d.id}')">
+          ${escapeHtml(d.name)}
+        </button>
+      `).join("");
+    }
+
+    window.selectShelfDevice = function (id) {
+      currentDeviceId = id;
+      const dev = getCurrentDevice();
+      selectedPartId = dev.parts[0]?.id || "";
+      renderShelf();
+      rebuildWorkshopScene();
+    };
+
+    window.deleteCurrentDevice = function () {
+      const dev = getCurrentDevice();
+      if (dev.isDemo) return;
+      if (!saveCustomDevices(devices.filter((d) => !d.isDemo && d.id !== dev.id))) return;
+      devices = loadDevices();
+      currentDeviceId = devices[0].id;
+      selectedPartId = devices[0].parts[0].id;
+      renderShelf();
+      rebuildWorkshopScene();
+    };
+
+    function readImgFile(file, cb) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 700;
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const c = document.createElement("canvas");
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          cb(c.toDataURL("image/jpeg", 0.72));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    window.onUploadFinalImg = function (e) { readImgFile(e.target.files?.[0], (u) => { uploadedFinalImg = u; }); };
+    window.onUploadExplodedImg = function (e) { readImgFile(e.target.files?.[0], (u) => { uploadedExplodedImg = u; }); };
+
+    let draftIdx = 0;
+    window.addDraftPart = function (preset = {}) {
+      draftIdx++;
+      const key = "dpart_" + draftIdx;
+      const col = preset.color || COLOR_CHOICES[(draftIdx - 1) % COLOR_CHOICES.length];
+      const div = document.createElement("div");
+      div.className = "draft-part-row";
+      div.dataset.draftPart = "1";
+      div.dataset.key = key;
+      div.innerHTML = `
+        <div class="grid-2">
+          <div class="field">
+            <label>اسم الجزء ${draftIdx} *</label>
+            <input type="text" class="dp-title" value="${escapeAttr(preset.name || "")}" placeholder="اسم الجزء..." />
+          </div>
+          <div class="field">
+            <label>الشكل واللون</label>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <select class="dp-shape" style="flex:1;">
+                <option value="cart_base">قاعدة وعجلات</option>
+                <option value="column_stand">عمود حامل ورف</option>
+                <option value="monitor_head">وحدة وشاشة</option>
+                <option value="sensor_leads">حساسات وأسلاك</option>
+                <option value="box">هيكل / صندوق</option>
+                <option value="panel">لوحة / شاشة</option>
+                <option value="plate">قاعدة مسطحة</option>
+                <option value="cylinder">أسطوانة / منفذ</option>
+              </select>
+              <input type="color" class="dp-color" value="${col}" style="width:42px; height:36px; border               <input type="color" class="dp-color" value="${col}" style="width:42px; height:36px; border:none; background:transparent; cursor:pointer;" />
+            </div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>وظيفة الجزء</label>
+            <input type="text" class="dp-role" value="${escapeAttr(preset.role || "")}" placeholder="وظيفة الجزء..." />
+          </div>
+          <div class="field">
+            <label>صورة الجزء (اختياري)</label>
+            <input type="file" accept="image/*" onchange="onUploadDraftPartImg(event, '${key}')" />
+          </div>
+        </div>
+      `;
+      document.getElementById("draftPartsList").appendChild(div);
+    };
+
+    window.onUploadDraftPartImg = function (e, key) {
+      readImgFile(e.target.files?.[0], (u) => { draftImgs[key] = u; });
+    };
+
+    window.saveNewDeviceToShelf = function () {
+      const name = document.getElementById("newDevName").value.trim();
+      if (!name) { document.getElementById("workshopStorageStatus").textContent = "يرجى كتابة اسم الجهاز."; document.getElementById("newDevName").focus(); return; }
+
+      const rows = [...document.querySelectorAll('[data-draft-part="1"]')];
+      const parts = rows.map((r, i) => {
+        const pName = r.querySelector(".dp-title").value.trim();
+        if (!pName) return null;
+        const key = r.dataset.key;
+        const yTarget = (i - (rows.length - 1) / 2) * 0.52;
+        return {
+          id: "p-" + Date.now() + "-" + i,
+          name: pName,
+          shape: r.querySelector(".dp-shape").value || "box",
+          color: r.querySelector(".dp-color").value || COLOR_CHOICES[i % COLOR_CHOICES.length],
+          role: r.querySelector(".dp-role").value.trim() || "",
+          img: draftImgs[key] || "",
+          mounted: false,
+          targetPos: [0, yTarget, i === 2 ? 0.35 : 0],
+          shelfPos: [(i % 2 === 0 ? -1.8 : 1.8), (i - 1) * 0.78, 0]
+        };
+      }).filter(Boolean);
+
+      if (!parts.length) { document.getElementById("workshopStorageStatus").textContent = "يرجى إضافة جزء واحد على الأقل."; return; }
+
+      const newDev = {
+        id: "custom-" + Date.now(),
+        name,
+        isDemo: false,
+        finalImg: uploadedFinalImg,
+        explodedImg: uploadedExplodedImg,
+        parts
+      };
+
+      const customOnly = devices.filter((d) => !d.isDemo);
+      customOnly.push(newDev);
+      if (!saveCustomDevices(customOnly)) return;
+
+      devices = loadDevices();
+      currentDeviceId = newDev.id;
+      selectedPartId = newDev.parts[0].id;
+      renderShelf();
+      rebuildWorkshopScene();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.scrollToBuilder = function () { document.getElementById("builderSection").scrollIntoView({ behavior: "smooth" }); };
+    window.zoomStep = function (d) { zoomScale = Math.max(.63, Math.min(1.9, zoomScale + d*.13)); updateCamera(); };
+    window.resetView = function () { zoomScale = 1; rotY = .34; rotX = .49; updateCamera(); };
+
+    let dragging = false, prevX = 0, prevY = 0, moved = false;
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+    renderer.domElement.addEventListener("pointerdown", (e) => {
+      dragging = true; moved = false; prevX = e.clientX; prevY = e.clientY;
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - prevX, dy = e.clientY - prevY;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+      rotY += dx * 0.008;
+      rotX = Math.max(.10, Math.min(1.05, rotX + dy * 0.008));
+      updateCamera();
+      prevX = e.clientX; prevY = e.clientY;
+    });
+    window.addEventListener("pointerup", (e) => {
+      if (!dragging) return;
+      dragging = false;
+      if (!moved) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(clickableMeshes, false);
+        if (hits.length > 0 && hits[0].object.userData.partId) {
+          window.onClickTrayPart(hits[0].object.userData.partId);
+        }
+      }
+    });
+
+    window.addEventListener("pointercancel",()=>{ dragging=false; });
+    window.addEventListener("resize", resizeWorkshop);
+    if(typeof ResizeObserver!=="undefined")new ResizeObserver(resizeWorkshop).observe(container);
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function escapeAttr(s) { return escapeHtml(s).replace(/'/g, "&#39;"); }
+
+    renderShelf();
+    rebuildWorkshopScene();
+    addDraftPart({ name: "الجزء الأول", role: "" });
+    addDraftPart({ name: "الجزء الثاني", role: "" });
+
+    function animate() {
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+    animate();
+    }
+
+    loadLab();
+  </script>
+</body>
+</html>

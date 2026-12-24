@@ -1,0 +1,8 @@
+.city-language-controls{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin:.4rem 0 .65rem}
+.city-language-controls small{flex:1 1 10rem;overflow-wrap:anywhere}
+.city-language-controls button{min-height:44px}
+html[lang=en] #navMini .hud-grid button,html[lang=en] #navMini .hud-grid select{white-space:normal;overflow-wrap:anywhere}
+html[lang=en] #navMini h4,html[lang=en] #liftPanel p,html[lang=en] .hud-card button{overflow-wrap:anywhere}
+html[lang=en] #movementDeck,html[lang=en] #lookDeck,html[lang=en] #desktopControls{direction:ltr}
+html[lang=en] .identity small{white-space:normal}
+@media(max-width:480px){html[lang=en] .top-buttons{min-width:0;flex-wrap:wrap;justify-content:end;gap:3px}html[lang=en] .top-buttons button{padding-inline:4px;min-height:32px;font-size:10px}html[lang=en] .identity{flex-shrink:1}}

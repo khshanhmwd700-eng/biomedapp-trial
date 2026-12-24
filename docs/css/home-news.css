@@ -1,0 +1,67 @@
+/* General BIOMEDAPP home masthead; never used by section routes. */
+#homeSection>.bioHomeNews[hidden],.bioHomeNewsActions>[hidden]{display:none!important}
+#homeSection>.bioHomeNews{
+ display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(14px,3.2vw,34px);
+ isolation:isolate;position:relative;overflow:hidden;direction:rtl;
+ padding:clamp(17px,3.6vw,40px);margin:0 0 16px;border:1px solid #5a9b9e;
+ border-radius:22px;background:radial-gradient(ellipse at 100% 0%,#2a6b77 0%,transparent 55%),linear-gradient(120deg,#0f2239 20%,#183d50 100%);
+ color:#f7fcff;box-shadow:0 12px 25px #14384b33;
+}
+.bioHomeNewsBrand{align-self:center;min-width:0}
+.bioHomeNewsBrand>small{display:block;font-weight:850;color:#fae0aa;letter-spacing:.17em}
+.bioHomeNewsBrand>h2{color:#f7fcff;font-size:clamp(1.5rem,3.1vw,2.7rem);line-height:1.22;margin:.35rem 0}
+.bioHomeNewsBrand>p{color:#d7f1ee;margin:0;line-height:1.5}
+.bioHomeNewsActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+.bioHomeNewsActions button{display:inline-flex;gap:7px;align-items:center;justify-content:center;min-height:44px;border-radius:11px;
+ border:1px solid #e6cb96;background:#f2d89f;color:#182c42;font-weight:800;padding:6px 12px;text-align:center;cursor:pointer}
+.bioHomeNewsActions button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.bioHomeNewsActions button svg{width:20px;height:20px}
+.bioHomeNewsActions button+button{background:transparent;color:#fff;border-color:#c5e9e7}
+.bioHomeNewsFeed{min-width:0;padding:12px 14px;background:#0d2639a8;border:1px solid #80c1bd70;border-radius:15px}
+.bioHomeNewsFeed h3{font-size:1rem;margin:0 0 7px;color:#f9e0aa}
+.bioHomeNewsFeed p{color:#deefee;font-size:.83rem;line-height:1.6;margin:0;overflow-wrap:anywhere}
+.bioHomeNewsItem{padding:7px 0;border-top:1px solid #91b4c334}
+.bioHomeNewsItem h4{margin:0 0 3px;color:#fff;font-size:.92rem;line-height:1.45;overflow-wrap:anywhere}
+.bioHomeNewsItem time{display:block;color:#b8dedc;font-size:.74rem}
+@media(max-width:650px){
+ #homeSection>.bioHomeNews{grid-template-columns:minmax(0,1fr);gap:11px;margin-bottom:11px;border-radius:16px}
+ .bioHomeNewsFeed{padding:8px 11px}
+ .bioHomeNewsActions{margin-top:9px}
+}
+#homeSection>.bioHomeNews::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.34;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 880 360'%3E%3Cg fill='none' stroke='%2378b9bd' stroke-width='1'%3E%3Cpath opacity='.48' d='M0 78h122l39 39h110l37-37h208l45 45h139l49-49h131M0 294h118l56-56h87l51 51h191l36-36h201l41 41h99M0 153h98l17 17h159m309 18h141l37-37h119M60 0v49l25 25M821 360v-36l-29-29'/%3E%3Ccircle cx='160' cy='117' r='4'/%3E%3Ccircle cx='562' cy='125' r='4'/%3E%3Ccircle cx='540' cy='253' r='4'/%3E%3C/g%3E%3Cpath d='M0 205h190l23-10 17 10h36l17-41 18 89 16-48h44l14-14 18 14h486' fill='none' stroke='%23f2d89f' stroke-width='2' opacity='.38'/%3E%3C/svg%3E");
+ background-repeat:no-repeat;background-size:cover;background-position:center;
+}
+
+/* Full width text ticker, with an accessible single announcement and optional animation. */
+.bioNewsTicker{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;
+ min-height:38px;padding:2px 7px;background:#0d273b;border:1px solid #8bbfc05c;border-radius:9px;font-size:.82rem;line-height:1.5}
+.bioNewsTickerTag{font-weight:800;color:#fae0aa;white-space:nowrap}
+.bioNewsTickerViewport{overflow:hidden;min-width:0;direction:ltr}
+.bioNewsTickerTrack{display:flex;min-width:200%;width:max-content;direction:ltr;color:#f1fcfb}
+.bioNewsTickerTrack>span{flex:1 0 auto;padding-inline:14px;white-space:nowrap}
+.bioNewsTicker[data-motion=true] .bioNewsTickerTrack{animation:bioNewsRoll 28s linear infinite}
+.bioNewsTicker[data-paused=true] .bioNewsTickerTrack,.bioNewsTicker:hover .bioNewsTickerTrack{animation-play-state:paused}
+.bioNewsTicker[data-motion=false] .bioNewsTickerTrack{min-width:100%;width:auto}
+.bioNewsTicker[data-motion=false] .bioNewsTickerTrack>span:first-child{text-align:right}
+.bioNewsTicker[data-motion=false] .bioNewsTickerDuplicate,.bioNewsTickerPause[hidden]{display:none!important}
+.bioNewsTickerPause{font:inherit;color:#fff;background:#234c5e;border:1px solid #83aaa7;border-radius:7px;padding:4px 7px;min-height:32px;white-space:nowrap;cursor:pointer}
+.bioNewsTickerPause:focus-visible{outline:3px solid #fae0aa;outline-offset:2px}
+.bioNewsSR{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@keyframes bioNewsRoll{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){
+ .bioNewsTicker .bioNewsTickerTrack{animation:none!important;min-width:100%;width:auto}
+ .bioNewsTickerTrack>span:first-child{white-space:normal;text-align:right}
+ .bioNewsTicker .bioNewsTickerDuplicate,.bioNewsTicker .bioNewsTickerPause{display:none!important}
+}
+.bioNewsTickerEditor,.bioNewsTickerFeedback{grid-column:1/-1}
+.bioNewsTickerEditor[hidden],.bioNewsTickerFeedback[hidden]{display:none!important}
+.bioNewsTickerEditor{display:grid;gap:10px;padding:11px 14px;border-radius:12px;background:#0d273b;border:1px solid #8bbfc077}
+.bioNewsTickerEditor h3,.bioNewsTickerFeedback{margin:0;color:#f9e0aa}
+.bioNewsTickerEditor label{display:grid;gap:5px}
+.bioNewsTickerEditor input,.bioNewsTickerEditor textarea{max-width:100%;width:100%;color:#14253a;background:#f6fcfa;padding:8px 10px;border:1px solid #82aaa8;border-radius:7px}
+.bioNewsTickerEditor button{justify-self:start;color:#17283e;background:#f5d896;border:1px solid #ecce8e;border-radius:7px;padding:5px 10px;min-height:40px}
+.bioHomeNewsFeed>summary{cursor:pointer;min-height:44px;padding-block:10px;font-weight:750;color:#f9e0aa;line-height:1.55;box-sizing:border-box;}
+.bioHomeNewsFeed>summary:focus-visible{outline:2px solid #f1cf82;outline-offset:3px;border-radius:4px;}
+.bioHomeNewsFeed[open]>summary{margin-block-end:6px;}

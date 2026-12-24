@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "BIOMEDAPP | موسوعة الطب الحياتي",
+  "short_name": "الطب الحياتي",
+  "description": "موسوعة هندسة الطب الحياتي التعليمية",
+  "lang": "ar-IQ",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d2744",
+  "theme_color": "#10243a",
+  "icons": [
+    {
+      "src": "./assets/brand/entry-app-192-v70.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/brand/entry-app-512-v70.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

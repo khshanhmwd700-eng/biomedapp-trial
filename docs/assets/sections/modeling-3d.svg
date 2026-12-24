@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270" viewBox="0 0 480 270" fill="none">
+<title>رسم توضيحي للنمذجة ثلاثية الأبعاد</title>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#174b60"/><stop offset="1" stop-color="#0d243d"/></linearGradient><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" stroke="#92cdd4" opacity=".14"/></pattern></defs>
+<path fill="url(#bg)" d="M0 0h480v270H0z"/><path fill="url(#grid)" d="M0 0h480v270H0z"/>
+<g stroke="#91e1d7" stroke-width="2.5" stroke-linejoin="round"><path fill="#28617a" d="m240 29 111 58-111 58-111-58z"/><path fill="#142e49" d="m129 87 111 58v90l-111-56z"/><path fill="#1c445e" d="m240 145 111-58v92l-111 56z"/><path d="m185 117 109-59m-110 0 111 59m-110 0v92m110-92v91m-166-75 111 57 111-57"/></g>
+<g fill="#f3d396"><circle cx="240" cy="29" r="4"/><circle cx="129" cy="87" r="4"/><circle cx="351" cy="87" r="4"/><circle cx="240" cy="145" r="4"/></g>
+</svg>

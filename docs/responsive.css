@@ -1,0 +1,241 @@
+/* ============================================================================
+   BIOMEDAPP — Mobile alignment hotfix
+   أضف هذا الجزء في نهاية responsive.css
+   يعالج تمدد عناصر Flex/Grid ويُبقي تنسيق الكمبيوتر دون تغيير.
+   ============================================================================ */
+
+@media screen and (max-width: 680px) {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    overflow-x: clip;
+  }
+
+  .screen-frame {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    border-left: 0;
+    border-right: 0;
+    overflow-x: clip;
+  }
+
+  .top-header,
+  .header-inner,
+  main.container,
+  #homeSection,
+  #devicesTechLimbsSection,
+  #universityChallengesSection,
+  #branchSection,
+  #itemDetailSection,
+  #dictionarySection,
+  #projectsSection,
+  #librarySection,
+  #virtualLabsSection,
+  #overviewSection,
+  #teamHubSection,
+  #arabUniversitiesSection,
+  #supportRightsSection {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .header-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 10px;
+  }
+
+  .header-right {
+    display: flex;
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+    align-items: center;
+  }
+
+  .header-right > div {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .brand-title,
+  .brand-sub {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .header-left {
+    display: flex !important;
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .header-left > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  main.container {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    margin-inline: auto;
+    padding: 12px 10px 24px;
+  }
+
+  #homeSection {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .info-box,
+  .welcome-banner,
+  .team-pulse-card,
+  .home-top-bar,
+  .sync-status-line,
+  .global-search-box,
+  .branch-bar,
+  .detail-card,
+  .item-title-card,
+  .app-footer,
+  .bottom-overview-bar {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .welcome-banner {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+
+  .welcome-banner > * {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0 !important;
+    max-width: 100%;
+  }
+
+  .welcome-banner [style*="display:flex"],
+  .welcome-banner [style*="display: flex"] {
+    flex-wrap: wrap !important;
+    min-width: 0 !important;
+    max-width: 100%;
+  }
+
+  .welcome-banner button,
+  .welcome-banner a,
+  .info-box button,
+  .info-box a {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .team-pulse-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .team-pulse-card > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .grid-cards,
+  .lab-controls-grid,
+  .bottom-overview-bar {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dept-card,
+  .spec-item,
+  .field,
+  .field input,
+  .field select,
+  .field textarea,
+  input,
+  select,
+  textarea,
+  canvas,
+  img,
+  video,
+  iframe {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .drawer {
+    width: min(320px, 88vw);
+    max-width: 88vw;
+  }
+
+  .modal {
+    width: calc(100% - 20px);
+    max-width: calc(100% - 20px);
+    min-width: 0;
+  }
+}
+
+@media screen and (max-width: 420px) {
+  .header-inner {
+    padding-inline: 8px;
+  }
+
+  .header-right,
+  .header-left {
+    flex-basis: 100%;
+    width: 100%;
+  }
+
+  main.container {
+    padding-inline: 8px;
+  }
+
+  .grid-cards,
+  .bottom-overview-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dept-card {
+    padding-inline: 7px;
+  }
+
+  .themed-btn,
+  .chip-btn,
+  .bottom-overview-btn {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

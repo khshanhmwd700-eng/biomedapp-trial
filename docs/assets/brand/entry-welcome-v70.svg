@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>BIOMEDAPP — كتاب مفتوح ونبضة</title>
+  <rect width="512" height="512" rx="118" fill="#0d2744"/>
+  <style>
+@media (prefers-reduced-motion:no-preference){.entry-pulse{stroke-dasharray:100;animation:draw-in .9s ease-out both}}
+@keyframes draw-in{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+</style>
+  <g stroke="none">
+    <path d="M142 191c41-24 79-19 114 9 35-28 73-33 114-9v137c-44-13-83-7-114 19-31-26-70-32-114-19z" fill="#163a57"/>
+  </g>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M142 191c41-24 79-19 114 9 35-28 73-33 114-9v137c-44-13-83-7-114 19-31-26-70-32-114-19z" stroke="#f4f9fe" stroke-width="12"/>
+    <path d="M256 207v20m0 62v44M164 308c24-5 49-2 68 10m48 0c19-12 44-15 68-10" stroke="#58d5c9" stroke-width="10"/>
+    <path class="entry-pulse" pathLength="100" d="M174 264h35l13-18 17 20 18-34 18 42 13-16h50" stroke="#f1c97e" stroke-width="11"/>
+  </g>
+</svg>

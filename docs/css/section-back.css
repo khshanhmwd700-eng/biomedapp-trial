@@ -1,0 +1,11 @@
+a.biomedStandaloneBack{box-sizing:border-box;display:inline-flex!important;align-items:center;justify-content:center;gap:7px;min-width:48px;min-height:48px;padding:7px 10px;border-radius:12px;border:2px solid #72c9bd!important;background:#102a47!important;color:#fff!important;text-decoration:none!important;font-weight:750;line-height:1.35;flex-shrink:0}
+a.biomedStandaloneBack>svg{width:25px;height:25px;color:#b4ece3;flex:none}
+a.biomedStandaloneBack[data-back-compact]{width:48px;padding:5px}
+a.biomedStandaloneBack:focus-visible{outline:3px solid #087e76;outline-offset:3px}
+header>a.biomedStandaloneBack{order:-1}
+a.biomedStandaloneBack>svg{display:block;background:transparent;border:0}
+main>a.biomedStandaloneBack:first-child{margin-block-end:12px}
+
+.biomed-lab-language{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-inline-start:.5rem;margin-block:.3rem;padding:.4rem .8rem;border:1px solid #72c9bd;border-radius:9px;background:#102a47;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.biomed-lab-language:focus-visible{outline:3px solid #087e76;outline-offset:3px}
+html[dir=ltr] a.biomedStandaloneBack svg{transform:scaleX(-1)}

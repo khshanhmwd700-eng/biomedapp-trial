@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ar" dir="rtl" translate="no" class="notranslate">
+<head><meta name="google" content="notranslate">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title data-en="Scientific assistant | BIOMEDAPP">المساعد العلمي | BIOMEDAPP</title>
+<link rel="stylesheet" href="./preview-records.css"><link rel="stylesheet" href="./css/section-back.css?v=151">
+<script defer src="./js/atlas-return.js?v=102"></script>
+<script defer src="./js/scientific-content-en.js?v=184"></script><script defer src="./js/scientific-assistant-language.js?v=140"></script><script defer src="./js/scientific-assistant-local.js?v=184"></script><script defer src="./js/scientific-assistant.js?v=139"></script>
+</head>
+<body><header><strong>BIOMEDAPP</strong><a class="biomedStandaloneBack" href="./index.html" aria-label="العودة إلى الموسوعة" title="العودة إلى الموسوعة"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg><span data-en="Back">رجوع</span></a></header>
+<main><h1 data-en="Scientific assistant">المساعد العلمي</h1><button type="button" id="assistant-language-toggle" hidden lang="en">English</button>
+<p class="notice" data-en="Educational RC-filter simulation using a synthetic sine wave. Do not enter patient data or real measurements. This is not a diagnostic tool or an equipment operating guide.">محاكاة تعليمية لمرشّح RC باستخدام موجة جيبية مصطنعة. لا تُدخل بيانات مرضى أو قياسات حقيقية. ليست أداة تشخيص أو تشغيل أجهزة.</p>
+<section id="ask"><h2 data-en="Ask the scientific assistant">اسأل المساعد العلمي</h2>
+<p data-en="Ask in your own words. This tool searches the encyclopedia and glossary and shows its sources. No account or key is needed, and this search stays on this page. English explanations appear where available; other results show the Arabic source.">اكتب سؤالك بطريقتك. يشرح من بطاقات الموسوعة وقاموسها ويبيّن مصدر الإجابة. لا يحتاج حساباً أو مفتاحاً، ونص السؤال ما يطلع من هذه الصفحة.</p>
+<form id="local-question-form"><label><span data-en="Your scientific question">سؤالك العلمي</span><textarea id="local-question" rows="3" maxlength="400" placeholder="مثال: شنو الفرق بين الجهد والتيار؟ أو شلون يشتغل ECG؟" data-en-placeholder="For example: What is the difference between voltage and current? How does ECG work?" required></textarea></label>
+<button type="submit" data-en="Ask the encyclopedia">اسأل الموسوعة</button></form>
+<p aria-label="أمثلة للأسئلة" data-en-aria-label="Example questions"><button type="button" data-local-example="شلون يشتغل ECG؟" data-example-en="How does ECG work?" data-en="Electrocardiogram">تخطيط القلب</button> <button type="button" data-local-example="شنو تردد القطع؟" data-example-en="What is the cutoff frequency?" data-en="Cutoff frequency">تردد القطع</button> <button type="button" data-local-example="شنو معنى خطأ التخلف؟" data-example-en="What is hysteresis error?" data-en="Hysteresis error">خطأ التخلف</button></p>
+<p id="local-status" role="status" class="form-result"></p>
+<div id="local-results" lang="ar" dir="rtl" aria-label="جواب المساعد العلمي" data-en-aria-label="Scientific assistant answer"></div></section>
+<section><h2 data-en="Try a low-pass filter">جرّب مرشّح تمرير الترددات المنخفضة</h2>
+<form id="sim"><label><span data-en="Wave frequency (Hz)">تردد الموجة (هرتز)</span> <input id="freq" type="number" dir="ltr" min="10" max="5000" step="1" value="1000" required></label>
+<label><span data-en="Cutoff frequency (Hz)">تردد القطع (هرتز)</span> <input id="cut" type="number" dir="ltr" min="10" max="5000" step="1" value="500" required></label><button type="submit" data-en="Calculate and plot">احسب وارسم</button></form>
+<p id="sim-result" role="status" class="form-result"></p>
+<svg id="plot" viewBox="0 0 640 220" width="100%" height="220" role="img" aria-labelledby="plot-title plot-desc"><title id="plot-title" data-en="Waves before and after the filter">الموجتان قبل المرشّح وبعده</title><desc id="plot-desc" data-en="The input has amplitude 1. The output has lower amplitude and lags in phase.">موجة الإدخال بمقدار 1، والخروج أقل سعة ومتأخر بالطور.</desc><path stroke="#7791a5" d="M16 110H624"/><polyline id="input-line" fill="none" stroke="#264264" stroke-width="2" stroke-dasharray="6 4"/><polyline id="out-line" fill="none" stroke="#00766b" stroke-width="4"/></svg>
+<p data-en="Dashed navy: input. Solid green: output. The plot spans two cycles.">كحلي متقطّع: الإدخال. أخضر متّصل: الخروج. المحور يعرض دورتين من الموجة.</p>
+<table dir="ltr"><caption data-en="Calculated samples from one cycle">عينات محسوبة من دورة واحدة</caption><thead><tr><th scope="col" data-en="Time (ms)">الزمن (ms)</th><th scope="col" data-en="Input">الإدخال</th><th scope="col" data-en="Output">الخروج</th></tr></thead><tbody id="samples"></tbody></table>
+<p data-en="At the cutoff, the output amplitude is about 70.7% of the input. Higher frequencies are attenuated more. The numbers and graph are computed locally, not by the model.">عند تردد القطع تبقى سعة الخروج نحو 70.7% من الإدخال؛ الترددات الأعلى تضعف أكثر. الأرقام والرسم محسوبان محلياً، لا ينتجهما النموذج.</p></section>
+</main></body></html>

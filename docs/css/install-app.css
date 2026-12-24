@@ -1,0 +1,24 @@
+:root{font-family:system-ui,"Segoe UI",Tahoma,sans-serif;color:#172e46;background:#ecf2f8;line-height:1.75;color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;padding:clamp(14px,4vw,42px);min-height:100svh}
+.install-card{max-width:620px;margin:0 auto;padding:clamp(18px,5vw,36px);background:#fff;border:1px solid #cadae8;border-radius:22px;box-shadow:0 8px 30px #143c5814}
+header{display:flex;align-items:center;gap:16px;padding:14px;border-radius:14px;background:#10243a;color:#fff}
+header img{border-radius:12px;display:block;flex:none}
+.brand{color:#f0d093;letter-spacing:.08em;margin:0;font-weight:750}
+h1{margin:0;line-height:1.4;font-size:clamp(1.25rem,5vw,1.75rem)}
+h2{font-size:1.15rem;margin-top:0}.lede{font-size:1.06rem}
+ol{padding-inline-start:1.4rem}li+li{margin-top:.35rem}
+#install-steps,#install-status,aside{border-radius:13px;padding:12px 16px;background:#eff8f7;margin:14px 0}
+aside{background:#f1f4f9;font-size:.95rem}
+#install-now,.home{display:inline-flex;align-items:center;min-block-size:44px;padding:8px 18px;border-radius:11px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+#install-now{background:#126760;border:1px solid #126760;color:#fff}.home{color:#12374b;border:1px solid #7b9bae}
+:focus-visible{outline:3px solid #bf8b29;outline-offset:3px}
+:root[data-theme="dark"]{background:#0a203a;color:#eef7fd;color-scheme:dark}:root[data-theme="dark"] .install-card{background:#122e49;border-color:#395c78}:root[data-theme="dark"] .home{color:#eef7fd}:root[data-theme="dark"] #install-steps,:root[data-theme="dark"] #install-status,:root[data-theme="dark"] aside{background:#173a4c}
+
+.install-language{display:flex;gap:8px;justify-content:flex-end;margin:0 0 12px}.install-language button{min-height:44px;padding:6px 15px;border:1px solid #8bb6be;background:#e9f5f4;color:#143b4d;border-radius:10px;font:inherit;cursor:pointer}.install-language button[aria-pressed="true"]{background:#126760;color:#fff}.install-card{overflow-wrap:anywhere}
+
+.install-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0;align-items:center}
+#share-app,#copy-share-link{display:inline-flex;align-items:center;justify-content:center;min-block-size:44px;padding:8px 18px;border-radius:11px;font:inherit;font-weight:700;background:#126760;border:1px solid #126760;color:#fff;cursor:pointer}
+#share-app:disabled,#copy-share-link:disabled{opacity:.72;cursor:not-allowed}
+#share-status{margin:8px 0;color:inherit;font-size:.92rem}
+#share-manual{max-width:100%;width:100%;font:inherit;padding:8px;min-height:44px;color:inherit;background:transparent;border:1px solid #7b9bae;border-radius:8px}

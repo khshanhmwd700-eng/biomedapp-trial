@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ar" dir="rtl" translate="no" class="notranslate">
+<head><meta name="google" content="notranslate">
+<meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;self&#x27; &#x27;unsafe-inline&#x27;; style-src &#x27;self&#x27; &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; data: blob:; font-src &#x27;self&#x27; data:; connect-src &#x27;self&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; frame-src &#x27;none&#x27;; worker-src &#x27;none&#x27;; form-action &#x27;none&#x27;">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>جولة المدينة الطبية ثلاثية الأبعاد | BIOMEDAPP</title>
+<link rel="stylesheet" href="./css/hospital3d.css?v=190-review">
+<script type="module" src="./js/hospital3d.js?v=238-plaques"></script>
+<link rel="stylesheet" href="./css/section-back.css?v=151"><script defer src="./js/atlas-return.js?v=1"></script></head>
+<body>
+<header class="mast"><div><span class="brand">BIOMEDAPP</span><h1>جولة المدينة الطبية ثلاثية الأبعاد</h1></div><a href="./index.html#area=hospital3d" aria-label="العودة إلى الموسوعة" class="biomedStandaloneBack"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>العودة إلى الموسوعة</a></header>
+<main>
+<p class="notice">محاكاة هندسية تعليمية ببيانات خيالية. مجسّمات للتدريب فقط، ولا يوجد مرضى أو قياسات حقيقية، ولا تُستخدم لتشخيص أو تشغيل أي جهاز طبي.</p>
+<nav class="hospitalTourNav" aria-label="أدوات الجولة"><a class="hospitalControlJump" href="#hospitalControls">انتقل إلى أدوات الحركة</a><a href="#hospitalDirectory">دليل الأقسام</a><a href="#miniMap">الخريطة</a></nav>
+<nav class="modelStops" aria-label="اذهب مباشرة إلى مجسّم"><button type="button" data-stop="dialysis" aria-controls="viewport" disabled>جهاز غسيل الكلى</button><button type="button" data-stop="microscope" aria-controls="viewport" disabled>المجهر</button><button type="button" data-stop="operating-lamp" aria-controls="viewport" disabled>مصباح العمليات</button></nav>
+<section class="frame" id="hospitalFrame" aria-labelledby="currentZone">
+  <div class="viewTools" aria-label="إعدادات العرض">
+    <label>جودة العرض <select id="viewQuality" disabled><option value="lite">اقتصادية</option><option value="balanced" selected>متوازنة</option><option value="high">عالية</option></select></label>
+    <button type="button" id="expandView" aria-pressed="false" disabled>ملء الشاشة</button>
+  </div>
+  <div class="view" id="viewport">
+    <div class="hud">
+      <h2 id="currentZone" aria-live="polite">ممر الاستقبال</h2>
+      <p id="journeyStatus" role="status">جارٍ تشغيل المجسّم المحلي…</p>
+    </div>
+    <span class="aim" aria-hidden="true"></span>
+    <details class="mini" id="miniMap" open>
+      <summary>الخريطة</summary>
+      <svg id="miniMapDraw" viewBox="0 -31 144 213" role="img" aria-label="مخطط المستشفى مع موضعك واتجاهك"></svg>
+    </details>
+  </div>
+  <div class="controls" id="hospitalControls" tabindex="-1" role="region" aria-label="أدوات الحركة">
+    <div class="touchMove" id="touchMove">
+    <div id="joystick" class="joystick" aria-hidden="true"><span class="joystickThumb"></span></div>
+    <div class="move" id="moveControls" aria-label="التحرك داخل المستشفى">
+      <button type="button" data-move="forward" disabled aria-label="التحرك إلى الأمام">↑</button>
+      <button type="button" data-move="left" disabled aria-label="التحرك إلى اليسار">←</button>
+      <button type="button" data-move="back" disabled aria-label="التحرك إلى الخلف">↓</button>
+      <button type="button" data-move="right" disabled aria-label="التحرك إلى اليمين">→</button>
+    </div>
+    </div>
+    <div class="motionHelp"><p><span class="desktopMotion">الحاسبة: <bdi>WASD</bdi> للتحرك، اسحب المشهد للالتفات، و<bdi>E</bdi> للتمرين.</span> <span class="phoneMotion">الهاتف: اسحب العصا أو استخدم الأسهم للحركة. اسحب المشهد للالتفات.</span></p><div class="actions"><button id="interact" type="button" disabled>فتح التمرين القريب</button><button id="reset" type="button" disabled>العودة إلى الاستقبال</button></div></div>
+  </div>
+</section>
+<section class="directory fallbackDirectory" id="fallback" aria-labelledby="fallbackTitle" hidden>
+  <h2 id="fallbackTitle" tabindex="-1">المدينة الطبية بدون مجسّم</h2>
+  <p id="fallbackDetail" role="status"></p>
+  <p>تقدر تفتح تمارين الأقسام الثمانية وتجاوب عليها. كل البيانات خيالية، وما ينحفظ جوابك أو ينرسل.</p>
+  <div id="fallbackRooms" class="fallbackRooms"></div>
+</section>
+<noscript><p class="notice">تشغيل الجولة والتمارين يحتاج JavaScript. استخدم زر العودة للرجوع إلى الموسوعة.</p></noscript>
+<details class="directory" id="hospitalDirectory"><summary>دليل الأقسام الثمانية</summary><p>ترتيب الأبواب من الاستقبال باتجاه نهاية الممر. العلامات مضيئة قرب كل باب.</p><ol id="roomList"></ol><p>بعد القسم الثامن، تابع إلى الممر الهندسي ثم انعطف يميناً نحو ورشة الهندسة الطبية.</p></details>
+</main>
+<dialog id="exercise" aria-labelledby="exerciseTitle"><h2 id="exerciseTitle"></h2><p class="cap">تمرين ببيانات خيالية فقط</p><p id="scenario"></p><div id="monitorControls"></div><div id="choices"></div><output id="feedback" aria-live="polite"></output><button id="closeExercise" type="button">إغلاق ومواصلة الجولة</button></dialog>
+</body>
+</html>

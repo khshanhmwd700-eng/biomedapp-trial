@@ -1,0 +1,1 @@
+Object.defineProperty(window,'biomedReleaseConfig',{value:Object.freeze({"apiOrigin":"https://lbgpibtvmvvssrnqwnow.supabase.co","publishableKey":"sb_publishable_NsoMbuJ2sdVdBIXRFaAKkQ_UAqHwSQ4"}),writable:false,configurable:false});
