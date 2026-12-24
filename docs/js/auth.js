@@ -123,6 +123,8 @@ function setSessionUserSafe(val) {
   }
   if (previousId !== (val?.id ?? null)) {
     canonicalOwnerPresentationId = null;
+    const memberShortcut = document.getElementById("owner-member-shortcut");
+    if (memberShortcut) memberShortcut.hidden = true;
     clearPersistedProfileOverride();
     if (typeof currentProfile !== "undefined") currentProfile = null;
     if (typeof window !== "undefined") window.currentProfile = null;
@@ -825,6 +827,8 @@ function applyRolePermissions() {
 
     document.body.classList.toggle("is-logged-in", active);
     document.body.classList.toggle("is-owner", isOwner);
+    const memberShortcut = document.getElementById("owner-member-shortcut");
+    if (memberShortcut) memberShortcut.hidden = !isOwner;
     document.body.classList.toggle("is-team-owner", isOwner);
     document.body.classList.toggle("can-edit-content", Boolean(meta.canEditContent));
     document.body.classList.toggle("can-manage-depts", Boolean(meta.canManageDepts));

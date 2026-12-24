@@ -4,3 +4,5 @@
 @media(max-width:410px){#ordinary-account .member-card{gap:9px;padding:12px}.member-avatar{width:70px;height:70px}.member-identity h2{font-size:1.12rem}.member-identity p{font-size:.85rem}}
 
 .owner-member-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:10px;margin-top:12px}.owner-member-card{border:1px solid #bfced5;border-inline-start:4px solid #17696b;border-radius:10px;background:#edf5f5;padding:11px;min-width:0}.owner-member-card h4{margin:0 0 6px;font-size:1.04rem;color:#10243a;overflow-wrap:anywhere}.owner-member-card p{margin:4px 0;font-size:.92rem;overflow-wrap:anywhere}.member-directory-mail{text-align:start;unicode-bidi:plaintext}.owner-member-directory:empty{display:none}
+
+#owner-tools-shortcut[hidden],#oa-restore-saved[hidden]{display:none!important}#owner-tools-shortcut:not([hidden]){display:block;width:100%;margin:12px 0;min-height:48px;background:#d9ba70;color:#102d50;font-weight:700;border:1px solid #b89a56;border-radius:12px}#oa-restore-saved:not([hidden]){width:100%;margin:8px 0}#owner-member-directory{scroll-margin-top:12px}

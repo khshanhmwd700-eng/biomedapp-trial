@@ -103,10 +103,10 @@
   e('oa-recheck').disabled=saving;
  }
  function closeTraining(s){if(s&&session!==s)return;if(s){s.trainingCapability=false;s.trainingReads?.clear();}trainingClose();extraTrainingClose();trainingClose=()=>{};extraTrainingClose=()=>{};}
- function wipe(){const old=session;closeTraining(old);epoch++;session=null;entering=saving=false;pending=null;researchUpload?.clear();researchReview?.clear();ownership?.clear();roleClarity?.clear();ownerUI?.clear();affiliationOwnerUI?.clear();affiliationUI?.clear();overview?.clear();study?.clear();ambassador?.clear();ambassadorOwner?.clear();universitySeason?.clear();teamMembership?.clear();myUniversityTeam?.clear();universityChallenge?.clear();challengeOwner?.clear();universityAwards?.clear();deferredScanner?.clear();universityStaff?.clear();universityPages?.clear();universityProjects?.clear();e('oa-password').value='';e('oa-email').value='';e('oa-name').value='';e('oa-bio').value='';e('oa-signed').textContent='';resetExtended();saveState();e('oa-enter').disabled=false;e('oa-login').hidden=false;e('oa-profile').hidden=true;if(e('oa-guest-notice'))e('oa-guest-notice').hidden=false;}
+ function wipe(){const old=session;closeTraining(old);epoch++;session=null;entering=saving=false;pending=null;researchUpload?.clear();researchReview?.clear();ownership?.clear();roleClarity?.clear();ownerUI?.clear();affiliationOwnerUI?.clear();affiliationUI?.clear();overview?.clear();study?.clear();ambassador?.clear();ambassadorOwner?.clear();universitySeason?.clear();teamMembership?.clear();myUniversityTeam?.clear();universityChallenge?.clear();challengeOwner?.clear();universityAwards?.clear();deferredScanner?.clear();universityStaff?.clear();universityPages?.clear();universityProjects?.clear();e('oa-password').value='';e('oa-email').value='';if(e('oa-restore-saved'))e('oa-restore-saved').hidden=true;e('oa-name').value='';e('oa-bio').value='';e('oa-signed').textContent='';resetExtended();saveState();e('oa-enter').disabled=false;e('oa-login').hidden=false;e('oa-profile').hidden=true;if(e('oa-guest-notice'))e('oa-guest-notice').hidden=false;}
  const current=s=>session===s&&s.g===epoch;
  async function live(s){
-  let r;try{r=await s.client.auth.getUser();}catch(err){s.trainingAuthorized=false;closeTraining(s);if(current(s))wipe();throw err;}
+  let r;try{r=await s.client.auth.getUser();}catch(err){s.trainingAuthorized=false;closeTraining(s);if(current(s)){wipe();e('oa-restore-saved').hidden=false;status('تعذر الاتصال بالخادم. استعد جلستك المحفوظة قبل تسجيل الدخول من جديد.');}throw err;}
   if(!current(s)||r.error||r.data?.user?.id!==s.id){s.trainingAuthorized=false;closeTraining(s);if(current(s))wipe();throw Error();}
   s.trainingAuthorized=r.data.user.role==='authenticated'&&r.data.user.is_anonymous!==true&&typeof r.data.user.email_confirmed_at==='string'&&!!r.data.user.email_confirmed_at;
   if(!s.trainingAuthorized)closeTraining(s);
@@ -291,13 +291,14 @@
  }
  async function restoreSession(){
   if(entering||session)return;entering=true;const g=++epoch;e('oa-enter').disabled=true;const s={client:client(),id:null,g};
-  try{const cached=await s.client.auth.getSession();if(g!==epoch||cached.error||!idOK(cached.data?.session?.user?.id))return;
+  try{const cached=await s.client.auth.getSession();if(g!==epoch)return;if(cached.error)throw Error();if(!idOK(cached.data?.session?.user?.id)){e('oa-restore-saved').hidden=true;return;}
    // Cached SDK session is only a hint. Before rendering anything, read the current authenticated user and profile from the server.
    const u=await s.client.auth.getUser();if(g!==epoch||u.error||u.data?.user?.id!==cached.data.session.user.id)throw Error();
    await showSession(s,u.data.user);
-  }catch{if(g===epoch){wipe();status('تعذر تأكيد الجلسة المحفوظة من الخادم. سجّل الدخول.');}}
+  }catch{if(g===epoch){wipe();e('oa-restore-saved').hidden=false;status('تعذر تأكيد الجلسة المحفوظة. جرّب استعادتها أولاً حتى لا تحتاج رمزاً جديداً.');}}
   finally{if(g===epoch){entering=false;e('oa-enter').disabled=false;}}
  }
+ e('oa-restore-saved').addEventListener('click',()=>{if(!entering&&!session)void restoreSession();});
  e('oa-login').addEventListener('submit',async ev=>{
   ev.preventDefault();if(entering||session)return;entering=true;const g=++epoch;e('oa-enter').disabled=true;
   const email=e('oa-email').value.trim(),password=e('oa-password').value;e('oa-password').value='';const s={client:client(),id:null,g};

@@ -252,6 +252,8 @@
     html body .top-header .header-account-btn,html body .top-header .menu-btn{min-height:44px;min-width:44px;border-radius:14px;background:#102d50!important;color:white!important}
     html body .top-header .header-account-btn{display:inline-flex!important;align-items:center;justify-content:center;gap:7px}
     html body header.top-header #headerIdentityBadges .emblem-badge,html body header.top-header #headerIdentityBadges .emblem-badge span:not(.emblem-dot){background:var(--mast-sheet)!important;color:var(--mast-accent)!important;border-color:var(--mast-rule)!important}
+    #owner-member-shortcut[hidden]{display:none!important}
+    #owner-member-shortcut:not([hidden]){display:inline-flex!important;align-items:center;justify-content:center;min-height:44px;background:#d9ba70!important;color:#102d50!important;border-radius:14px;font-weight:700;text-decoration:none;padding:8px 12px}
     html body .top-header .header-account-btn svg{width:20px;height:20px;stroke:currentColor}
     html body .modal-backdrop .modal,html body .modal-backdrop .modal .modal-top,html body .drawer-backdrop .drawer{background:var(--mast-sheet)!important;color:var(--mast-ink)!important;border-color:var(--mast-rule)!important}
     @media(max-width:650px){
@@ -331,6 +333,7 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
             <button type="button" data-biomed-lang="en" lang="en" aria-pressed="false">English</button>
           </div>
           <a href="./account.html" class="themed-btn header-account-btn" aria-label="الحساب والملف الشخصي"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M3 22v-2a9 7 0 0 1 18 0v2"/></svg>الحساب</a>
+          <a id="owner-member-shortcut" class="themed-btn" href="./account.html?members=1#owner-tools" hidden>إدارة أعضاء الموسوعة</a>
           <span id="headerUniBadge" class="emblem-badge" style="display:none;"><span class="emblem-dot"></span><span id="headerUniText"></span></span>
           <span id="headerCollegeBadge" class="emblem-badge" style="display:none;"><span class="emblem-dot"></span><span id="headerCollegeText"></span></span>
         </div>
@@ -1522,7 +1525,7 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
   <script src="./js/release-config.js"></script>
   <script src="./js/config.js?v=20261216b"></script>
   <script src="./js/database.js?v=36"></script>
-  <script src="./js/auth.js?v=20261224-account-route"></script>
+  <script src="./js/auth.js?v=20261224-owner-quick"></script>
   <script src="./js/arab-universities.js?v=101"></script>
   <script src="./js/sections.js?v=192"></script>
   <script src="./js/student-trash.js?v=41"></script>
