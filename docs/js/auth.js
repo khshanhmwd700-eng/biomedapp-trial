@@ -951,6 +951,7 @@ function handleAvatarPick(e, mode) {
 }
 
 function openAccountModal(defaultTab) {
+  if(defaultTab==="login"){openVerifiedAccountLogin();return;}
   if (typeof closeBox === "function") closeBox("drawerBackdrop");
   const { sessionUser, profile } = resolveEffectiveProfileData();
   const { isAuthenticated: active, isOwner, meta } = getEffectiveUserState();
@@ -969,6 +970,7 @@ function openAccountModal(defaultTab) {
   const targetTab = defaultTab === "profile" && !showSessionRole
     ? "login"
     : (defaultTab || (showSessionRole ? "profile" : "login"));
+  if(targetTab==="login"){openVerifiedAccountLogin();return;}
   switchAccountTab(targetTab);
   document.getElementById("accountModal")?.classList.add("open");
   showRedAlertBanner("");
@@ -976,6 +978,7 @@ function openAccountModal(defaultTab) {
 }
 
 function switchAccountTab(tab) {
+  if(tab==="login"){openVerifiedAccountLogin();return;}
   ["login", "register", "recover", "profile"].forEach((t) => {
     const div = document.getElementById("accTab" + t.charAt(0).toUpperCase() + t.slice(1));
     const btn = document.getElementById("tabBtn" + t.charAt(0).toUpperCase() + t.slice(1));
@@ -985,74 +988,16 @@ function switchAccountTab(tab) {
   if (tab === "profile") renderProfileTab();
 }
 
+// Use the protected account route for every password login. It verifies the current
+// user and its own profile through the scoped server RPC; no legacy sign-out on
+// failed hydration and no credentials are transferred in URLs or local preferences.
+function openVerifiedAccountLogin() {
+  const pw=document.getElementById("loginPasswordInput");
+  if(pw)pw.value="";
+  window.location.assign("./account.html");
+}
 async function loginWithAccount() {
-  const email = (document.getElementById("loginUsernameInput")?.value || "").trim();
-  const password = document.getElementById("loginPasswordInput")?.value || "";
-  if (!isValidEmail(email) || !password) {
-    showRedAlertBanner("يرجى إدخال بريد إلكتروني صحيح وكلمة المرور.");
-    alert("يرجى إدخال بريد إلكتروني صحيح وكلمة المرور.");
-    return;
-  }
-  if (typeof sbClient === "undefined" || !sbClient) {
-    showRedAlertBanner("خدمة قاعدة البيانات السحابية غير متاحة.");
-    alert("خدمة قاعدة البيانات السحابية غير متاحة.");
-    return;
-  }
-
-  const before = authEventRevision;
-  const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
-  if (error || !data?.user) {
-    const errText = error?.message || "تعذر تسجيل الدخول.";
-    showRedAlertBanner("تعذر تسجيل الدخول: " + errText);
-    alert("تعذر تسجيل الدخول: " + errText);
-    return;
-  }
-
-  const user = data.user;
-  if (authEventRevision !== before && authObservedUser?.id !== user.id) return;
-  const revision = observeAuthUser(user);
-  if (!applyObservedAuthUser(revision, user)) return;
-  const prof = await loadObservedAuthProfile(revision, user);
-  if (!prof || !isAuthSessionCurrent(revision, user)) return;
-  setProfileSafe(prof);
-
-  const profileFailed = Boolean(prof.profile_sync_failed);
-  const inactive = prof.is_active === false || prof.is_suspended === true;
-  if (profileFailed || inactive) {
-    await sbClient.auth.signOut();
-    // Do not clear a newer session if it arrived while signOut was pending.
-    if (authObservedUser && !isAuthSessionCurrent(revision, user)) return;
-    applyObservedAuthUser(observeAuthUser(null, true), null);
-    applyRolePermissions();
-    renderProfileTab();
-    const message = profileFailed
-      ? "تعذر مزامنة ملف الحساب مع الخادم. تحقق من الاتصال ثم أعد المحاولة."
-      : "هذا الحساب موقوف حالياً.";
-    showRedAlertBanner(message);
-    if (!profileFailed) alert(message);
-    return;
-  }
-
-  showRedAlertBanner("");
-  const passEl = document.getElementById("loginPasswordInput");
-  if (passEl) passEl.value = "";
-
-  const overlay = document.getElementById("guestTeamJoinOverlay");
-  if (overlay) overlay.style.display = "none";
-
-  restoreTeamMembersIfMissing();
-  applyRolePermissions();
-  renderProfileTab();
-  if (typeof renderTeamHub === "function") {
-    try { renderTeamHub(); } catch (_) {}
-  }
-  if (typeof recordCloudActivity === "function") {
-    try { await recordCloudActivity(`تسجيل الدخول (${getEffectiveUserState().meta.label})`); } catch (_) {}
-  }
-
-  if (!isAuthSessionCurrent(revision, user)) return;
-  if (typeof closeBox === "function") closeBox("accountModal");
-  showToast(`أهلاً بك ${typeof getActorDisplayName === "function" ? getActorDisplayName() : (prof?.full_name || data.user.email)}`);
+  openVerifiedAccountLogin();
 }
 
 async function registerNewAccount() {
@@ -1092,7 +1037,7 @@ async function registerNewAccount() {
     const avatarVal = typeof regAvatarBase64 !== "undefined" ? regAvatarBase64 : "";
     const prof = await ensureUserProfile(data.user, { fullName, stage, bio, avatar: avatarVal });
     if (prof?.profile_sync_failed) {
-      await sbClient.auth.signOut();
+      await sbClient.auth.signOut({scope:"local"});
       setSessionUserSafe(null);
       setProfileSafe(null);
       applyRolePermissions();
