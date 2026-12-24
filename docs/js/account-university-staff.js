@@ -7,11 +7,11 @@ const role=x=>roles[x]?tr(...roles[x]):tr('غير معروف','Unknown');
 const states={pending:['معلق','Pending'],accepted:['مقبول','Accepted'],withdrawn:['منسحب','Withdrawn'],rejected:['مرفوض','Rejected']};
 const id=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(x);
 const arr=x=>Array.isArray(x)&&x.length<=200;
-let serial=0,busy=false,model=null,scope=null,prepared=null;
+let serial=0,busy=false,model=null,scope=null,prepared=null,readCandidates=null;
 function el(parent,tag,value){const x=document.createElement(tag);if(value!==undefined)x.textContent=String(value);x.setAttribute('data-account-runtime','');parent.append(x);return x}
 const body=el(root,'div'),status=el(root,'p');status.setAttribute('role','status');
 function button(parent,label,fn){const x=el(parent,'button',label);x.type='button';x.onclick=fn;return x}
-function clear(){serial++;busy=false;model=null;scope=null;prepared=null;body.replaceChildren();status.textContent=tr('سجل الدخول ثم افتح الإدارة الجامعية.','Sign in to open university administration.')}
+function clear(){serial++;busy=false;model=null;scope=null;prepared=null;readCandidates=null;body.replaceChildren();status.textContent=tr('سجل الدخول ثم افتح الإدارة الجامعية.','Sign in to open university administration.')}
 async function rpc(s,g,cmd){await verify(s);if(g!==serial||!isCurrent(s))throw Error('session');const r=await s.client.rpc('biomedapp_university_staff_v1',{cmd});if(r.error||g!==serial||!isCurrent(s))throw Error('request');await verify(s);if(g!==serial||!isCurrent(s))throw Error('session');return r.data}
 function valid(x){return x&&typeof x.owner==='boolean'&&typeof x.network_admin==='boolean'&&typeof x.network_candidate==='boolean'&&arr(x.assignments)&&arr(x.applications)&&arr(x.teams)&&x.teams.every(t=>id(t?.id)&&typeof t.title==='string'&&typeof t.can_manage==='boolean'&&typeof t.can_apply_supervisor==='boolean')&&x.assignments.every(t=>id(t?.id)&&roles[t.role]&&typeof t.active==='boolean')&&x.applications.every(t=>id(t?.id)&&roles[t.role]&&states[t.state])}
 function fail(){status.textContent=tr('تعذّر التأكيد. أعد قراءة الإدارة قبل المحاولة؛ لا يُعد الإجراء ناجحاً حتى يؤكده الخادم.','Not confirmed. Refresh before retrying; the server must confirm changes.')}
@@ -20,7 +20,7 @@ async function task(cmd){if(busy)return;const s=getSession(),g=serial;if(!s||!is
 }
 const opt=(s,value,label)=>{el(s,'option',label).value=value};
 function paint(m){
- body.replaceChildren();prepared=null;scope=null;el(body,'h3',tr('رتب إدارة الجامعات','University administration'));
+ body.replaceChildren();prepared=null;scope=null;readCandidates=null;el(body,'h3',tr('رتب إدارة الجامعات','University administration'));
  button(body,tr('تحديث البيانات','Refresh'),load);
  const assignments=el(body,'ul');for(const a of m.assignments)el(assignments,'li',role(a.role)+' · '+(a.active?tr('فعال','Active'):tr('غير فعال','Inactive')));
  for(const a of m.applications){const p=el(body,'p',role(a.role)+' · '+tr(...states[a.state]));if(a.state==='pending')button(p,tr('سحب الطلب','Withdraw application'),()=>task({op:'withdraw',application_id:a.id}));}
@@ -47,9 +47,10 @@ function paint(m){
  }catch{pane.replaceChildren();if(g===serial)fail()}finally{if(g===serial)busy=false;}
  };
  select.addEventListener('change',()=>{prepared=null;scope=null;pane.replaceChildren();if(!busy)void read()});
- button(body,tr('عرض التكليفات والمرشحين','View appointments and candidates'),read);
+ readCandidates=read;button(body,tr('عرض التكليفات والمرشحين','View appointments and candidates'),read);
 }
-async function load(){const s=getSession();if(!s||!isCurrent(s)){clear();return}const g=++serial;busy=true;prepared=null;scope=null;body.replaceChildren();try{const m=await rpc(s,g,{op:'mine'});if(!valid(m))throw Error('invalid');model=m;paint(m);status.textContent=tr('آخر حالة من الخادم.','Current server state.');}catch{if(g===serial){model=null;body.replaceChildren();button(body,tr('إعادة القراءة','Refresh'),load);fail()}}finally{if(g===serial)busy=false}}
+async function load(){const s=getSession();if(!s||!isCurrent(s)){clear();return}const g=++serial;busy=true;prepared=null;scope=null;body.replaceChildren();try{const m=await rpc(s,g,{op:'mine'});if(!valid(m))throw Error('invalid');model=m;paint(m);status.textContent=tr('آخر حالة من الخادم.','Current server state.');}catch{if(g===serial){model=null;body.replaceChildren();button(body,tr('إعادة القراءة','Refresh'),load);fail()}}finally{if(g===serial){busy=false;if(root.classList.contains('quick-panel-selected')&&model&&readCandidates)void readCandidates();}}}
+root.addEventListener('biomed:quick-open',()=>{if(!busy&&readCandidates)void readCandidates();else if(!busy&&!model)void load();});
 window.addEventListener('biomed:account-language',()=>{if(model&&!busy)paint(model)});
 clear();button(body,tr('فتح إدارة الجامعات','Open university administration'),load);return{clear,load};
 };})();

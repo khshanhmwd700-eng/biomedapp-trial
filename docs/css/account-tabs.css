@@ -47,3 +47,8 @@
 }
 
 #role-dashboard[hidden],#role-dashboard [hidden]{display:none!important}#role-dashboard:not([hidden]){display:block;background:#f0f6f7;border:1px solid #bfced5;padding:12px;border-radius:14px;margin:12px 0}#role-dashboard h2{margin:0 0 .5rem}#role-dashboard section{padding:8px 0;margin:0;border:0;background:transparent}#role-dashboard h3{margin:8px 0;color:#102d50;font-size:1.08rem}#role-dashboard ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px}#role-dashboard li{min-width:0;margin:0}#role-dashboard a{display:flex;align-items:center;justify-content:center;text-align:center;background:#102d50;color:#fff!important;font-weight:600;text-decoration:none;border:1px solid #193c60;border-radius:10px;min-height:48px;padding:8px;line-height:1.35;overflow-wrap:anywhere}#role-dashboard [aria-labelledby="role-owner"] a{background:#dfc17a;color:#102d50!important;border-color:#c6a967}#role-dashboard a:focus-visible{outline:3px solid #13868b;outline-offset:2px}
+
+/* These panels stay collapsed until their shortcut is selected. Server-hidden remains authoritative. */
+#oa-profile [data-quick-panel]:not(.quick-panel-selected),#oa-profile [data-quick-panel][hidden],#quick-back[hidden]{display:none!important}
+#quick-back:not([hidden]){position:fixed;bottom:12px;inset-inline-start:12px;z-index:30;min-height:44px;max-width:calc(100% - 24px);background:#d9ba70;color:#102d50;font-weight:700;box-shadow:0 3px 12px #102d5040;border-radius:12px;border:1px solid #b89a56}
+#aupage-root select[hidden]{display:none!important}
