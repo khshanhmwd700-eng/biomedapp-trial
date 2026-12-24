@@ -1,39 +1,34 @@
-/* Navigation only. Existing server-gated modules own every capability and write. */
+/* Shortcuts only: never grant permissions. Visibility follows existing live-gated panels. */
 (() => {
  'use strict';
  const nav=document.getElementById('role-dashboard'), session=document.getElementById('oa-profile');
  if(!nav||!session||typeof MutationObserver!=='function')return;
  const groups=[...nav.querySelectorAll('[data-role-group]')];
  const targets=groups.flatMap(group=>[...group.querySelectorAll('[data-role-target]')]
-  .map(link=>({group,link,entry:link.closest('li'),panel:document.getElementById(link.dataset.roleTarget)})));
+  .map(link=>({group,link,entry:link.closest('li'),id:link.dataset.roleTarget})));
  const isTabPane=panel=>/^oa-tabpanel-(profile|study|university|challenges)$/.test(panel.id||'');
  function unavailable(panel){
   if(session.hidden||!panel||!session.contains(panel))return true;
-  // Inactive navigation tabs are not a server permission gate.
-  for(let node=panel;node&&node!==session;node=node.parentElement){
-   if(node.hidden&&!isTabPane(node))return true;
-  }
+  for(let node=panel;node&&node!==session;node=node.parentElement){if(node.hidden&&!isTabPane(node))return true;}
   return false;
  }
- for(const {link,panel} of targets)link.addEventListener('click',event=>{
+ for(const {link,id} of targets)link.addEventListener('click',event=>{
+  const panel=document.getElementById(id);
   if(unavailable(panel)){event.preventDefault();return;}
-  for(let parent=panel.parentElement;parent&&parent!==session;parent=parent.parentElement){
-   if(isTabPane(parent)){
-    // Handles reusing an identical URL hash after choosing a different tab.
-    document.getElementById(parent.id.replace('oa-tabpanel-','oa-tab-'))?.click();
-    break;
-   }
+  for(let parent=panel;parent&&parent!==session;parent=parent.parentElement){
+   if(parent.tagName==='DETAILS')parent.open=true;
+   if(isTabPane(parent)){document.getElementById(parent.id.replace('oa-tabpanel-','oa-tab-'))?.click();break;}
   }
+  // Reusing the same hash still navigates after an intervening tab switch.
+  event.preventDefault();panel.scrollIntoView({block:'start'});try{history.replaceState(null,'','#'+id);}catch{}
  });
  function sync(){
-  for(const {entry,panel} of targets){
-   if(entry)entry.hidden=unavailable(panel);
-  }
-  for(const group of groups)group.hidden=!targets.some(x=>x.group===group&&x.entry&&!x.entry.hidden);
-  nav.hidden=session.hidden||groups.every(x=>x.hidden);
+  for(const {entry,id} of targets){if(entry){const hidden=unavailable(document.getElementById(id));if(entry.hidden!==hidden)entry.hidden=hidden;}}
+  for(const group of groups){const hidden=!targets.some(x=>x.group===group&&x.entry&&!x.entry.hidden);if(group.hidden!==hidden)group.hidden=hidden;}
+  const hidden=session.hidden||groups.every(x=>x.hidden);if(nav.hidden!==hidden)nav.hidden=hidden;
  }
- // Only monitor visibility flags from the existing modules; do not infer role.
+ function labels(){const en=document.documentElement.lang?.startsWith('en');for(const item of nav.querySelectorAll('[data-shortcut-ar]'))item.textContent=en?item.dataset.shortcutEn:item.dataset.shortcutAr;}
  const observer=new MutationObserver(records=>{if(records.some(x=>!nav.contains(x.target)))sync();});
- observer.observe(session,{subtree:true,attributes:true,attributeFilter:['hidden']});
- sync();
+ observer.observe(session,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
+ window.addEventListener('biomed:account-language',labels);labels();sync();
 })();

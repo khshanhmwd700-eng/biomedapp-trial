@@ -45,3 +45,5 @@
  body > header > strong {min-inline-size:0;overflow-wrap:anywhere;}
  #oa-language {margin:0;justify-self:end;max-inline-size:100%;}
 }
+
+#role-dashboard[hidden],#role-dashboard [hidden]{display:none!important}#role-dashboard:not([hidden]){display:block;background:#f0f6f7;border:1px solid #bfced5;padding:12px;border-radius:14px;margin:12px 0}#role-dashboard h2{margin:0 0 .5rem}#role-dashboard section{padding:8px 0;margin:0;border:0;background:transparent}#role-dashboard h3{margin:8px 0;color:#102d50;font-size:1.08rem}#role-dashboard ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px}#role-dashboard li{min-width:0;margin:0}#role-dashboard a{display:flex;align-items:center;justify-content:center;text-align:center;background:#102d50;color:#fff!important;font-weight:600;text-decoration:none;border:1px solid #193c60;border-radius:10px;min-height:48px;padding:8px;line-height:1.35;overflow-wrap:anywhere}#role-dashboard [aria-labelledby="role-owner"] a{background:#dfc17a;color:#102d50!important;border-color:#c6a967}#role-dashboard a:focus-visible{outline:3px solid #13868b;outline-offset:2px}
