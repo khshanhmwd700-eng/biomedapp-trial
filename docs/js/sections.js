@@ -683,6 +683,7 @@ function renderItemDetail(deptKey, itemId, languageRefresh = false) {
   if (english && biomedArchiveDraft(item)) {
     if (deptLabel) deptLabel.textContent = biomedDepartmentTitle(dept) || 'Science lesson';
     container.innerHTML = biomedArchiveTranslatedDetail(item,english,store);
+    window.biomedAtlasArchiveEditActions?.(container,deptKey,itemId,originalItem);
     return;
   }
   // Only exact bundled source content is projected for display; the original
@@ -728,8 +729,7 @@ function renderItemDetail(deptKey, itemId, languageRefresh = false) {
         ${draft ? `<span class="clinical-tag">${L('قيد المراجعة العلمية','Pending scientific review')}</span>` : `<div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="chip-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="toggleTopicCompletion('${safeSectionsEscapeAttr(item.id)}')">${doneActive ? L('✓ مكتمل الدراسة','✓ Study complete') : L('تحديد كمدروس','Mark as studied')}</button>
           <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="toggleFavoriteForCurrentItem('${safeSectionsEscapeAttr(item.id)}', '${safeSectionsEscapeAttr(deptKey)}')">${favActive ? L('★ محفوظ في المفضلة','★ Saved to favorites') : L('☆ حفظ في المفضلة','☆ Save to favorites')}</button>
-          <button type="button" class="themed-btn perm-item perm-edit" style="padding:5px 10px; font-size:0.78rem;" onclick="startEditingItem('${safeSectionsEscapeAttr(item.id)}')">${L('تعديل','Edit')}</button>
-          <button type="button" class="danger-btn perm-item perm-depts" onclick="deleteBranchItem('${safeSectionsEscapeAttr(item.id)}')">${L('حذف','Delete')}</button>
+          <!-- editing and proposals use the server-gated contextual action bar -->
         </div>`}
       </div>
 
@@ -777,6 +777,7 @@ ${draft ? L("الاعتماد العلمي: لم يُسجّل بعد.","Scientif
       </div>
     </article>
   `;
+  window.biomedAtlasArchiveEditActions?.(container,deptKey,itemId,originalItem);
 }
 
 function toggleQuiz(id) {

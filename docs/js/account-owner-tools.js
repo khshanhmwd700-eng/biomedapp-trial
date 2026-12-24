@@ -33,41 +33,68 @@
    try{const r=await rpc(s,g,'bio_control',cmd);if(r?.ok!==true)throw Error();const fresh=await rpc(s,g,'bio_control',{op:'list'});if(!validList(fresh))throw Error();if(!live(s,g))return;render(s,g,fresh);say('حُفظ القرار وتأكدت القائمة من الخادم.','Change saved and confirmed by the server.');}
    catch{if(live(s,g))say('لم يتأكد التغيير. حدّث الصلاحيات قبل تكراره.','Change not confirmed. Refresh before retrying.');}finally{if(live(s,g))busy=false;}
   };
-  const directory=group('جميع المسجلين في الموسوعة','All registered accounts');directory.open=true;directory.id='owner-member-directory';
-  node(directory,'p',tr('سجل خاص بالمالك فقط، يعرض بيانات الحساب الأساسية؛ لا يعرض كلمات المرور أو محتويات الأعضاء الخاصة.','Owner-only directory of basic account information; no passwords or private member content.'));
+  const directory=group('جميع أعضاء الموسوعة • الإدارة المباشرة','All members • direct administration');directory.open=true;directory.id='owner-tools-account';
+  node(directory,'p',tr('تظهر الحسابات مباشرة، وتستطيع تغيير رتبة أو إيقاف عضو من بطاقته. الأرشفة تحفظ الحساب والبيانات وتمنع الدخول حتى الاسترجاع.','Accounts appear directly. Change rank or suspend from each card. Archiving retains the account and data and blocks access until restored.'));
+  const summary=node(directory,'div');summary.className='member-rank-summary';
   const search=input(directory,'ابحث بالاسم أو البريد','Search by name or email');search.maxLength=100;search.autocomplete='off';
   const directoryStatus=node(directory,'p','');directoryStatus.setAttribute('role','status');
-  const results=node(directory,'div');results.className='owner-member-directory';let dirBusy=false,offset=0,query='',total=0;
+  const results=node(directory,'div');results.id='owner-member-directory';results.className='owner-member-directory';let dirBusy=false,actionBusy=false,offset=0,query='',total=0,lastRows=[];
   const rankLabels=Object.fromEntries([...rankOpts,['owner','المالك الأصلي']]);
-  const states={active:['مفعّل','Active'],suspended:['موقوف','Suspended'],pending_confirmation:['بانتظار تأكيد البريد','Email pending'],profile_pending:['الملف لم يكتمل','Profile pending']};
+  const states={active:['مفعّل','Active'],suspended:['موقوف','Suspended'],archived:['مؤرشف – محظور الدخول','Archived – access blocked'],pending_confirmation:['بانتظار تأكيد البريد','Email pending'],profile_pending:['الملف لم يكتمل','Profile pending']};
+  const actionLabels={rank:['تغيير الرتبة','Change rank'],suspend:['إيقاف الحساب','Suspend account'],resume:['إعادة تفعيل الحساب','Reactivate account'],archive:['حذف الحساب (أرشفة قابلة للاسترجاع)','Archive account (reversible)'],unarchive:['استرجاع الحساب من الأرشيف','Restore archived account']};
   const pageSize=25;
+  async function manage(m,op,role=m.role){
+   if(actionBusy||dirBusy||busy||!m.manageable||!live(s,g)||!directory.isConnected)return;
+   const label=tr(...actionLabels[op]);const desc=op==='archive'?tr('سيمنع دخول الحساب ويحفظ كل بياناته، وتستطيع استرجاعه.','Access will be blocked and all data retained for restoration.'):op==='rank'?tr('الرتبة الجديدة: ','New rank: ')+(rankLabels[role]||role):'';
+   if(!window.confirm(label+'\n'+(m.name||m.email)+'\n'+m.email+'\n'+desc))return;
+   actionBusy=true;directoryStatus.textContent=tr('جارٍ تأكيد القرار المحدد…','Confirming the selected action…');
+   try{
+    const expected={op,target:m.id,expected_role:m.role,expected_active:m.account_active,expected_archived:m.archived,role};
+    const r=await rpc(s,g,'biomedapp_owner_member_manage_v1',expected);
+    const expectedActive=op==='suspend'||op==='archive'?false:op==='resume'?true:op==='unarchive'?m.archive_was_active&&m.confirmed:m.account_active;
+    const expectedArchived=op==='archive'||m.archived&&op!=='unarchive';
+    if(r?.ok!==true||r.id!==m.id||r.role!==role||r.account_active!==expectedActive||r.archived!==expectedArchived)throw Error();
+    if(!await fetchDirectory(offset,query))throw Error();
+    const readback=lastRows.find(x=>x.id===m.id);if(!readback||readback.role!==role||readback.account_active!==expectedActive||readback.archived!==expectedArchived)throw Error();
+    directoryStatus.textContent=tr('حُفظت العملية وتأكد سجل العضو من الخادم.','Saved and confirmed in the member directory.');
+   }catch{if(live(s,g)&&directory.isConnected)directoryStatus.textContent=tr('لم يتأكد القرار. حدّث القائمة قبل تكراره.','Action not confirmed. Refresh the list before retrying.');}
+   finally{if(live(s,g)&&directory.isConnected)actionBusy=false;}
+  }
+  function rankSummary(counts){
+   summary.replaceChildren();node(summary,'h3',tr('جدول الرتب','Rank table'));const table=node(summary,'div');table.className='member-rank-grid';
+   for(const [key,ar] of [...rankOpts,['owner','المالك الأصلي'],['','غير محددة']]){const card=node(table,'div');node(card,'span',document.documentElement.lang?.startsWith('en')?(key||'Unassigned'):ar);node(card,'strong',String(counts[key]||0));}
+  }
   async function fetchDirectory(off,q){
-   if(dirBusy||!live(s,g)||!directory.isConnected)return;dirBusy=true;results.replaceChildren();directoryStatus.textContent=tr('جارٍ قراءة الحسابات من الخادم…','Reading accounts from server…');
+   if(dirBusy||!live(s,g)||!directory.isConnected)return false;dirBusy=true;lastRows=[];results.replaceChildren();summary.replaceChildren();directoryStatus.textContent=tr('جارٍ قراءة الحسابات من الخادم…','Reading accounts from server…');
    prev.disabled=next.disabled=show.disabled=true;
-   try{const r=await rpc(s,g,'biomedapp_owner_member_directory_v1',{op:'list',offset:off,limit:pageSize,query:q});
-    if(!live(s,g)||!directory.isConnected)return;
-    const valid=r&&Number.isInteger(r.total)&&r.total>=0&&Number.isInteger(r.filtered)&&r.filtered>=0&&r.filtered<=r.total&&r.offset===off&&Array.isArray(r.members)&&r.members.length<=pageSize&&r.members.every(m=>Object.keys(m).sort().join()==='confirmed,email,joined,name,role,state'&&typeof m.name==='string'&&typeof m.email==='string'&&typeof m.role==='string'&&typeof m.confirmed==='boolean'&&Object.hasOwn(states,m.state)&&(m.joined===null||typeof m.joined==='string'));
-    if(!valid)throw Error();offset=off;query=q;total=r.filtered;directoryStatus.textContent=tr('إجمالي المسجلين: ','Total registered: ')+r.total+tr(' • نتائج البحث: ',' • Matching: ')+r.filtered;
+   try{const r=await rpc(s,g,'biomedapp_owner_member_directory_v2',{op:'list',offset:off,limit:pageSize,query:q});
+    if(!live(s,g)||!directory.isConnected)return false;
+    const valid=r&&Number.isInteger(r.total)&&r.total>=0&&Number.isInteger(r.filtered)&&r.filtered>=0&&r.filtered<=r.total&&r.offset===off&&r.rank_counts&&typeof r.rank_counts==='object'&&!Array.isArray(r.rank_counts)&&Object.entries(r.rank_counts).every(([k,v])=>(k===''||Object.hasOwn(rankLabels,k))&&Number.isInteger(v)&&v>=0)&&Object.values(r.rank_counts).reduce((a,b)=>a+b,0)===r.total&&Array.isArray(r.members)&&r.members.length<=pageSize&&r.members.every(m=>Object.keys(m).sort().join()==='account_active,archive_was_active,archived,confirmed,email,id,joined,manageable,name,role,state'&&uuid(m.id)&&typeof m.name==='string'&&typeof m.email==='string'&&typeof m.role==='string'&&typeof m.confirmed==='boolean'&&typeof m.manageable==='boolean'&&typeof m.account_active==='boolean'&&typeof m.archived==='boolean'&&typeof m.archive_was_active==='boolean'&&Object.hasOwn(states,m.state)&&(m.joined===null||typeof m.joined==='string'));
+    if(!valid)throw Error();offset=off;query=q;total=r.filtered;lastRows=r.members;rankSummary(r.rank_counts);directoryStatus.textContent=tr('إجمالي المسجلين: ','Total registered: ')+r.total+tr(' • نتائج البحث: ',' • Matching: ')+r.filtered;
     for(const m of r.members){const card=node(results,'article');card.className='owner-member-card';node(card,'h4',m.name||tr('الملف غير مكتمل','Profile incomplete'));const mail=node(card,'p',m.email||tr('لا بريد مسجل','No email'));mail.dir='ltr';mail.className='member-directory-mail';
      node(card,'p',tr('الرتبة: ','Rank: ')+(document.documentElement.lang?.startsWith('en')?(m.role||'Unassigned'):(rankLabels[m.role]||'غير محددة')));
      node(card,'p',tr('الحالة: ','Status: ')+tr(...states[m.state])+' • '+(m.confirmed?tr('البريد مؤكد','Email confirmed'):tr('البريد غير مؤكد','Email not confirmed')));
      const date=m.joined&&new Date(m.joined);node(card,'p',tr('تاريخ التسجيل: ','Registered: ')+(date&&Number.isFinite(date.getTime())?date.toLocaleDateString(document.documentElement.lang?.startsWith('en')?'en-GB':'ar-IQ'):'—'));
+     if(!m.manageable){node(card,'p',m.role==='owner'?tr('حساب المالك محمي ولا يمكن تعديله أو أرشفته.','Protected owner account; no modification or archive.') :tr('إجراءات هذا الحساب غير متاحة حالياً.','Account actions are unavailable.'));continue;}
+     const actions=node(card,'div');actions.className='member-card-actions';
+     if(m.archived){button(actions,...actionLabels.unarchive,()=>manage(m,'unarchive'));continue;}
+     if(m.confirmed){const rank=select(actions,'اختر الرتبة','Choose rank',rankOpts.map(([key,ar])=>[key,document.documentElement.lang?.startsWith('en')?key:ar]));rank.value=m.role;const apply=button(actions,'إعطاء الرتبة','Assign rank',()=>{if(rank.value!==m.role&&rankOpts.some(x=>x[0]===rank.value))void manage(m,'rank',rank.value);});apply.disabled=true;rank.addEventListener('change',()=>{apply.disabled=rank.value===m.role;});}
+     if(m.account_active)button(actions,...actionLabels.suspend,()=>manage(m,'suspend'));else if(m.confirmed)button(actions,...actionLabels.resume,()=>manage(m,'resume'));
+     const archive=button(actions,...actionLabels.archive,()=>manage(m,'archive'));archive.className='member-archive-action';
+     if(m.confirmed&&d.roles.length){const custom=select(actions,'رتبة مخصصة','Custom rank',d.roles.map(r=>[r.id,r.label]));button(actions,'إسناد رتبة مخصصة','Assign custom rank',()=>change({op:'assign',target:m.id,role_id:custom.value}));button(actions,'سحب رتبة مخصصة','Withdraw custom rank',()=>change({op:'unassign',target:m.id,role_id:custom.value}));}
     }
     if(!r.members.length)node(results,'p',tr('لا توجد نتائج مطابقة.','No matching results.'));
-   }catch{if(live(s,g)&&directory.isConnected){results.replaceChildren();offset=0;total=0;directoryStatus.textContent=tr('تعذر تأكيد سجل الحسابات. تحقق من جلسة المالك ثم حدّث.','Account directory could not be verified. Check owner session and refresh.');}}
+    return true;
+   }catch{if(live(s,g)&&directory.isConnected){lastRows=[];results.replaceChildren();summary.replaceChildren();offset=0;total=0;directoryStatus.textContent=tr('تعذر تأكيد سجل الحسابات. تحقق من جلسة المالك ثم حدّث.','Account directory could not be verified. Check owner session and refresh.');}return false;}
    finally{if(live(s,g)&&directory.isConnected){dirBusy=false;show.disabled=false;prev.disabled=offset===0;next.disabled=offset+pageSize>=total;}}
   }
-  const show=button(directory,'عرض الحسابات / بحث','Show accounts / search',()=>fetchDirectory(0,search.value.trim()));
-  const prev=button(directory,'السابق','Previous',()=>fetchDirectory(Math.max(0,offset-pageSize),query));prev.disabled=true;
-  const next=button(directory,'التالي','Next',()=>fetchDirectory(offset+pageSize,query));next.disabled=true;
-  search.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();void fetchDirectory(0,search.value.trim());}});
-  openDirectory=()=>{if(!live(s,g))return;document.getElementById('oa-tab-profile')?.click();directory.open=true;directory.scrollIntoView({block:'start'});void fetchDirectory(0,search.value.trim());};
-  if(wantsDirectory){wantsDirectory=false;openDirectory();}
+  const show=button(directory,'تحديث / بحث','Refresh / search',()=>{if(!actionBusy)void fetchDirectory(0,search.value.trim());});
+  const prev=button(directory,'السابق','Previous',()=>{if(!actionBusy)void fetchDirectory(Math.max(0,offset-pageSize),query);});prev.disabled=true;
+  const next=button(directory,'التالي','Next',()=>{if(!actionBusy)void fetchDirectory(offset+pageSize,query);});next.disabled=true;
+  search.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();if(!actionBusy)void fetchDirectory(0,search.value.trim());}});
+  openDirectory=()=>{if(!live(s,g))return;document.getElementById('oa-tab-profile')?.click();directory.open=true;directory.scrollIntoView({block:'start'});if(!dirBusy&&!actionBusy&&!lastRows.length)void fetchDirectory(0,search.value.trim());};
+  if(wantsDirectory){wantsDirectory=false;openDirectory();}else void fetchDirectory(0,'');
   const members=d.members.map(x=>[x.id,x.name+' • '+x.role]),roles=d.roles.map(x=>[x.id,x.label]);
-  const account=group('حالة الحساب والرتبة الأساسية','Account status and rank');account.id='owner-tools-account';
-  if(members.length){const target=select(account,'العضو','Member',members),rank=select(account,'الرتبة','Rank',rankOpts),active=input(account,'الحساب مفعّل','Account active','checkbox');
-   const update=()=>{const x=d.members.find(m=>m.id===target.value);if(x){rank.value=x.role;active.checked=x.active;}};target.addEventListener('change',update);update();
-   button(account,'حفظ حالة الحساب','Save account status',()=>change({op:'account',target:target.value,role:rank.value,active:active.checked}));}
   const custom=group('الرتب المخصصة','Custom ranks'),label=input(custom,'اسم الرتبة','Rank name');custom.id='owner-tools-custom';label.maxLength=64;
   button(custom,'إنشاء رتبة','Create rank',()=>change({op:'create',label:label.value.trim()}));
   if(roles.length){const rank=select(custom,'الرتبة','Rank',roles);button(custom,'تغيير الاسم','Rename',()=>change({op:'rename',role_id:rank.value,label:label.value.trim()}));button(custom,'حذف الرتبة','Remove rank',()=>change({op:'drop',role_id:rank.value}));

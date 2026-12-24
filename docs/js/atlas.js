@@ -736,6 +736,8 @@
    if(typeof record.body==='string'&&record.body.trim()){
     const text=record.body.trim();node(item,'p',text.slice(0,360)+(text.length>360?'…':''));
    }
+   const authoritative=records.find(x=>x.id===record.id&&x.updated===record.updated&&x.state==='published');
+   if(uid&&rank&&has('0','view')&&authoritative)entry(item,authoritative,true);
   }
   const strip=(latest.length?latest:previewFallback?previewReleaseNews:[]).map((r,i)=>r.title.trim().slice(0,140)+(i===0&&typeof r.body==='string'&&r.body.trim()?' — '+r.body.trim().replace(/\s+/g,' ').slice(0,360):'')).join('  •  ')||(authenticated?'لا توجد تحديثات منشورة حالياً.':'سجّل الدخول لقراءة المستجدات المنشورة.');
   tickerFallback=strip;tickerFallbackMotion=Boolean(latest.length||previewFallback&&previewReleaseNews.length);
@@ -752,6 +754,7 @@
    const date=node(item,'time',new Intl.DateTimeFormat(document.documentElement.lang==='en'?'en':'ar-IQ',{dateStyle:'medium',timeZone:'Asia/Baghdad'}).format(when));
    date.dateTime=when.toISOString();node(item,'h4',document.documentElement.lang==='en'?'Owner announcement':'إعلان إدارة الموسوعة');
    const body=node(item,'p',tickerRow.text);body.setAttribute('data-no-ui-translation','');
+   if(tickerCanEdit&&uid&&rank==='owner')button(item,'تعديل الإعلان',()=>void openVerifiedTicker());
    newsBody.prepend(item);
   }
   if(!active&&publicTickerKnown){
@@ -1685,12 +1688,21 @@
   if(sourceIndex[index]!=null&&sources[sourceIndex[index]])citations.push([node(lesson,'p'),sources[sourceIndex[index]][0]]);
   citations.push([node(lesson,'p'),sources[16][0]]);
   const modelId=deviceModelId(d,row);
-  let modelLink=null,editButton=null,reportButton=null;
+  let modelLink=null,editButton=null,suggestButton=null,reportButton=null;
   if(modelId){
    modelLink=node(lesson,'a','');modelLink.className='themed-btn';
    modelLink.href='./lab3d.html#'+new URLSearchParams({model:modelId,from:view==='1'?'hospital':'catalog'});
   }
-  if(editor())editButton=button(lesson,'تحرير بطاقة الجهاز',()=>compose(lesson,'1','جهاز',row,{base:index,title:name,body:principle,department:area,parts,task,fault,yes,no}));
+  if(uid&&rank&&has('1','view')){
+   const inlinePane=node(lesson,'div');inlinePane.className='bio-context-actions';title.after(inlinePane);
+   if(row)entry(inlinePane,row,true);
+   else if(Number.isInteger(index)&&index>=0&&devices[index]){
+    const actionBar=node(inlinePane,'div');actionBar.className='tiles';const form=node(inlinePane,'div');
+    const seed={base:index,title:name,body:principle,department:area,parts,task,fault,yes,no};
+    if(has('1','edit')&&has('1','add'))editButton=button(actionBar,'تحرير بطاقة الجهاز للمراجعة',()=>compose(form,'1','جهاز',null,seed));
+    if(has('1','add'))suggestButton=button(actionBar,'اقتراح تعديل',()=>{compose(form,'1','اقتراح تعديل',null,{title:('اقتراح تعديل: '+name).slice(0,180),body:principle,base:index,originalKind:'جهاز',department:area});node(form,'p','اقتراح مستقل للمراجعة؛ لا يغيّر الأصل تلقائياً.');});
+   }
+  }
   if(rank)reportButton=button(lesson,'تقرير فحص خاص',()=>compose(lesson,'5','personal',null,{title:name,category:'تقرير فحص',body:task+'\nالملاحظة: '+fault+'\nالنتيجة: '}));
   const choices=[6,7];if(Math.random()<.5)choices.reverse();
   let selected=null;
@@ -1737,7 +1749,7 @@
    }
    if(back)syncDeviceButton(back,deviceText('العودة إلى قائمة الأجهزة','Back to the device list'));
    if(modelLink)modelLink.textContent=deviceText('افتح نموذج هذا الجهاز ثلاثي الأبعاد','Open this device’s 3D model');
-   if(editButton)syncDeviceButton(editButton,deviceText('تحرير بطاقة الجهاز','Edit Device Card'));
+   if(editButton)syncDeviceButton(editButton,deviceText('تحرير بطاقة الجهاز للمراجعة','Review device card edit'));if(suggestButton)syncDeviceButton(suggestButton,deviceText('اقتراح تعديل','Suggest an edit'));
    if(reportButton)syncDeviceButton(reportButton,deviceText('تقرير فحص خاص','Private Inspection Report'));
    choices.forEach((choice,i)=>{buttons[i].setAttribute('data-no-ui-translation','');syncDeviceButton(buttons[i],display[choice])});
    renderOutput();
@@ -2497,7 +2509,7 @@
      }
     }
     if(payload.kind==='settings')await page(Number(view)||0);
-    if(payload.kind==='جهاز'&&view==='1')lesson.replaceChildren();
+    if(payload.kind==='جهاز'&&['1','12'].includes(view))await page(Number(view));
     node(sectionContext.hidden?area:sectionContext,'output','تم الحفظ في قاعدة البيانات.')
    }
   }catch{out.textContent='تعذر الحفظ. تحقق من الصلاحية وحداثة النسخة ثم أعد المحاولة.'}
@@ -2508,7 +2520,7 @@
   if(m.file.startsWith('data:image')){const img=node(p,'img');img.alt=m.filename||'مرفق';img.src=m.file}
   const a=node(p,'a','تنزيل المرفق');a.href=m.file;a.download='biomed.'+m.file.split('/')[1].split(';')[0]
  }
- function compose(p,key,kind,old,seed={}){
+ function compose(p,key,kind,old,seed={},guard=null){
   p.replaceChildren();const m=old?.meta||seed,priv=kind==='personal',section=['settings','section'].includes(kind);
   node(p,'h3',section?'إعدادات القسم':priv?'سجل خاص بالحساب':kind);
   const title=field(p,'العنوان',old?.title||seed.title),body=field(p,'المحتوى',old?.body||seed.body,'textarea'),inputs={};
@@ -2560,16 +2572,20 @@
    const row={...old,section:key,kind,title:title.value.trim(),body:body.value,meta,state};
    node(preview,'h3',row.title);node(preview,'p',row.body);fileLink(preview,meta);
    node(preview,'p',Object.keys(inputs).map(k=>meta[k]).filter(Boolean).join(' • '));
-   button(preview,state==='pending'?'إرسال للمراجعة':priv?'حفظ خاص':'تأكيد النشر',()=>save(row,preview))
+   button(preview,state==='pending'?'إرسال للمراجعة':priv?'حفظ خاص':'تأكيد النشر',async()=>{if(guard&&!await guard()){node(preview,'output','تغيّر الحساب أو الصلاحية. افتح المادة من جديد.');return;}return save(row,preview)})
   });
   const preview=node(p,'div');p.oninput=()=>preview.replaceChildren()
  }
- function entry(p,row){
-  const box=node(p,'details'),m=row.meta;
+ function entry(p,row,actionsOnly=false){
+  if(actionsOnly&&(!uid||!rank||!has(row.section,'view')))return;
+  const box=node(p,actionsOnly?'section':'details'),m=row.meta||{};
+  if(actionsOnly)box.className='bio-context-actions';
+  if(!actionsOnly){
   node(box,'summary',row.title+' · '+(m.category||row.kind)+' · '+labels[row.state]);
   node(box,'p',[m.group,m.topic,m.level,m.date,m.progress!=null?m.progress+'%':''].filter(Boolean).join(' • '));
   node(box,'p',row.body);fileLink(box,m);
   if(typeof m.source==='string'&&m.source.trim())node(box,'p','مصدر المادة: '+m.source);
+  }
   const bar=node(box,'div');bar.className='tiles';
   if(row.state==='private'||rank==='owner'&&['published','hidden'].includes(row.state)){
    const history=node(box,'div');button(bar,'النسخ السابقة',()=>versions(history,row))
@@ -2585,14 +2601,16 @@
     const res=await sbClient.rpc('bio_save',{payload:{...current,state}});
     if(res.error||!res.data||actor!==uid)throw Error();
     if(!await refresh())throw Error();
-    if(actor===uid&&records.some(x=>x.id===row.id&&x.state===state))
+    const confirmed=records.some(x=>x.id===row.id&&x.state===state);
+    if(row.kind==='جهاز'&&['1','12'].includes(view))await page(Number(view));
+    if(actor===uid&&confirmed)
      node(area,'output',message);
     else if(actor===uid)node(area,'output','ما تأكّدت من الحالة بعد التحديث. راجع السجل قبل إعادة المحاولة.');
    }catch{if(actor===uid){const out=pending.isConnected?pending:node(area,'output');out.textContent='تعذّر تأكيد العملية. راجع الصلاحية وحالة السجل.';}}
    finally{busy=false;}
   };
   if(row.kind==='section'&&row.state==='published')button(bar,'استعراض القسم',()=>custom(row));
-  if(row.state==='published'&&m.answer){
+  if(!actionsOnly&&row.state==='published'&&m.answer){
    const out=node(box,'output');
    for(const v of [m.answer,m.other].sort(()=>Math.random()-.5)){
     const b=button(bar,'',()=>{
@@ -2601,16 +2619,18 @@
     });b.textContent=v;b.title=v;b.setAttribute('aria-label',v)
    }
   }
-  if(row.kind==='تجربة'){
+  if(!actionsOnly&&row.kind==='تجربة'){
    const n=field(box,'قيمة الدخل',1,'number'),o=node(box,'output');n.oninput=()=>o.textContent=(Number(n.value)*Number(m.factor)).toFixed(3)+' '+m.unit;n.oninput()
   }
   const managed=['settings','section'].includes(row.kind),canEdit=managed?has(row.section,'manage'):has(row.section,'edit'),canPublish=managed?has(row.section,'manage'):has(row.section,'publish');
   if((row.state==='private'&&row.author===uid)||(canEdit&&row.kind!=='مراجعة أرشيفية'&&['published','hidden'].includes(row.state))||(row.author===uid&&has(row.section,'add')&&['pending','rejected'].includes(row.state)&&row.kind!=='report'))button(bar,'تعديل',()=>compose(box,row.section,row.kind,row));
+  if(rank&&uid&&row.state==='published'&&has(row.section,'view')&&has(row.section,'add')&&!['settings','section','report','اقتراح تعديل'].includes(row.kind))button(bar,'اقتراح تعديل',()=>{const form=node(box,'div');compose(form,row.section,'اقتراح تعديل',null,{title:('اقتراح تعديل: '+row.title).slice(0,180),body:row.body,parent:row.id,originalKind:row.kind});node(form,'p','اقتراح مستقل للمراجعة؛ لا يغيّر الأصل تلقائياً.');});
+  const base=row.kind==='جهاز'&&Number.isInteger(m.base)&&Boolean(devices[m.base]);
   if(['published','hidden','trash'].includes(row.state)){
-   if(canEdit&&row.state==='published')button(bar,'إخفاء',()=>editorialState('hidden','المحتوى مخفي الآن.'));
+   if(canEdit&&row.state==='published')button(bar,base?'إخفاء النسخة المعدّلة':'إخفاء',()=>editorialState('hidden',base?'أُخفيت النسخة المعدّلة؛ الأصل محفوظ.':'المحتوى مخفي الآن.'));
    if(canPublish&&row.state==='hidden')button(bar,'نشر المحتوى',()=>editorialState('published','تأكد النشر.','تنشر هذا المحتوى حتى يظهر للقرّاء؟'));
    if(canEdit&&row.state==='trash')button(bar,'استعادة دون نشر',()=>editorialState('hidden','استُعيد المحتوى مخفياً، ولم يُنشر.'));
-   if(canEdit&&row.state!=='trash'&&has(row.section,'delete'))button(bar,'نقل إلى السلة',()=>editorialState('trash','نُقل المحتوى إلى سلة المحذوفات.','تنقل هذا العنصر إلى سلة المحذوفات؟'))
+   if(canEdit&&row.state!=='trash'&&has(row.section,'delete'))button(bar,base?'نقل النسخة المعدّلة للسلة':'حذف (نقل للسلة)',()=>editorialState('trash',base?'نُقلت النسخة المعدّلة إلى السلة؛ الأصل محفوظ.':'نُقل المحتوى إلى سلة المحذوفات.','تنقل هذا العنصر إلى سلة المحذوفات؟'))
   }
   if(rank&&uid&&has(row.section,'review')&&row.state==='pending'&&row.author!==uid){
    if(row.kind!=='report'&&has(row.section,'approve'))button(bar,'اعتماد ونشر',()=>change('published'));button(bar,'رفض أو إغلاق',()=>change('rejected'))
@@ -2635,7 +2655,7 @@ function archive(panel,key){
    })
   }
   if(key==='1'){
-   for(const [name,rows] of Object.entries(source.items||{}))collect(source.departments.find(d=>d.key===name)?.name||name,'items/'+name,rows);
+   for(const dept of biomedArchiveDepartments(source))collect(dept.name||dept.title||dept.key,'items/'+dept.key,biomedArchiveEntries(source,dept.key));
    collect('أجهزة وتقنيات','devicesTechLimbs',source.devicesTechLimbs)
   }
   if(key==='2')collect('المختبرات','virtualLabs',source.virtualLabs);
@@ -2840,6 +2860,19 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
 
  // Contextual controls stay above the section's long cards. All mutations retain
  // their existing server RPC/review rules; the UI rechecks live actor and rights.
+ window.biomedAtlasArchiveEditActions=function(container,deptKey,itemId,item){
+  if(!container||!item||!uid||!rank||!activeArchive()||!has('1','view')||!has('1','add')||!has('12','view')||!safeRouteKey(deptKey)||!safeRouteKey(String(itemId))||String(item.id)!==String(itemId))return;
+  const actor=uid,role=rank,g=generation,ref='items/'+deptKey+'/'+String(itemId);
+  const title=String(item.title||'مادة علمية').trim().slice(0,180);if(!title)return;
+  const fields={description:'التعريف',history:'التاريخ',physics:'آلية العمل',purpose:'الهدف والتطبيقات',signalFlow:'مسار الإشارة',versions:'الأنواع',prosCons:'المزايا والمحددات',faults:'الأعطال والسلامة',companies:'المصنّعون',manufacturing:'التصنيع',capability:'القدرات',labNote:'ملاحظة تعليمية',careTip:'ملاحظة صيانة',quizQ:'سؤال المراجعة',quizA:'الإجابة'};
+  const body=Object.entries(fields).filter(([k])=>typeof item[k]==='string'&&item[k].trim()).map(([k,label])=>label+' — '+item[k]).join('\n\n').slice(0,11500);
+  const source=typeof item.sourceUrl==='string'&&/^https:\/\/[^\s]+$/.test(item.sourceUrl)?item.sourceUrl:'';
+  const bar=node(container.querySelector('.detail-card')||container,'div');bar.className='spec-item bio-context-actions';
+  const p=node(bar,'div');
+  const same=()=>actor===uid&&role===rank&&g===generation&&activeArchive()&&activeDeptKey===deptKey&&String(activeItemId)===String(itemId)&&bar.isConnected;
+  const live=async()=>{if(!same())return false;try{const [u,r,access]=await Promise.all([sbClient.auth.getUser(),sbClient.rpc('bio_rank'),sbClient.rpc('bio_rights',{sections:['1','12']})]);return same()&&!u.error&&u.data?.user?.id===actor&&!r.error&&r.data===role&&!access.error&&access.data?.['1']?.view===true&&access.data?.['1']?.add===true&&access.data?.['12']?.view===true;}catch{return false;}};
+  const b=button(bar,has('1','edit')?deviceText('تعديل المادة للمراجعة','Edit item for review'):deviceText('اقتراح تعديل هذه المادة','Suggest an edit to this item'),async()=>{if(b.disabled)return;b.disabled=true;p.replaceChildren();try{if(!await live())throw Error();compose(p,'1','مراجعة أرشيفية',null,{ref,title,body,...(source?{source}:{})},live);node(p,'p','تبقى المادة الأصلية محفوظة حتى يراجع المختص اقتراحك.');}catch{if(bar.isConnected)node(p,'output','تعذّر تأكيد صلاحية الاقتراح. افتح المادة من جديد.');}finally{if(b.isConnected)b.disabled=false;}});
+ };
  function sectionEditTools(key){
   sectionContext.replaceChildren();sectionContext.hidden=true;
   const n=Number(key),custom=records.find(x=>x.kind==='section'&&x.id===key&&x.state==='published');
@@ -2906,7 +2939,7 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
    if(!items.length)node(p,'p','لا توجد مواد إضافية مسجلة في هذا القسم حالياً.');
    items.forEach(r=>entry(p,r));
   });
-  if([1,2,3,7,9].includes(n)&&has(key,'edit')&&has(key,'add'))action('مراجعة الأرشيف العلمي',key,'edit',p=>archive(p,key));
+  if([1,2,3,7,9].includes(n)&&has(key,'add'))action('اقتراح تعديل مادة علمية',key,'add',p=>archive(p,key));
   if([1,2,12,13,14].includes(n))node(sectionContext,'small','الإعدادات والمحتوى الإضافي يحفظان حسب الصلاحيات؛ النماذج التفاعلية والأرشيف العلمي الأصلي ليست محررات في هذه الصفحة.');
  }
  function renderClassroomAccess(host){
