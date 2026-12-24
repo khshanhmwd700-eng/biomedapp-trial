@@ -10,6 +10,7 @@
  const profileOK=(r,id)=>r&&Object.keys(r).sort().join()==='bio,full_name,id'&&r.id===id&&typeof r.full_name==='string'&&[...r.full_name].length<=100&&typeof r.bio==='string'&&[...r.bio].length<=500;
  const valid=(r,id)=>{if(r.error||!profileOK(r.data,id))throw Error();return r.data};
  let epoch=0,session=null,entering=false,saving=false,pending=null;
+ let extended=null,profileLoading=false,photoBusy=false,photoEpoch=0,avatarDraft={avatar_kind:'initials',avatar_value:''};
  // This trial has only profile, training, scoped owner controls and Atlas.
  const OPTIONAL_RESEARCH_UNIVERSITY=false; // Research uploads, deposit ownership linkage and scanner stay CLOSED.
  const UNIVERSITY_AB=true;
@@ -18,14 +19,91 @@
  const trainingVersion=()=>root.dataset.ordinaryTraining==='general-v1'?3:0;
  const trainingFlag=()=>trainingVersion()===3;
  const trainingEnabled=s=>trainingFlag()&&!!s&&current(s)&&s.trainingAuthorized===true;
- const sameProfile=(p,m)=>p.full_name===m.full_name&&p.bio===m.bio;
+ const presets={student:'🎓',engineer:'🛠',medical:'🩺',science:'🔬',book:'📚',gear:'⚙'};
+ const roleNames={student:'طالب',contributor:'مساهم',reviewer:'مراجع علمي',editor:'محرر علمي',content_manager:'مدير المحتوى',super_admin:'المدير الرئيسي',owner:'المالك'};
+ const photoOK=v=>typeof v==='string'&&v.length<=90000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(v);
+ const avatarOK=(k,v)=>(k==='initials'&&v==='')||(k==='preset'&&Object.hasOwn(presets,v))||(k==='photo'&&photoOK(v));
+ const extendedOK=(r,id)=>r&&Object.keys(r).sort().join()==='avatar_kind,avatar_value,bio,email,full_name,id,legacy_stage,role,specialty,stage,university'&&r.id===id&&['full_name','bio','stage','specialty','legacy_stage','email','role','university'].every(k=>typeof r[k]==='string')&&[...r.full_name].length<=100&&[...r.bio].length<=500&&[...r.stage].length<=100&&[...r.specialty].length<=100&&avatarOK(r.avatar_kind,r.avatar_value);
+ const validateExtended=(r,id)=>{if(r.error||!extendedOK(r.data,id))throw Error();return r.data;};
+ const sameProfile=(p,m)=>Object.keys(m).every(k=>p[k]===m[k]);
+ const initials=n=>n.trim().split(/\s+/u).filter(Boolean).slice(0,2).map(x=>[...x][0]).join('')||'👤';
+ function paintAvatar(img,icon,n,a){
+  const hasPhoto=a.avatar_kind==='photo'&&photoOK(a.avatar_value);
+  img.hidden=!hasPhoto;icon.hidden=hasPhoto;
+  if(hasPhoto)img.src=a.avatar_value;else{img.removeAttribute('src');icon.textContent=a.avatar_kind==='preset'&&Object.hasOwn(presets,a.avatar_value)?presets[a.avatar_value]:initials(n);}
+ }
+ function paintMember(p,email=''){
+  e('oa-member-card').hidden=false;e('oa-member-title').textContent=p.full_name||'حسابي';
+  e('oa-member-email').textContent=p.email||email;
+  const rank=roleNames[p.role];e('oa-member-rank').hidden=!rank;e('oa-member-rank').textContent=rank||'';
+  e('oa-member-academic').textContent=[p.specialty,p.stage].filter(Boolean).join(' • ')||p.legacy_stage||'';
+  e('oa-member-university').textContent=p.university||'';
+  paintAvatar(e('oa-member-photo'),e('oa-member-icon'),p.full_name||'',p);
+ }
+ function paintDraft(){paintAvatar(e('oa-draft-photo'),e('oa-draft-icon'),e('oa-name').value,avatarDraft);}
+ function resetExtended(){
+  extended=null;profileLoading=false;photoBusy=false;photoEpoch++;avatarDraft={avatar_kind:'initials',avatar_value:''};
+  e('oa-personal-extra').hidden=true;e('oa-personal-extra').disabled=true;
+  for(const id of ['oa-stage','oa-specialty','oa-avatar-file'])e(id).value='';
+  e('oa-avatar-choice').querySelector('option[value=photo]').hidden=true;e('oa-avatar-choice').value='initials';e('oa-avatar-note').textContent='';e('oa-legacy-stage').textContent='';e('oa-legacy-stage').hidden=true;
+  e('oa-member-card').hidden=true;for(const id of ['oa-member-title','oa-member-email','oa-member-rank','oa-member-academic','oa-member-university'])e(id).textContent='';
+  for(const id of ['oa-member-photo','oa-draft-photo']){e(id).removeAttribute('src');e(id).hidden=true;}
+  for(const id of ['oa-member-icon','oa-draft-icon']){e(id).textContent='👤';e(id).hidden=false;}
+ }
+ function adoptExtended(p){
+  extended=p;e('oa-stage').value=p.stage;e('oa-specialty').value=p.specialty;
+  e('oa-legacy-stage').hidden=!p.legacy_stage||!!p.stage||!!p.specialty;e('oa-legacy-stage').textContent=p.legacy_stage?'البيانات الدراسية السابقة (كما سجلت سابقاً): '+p.legacy_stage:'';
+  avatarDraft={avatar_kind:p.avatar_kind,avatar_value:p.avatar_value};
+  e('oa-avatar-choice').querySelector('option[value=photo]').hidden=p.avatar_kind!=='photo';e('oa-avatar-choice').value=p.avatar_kind==='preset'?p.avatar_value:p.avatar_kind;
+  e('oa-personal-extra').hidden=false;e('oa-personal-extra').disabled=false;
+  paintMember(p);paintDraft();e('oa-avatar-note').textContent='';
+ }
+ async function loadExtended(s){
+  profileLoading=true;saveState();
+  try{const p=validateExtended(await s.client.rpc('biomedapp_read_my_profile_v2'),s.id);if(!current(s))return;adoptExtended(p);}
+  catch{if(current(s)){extended=null;status('الاسم والنبذة متاحان، تعذر تحميل بقية الملف الآن.');}}
+  finally{if(current(s)){profileLoading=false;saveState();}}
+ }
+ function currentDraft(){
+  const p={full_name:e('oa-name').value.trim(),bio:e('oa-bio').value.trim()};
+  return extended?{...p,stage:e('oa-stage').value.trim(),specialty:e('oa-specialty').value.trim(),...avatarDraft}:p;
+ }
+ function readResult(r,id,isExtended){return isExtended?validateExtended(r,id):valid(r,id);}
+ e('oa-name').addEventListener('input',paintDraft);
+ e('oa-avatar-choice').addEventListener('change',()=>{
+  if(!extended||!session)return;photoEpoch++;photoBusy=false;
+  const v=e('oa-avatar-choice').value;
+  if(v==='photo'){if(extended.avatar_kind==='photo')avatarDraft={avatar_kind:'photo',avatar_value:extended.avatar_value};else{e('oa-avatar-choice').value='initials';avatarDraft={avatar_kind:'initials',avatar_value:''};}}
+  else avatarDraft={avatar_kind:v==='initials'?'initials':'preset',avatar_value:v==='initials'?'':v};
+  e('oa-avatar-file').value='';e('oa-avatar-note').textContent='معاينة؛ اضغط الحفظ لتثبيت التغيير.';paintDraft();saveState();
+ });
+ e('oa-avatar-file').addEventListener('change',async()=>{
+  const s=session,file=e('oa-avatar-file').files?.[0];if(!s||!extended||!file)return;
+  const ticket=++photoEpoch;photoBusy=true;saveState();
+  let image;
+  try{
+   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>3*1024*1024)throw Error();
+   if(typeof createImageBitmap==='function'){try{image=await createImageBitmap(file);}catch{/* fallback for older browsers */}}
+   if(!image)image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=String(reader.result);};reader.readAsDataURL(file);});
+   if(!current(s)||ticket!==photoEpoch)return;
+   if(!image.width||!image.height||image.width*image.height>40000000)throw Error();
+   const c=document.createElement('canvas');c.width=c.height=256;
+   const ctx=c.getContext('2d',{alpha:false}),side=Math.min(image.width,image.height);
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,256,256);ctx.drawImage(image,(image.width-side)/2,(image.height-side)/2,side,side,0,0,256,256);
+   let url=c.toDataURL('image/jpeg',.78);
+   if(!photoOK(url)||url.length>87000)url=c.toDataURL('image/jpeg',.55);
+   if(!photoOK(url)||url.length>87000)throw Error();
+   avatarDraft={avatar_kind:'photo',avatar_value:url};e('oa-avatar-choice').value='photo';e('oa-avatar-choice').querySelector('option[value=photo]').hidden=false;paintDraft();e('oa-avatar-note').textContent='جهزت الصورة. اضغط حفظ الملف لتثبيتها.';
+  }catch{if(current(s)&&ticket===photoEpoch){e('oa-avatar-note').textContent='تعذر تجهيز الصورة. اختر JPG أو PNG أو WebP بحجم مناسب.';e('oa-avatar-file').value='';}}
+  finally{image?.close?.();if(current(s)&&ticket===photoEpoch){photoBusy=false;saveState();}}
+ });
  function saveState(){
-  e('oa-submit').disabled=saving||pending!==null;
+  e('oa-submit').disabled=saving||pending!==null||profileLoading||photoBusy;
   e('oa-recheck').hidden=pending===null;
   e('oa-recheck').disabled=saving;
  }
  function closeTraining(s){if(s&&session!==s)return;if(s){s.trainingCapability=false;s.trainingReads?.clear();}trainingClose();extraTrainingClose();trainingClose=()=>{};extraTrainingClose=()=>{};}
- function wipe(){const old=session;closeTraining(old);epoch++;session=null;entering=saving=false;pending=null;researchUpload?.clear();researchReview?.clear();ownership?.clear();roleClarity?.clear();ownerUI?.clear();affiliationOwnerUI?.clear();affiliationUI?.clear();overview?.clear();study?.clear();ambassador?.clear();ambassadorOwner?.clear();universitySeason?.clear();teamMembership?.clear();myUniversityTeam?.clear();universityChallenge?.clear();challengeOwner?.clear();universityAwards?.clear();deferredScanner?.clear();universityStaff?.clear();universityPages?.clear();universityProjects?.clear();e('oa-password').value='';e('oa-email').value='';e('oa-name').value='';e('oa-bio').value='';e('oa-signed').textContent='';saveState();e('oa-enter').disabled=false;e('oa-login').hidden=false;e('oa-profile').hidden=true;if(e('oa-guest-notice'))e('oa-guest-notice').hidden=false;}
+ function wipe(){const old=session;closeTraining(old);epoch++;session=null;entering=saving=false;pending=null;researchUpload?.clear();researchReview?.clear();ownership?.clear();roleClarity?.clear();ownerUI?.clear();affiliationOwnerUI?.clear();affiliationUI?.clear();overview?.clear();study?.clear();ambassador?.clear();ambassadorOwner?.clear();universitySeason?.clear();teamMembership?.clear();myUniversityTeam?.clear();universityChallenge?.clear();challengeOwner?.clear();universityAwards?.clear();deferredScanner?.clear();universityStaff?.clear();universityPages?.clear();universityProjects?.clear();e('oa-password').value='';e('oa-email').value='';e('oa-name').value='';e('oa-bio').value='';e('oa-signed').textContent='';resetExtended();saveState();e('oa-enter').disabled=false;e('oa-login').hidden=false;e('oa-profile').hidden=true;if(e('oa-guest-notice'))e('oa-guest-notice').hidden=false;}
  const current=s=>session===s&&s.g===epoch;
  async function live(s){
   let r;try{r=await s.client.auth.getUser();}catch(err){s.trainingAuthorized=false;closeTraining(s);if(current(s))wipe();throw err;}
@@ -34,7 +112,7 @@
   if(!s.trainingAuthorized)closeTraining(s);
  }
  // Pin the transport to this private preview's current Account calls. CSP is independent.
- const accountRPCs=new Set(['bio_rank','bio_control', 'biomedapp_home_ticker_v1', 'biomedapp_read_my_profile_v1', 'biomedapp_save_my_profile_v1', 'biomedapp_study_snapshot', 'biomedapp_is_current_user_owner', 'biomedapp_training_quantizer_v1', 'biomedapp_training_sampling_v1', 'biomedapp_training_calibration_v1', 'biomedapp_training_common_mode_v1', 'biomedapp_training_city_angle_v1', 'biomedapp_training_fixture_assembly_v1', 'biomedapp_student_affiliation_v1', 'biomedapp_university_affiliation_v1', 'biomedapp_university_network', 'biomedapp_university_season', 'biomedapp_university_membership', 'biomedapp_university_my_team_name', 'biomedapp_university_team_tasks', 'biomedapp_university_task_assignee_names', 'biomedapp_university_staff_v1', 'biomedapp_university_team_dashboard_v1', 'biomedapp_university_pages_v1', 'biomedapp_university_gallery_v1','biomedapp_university_challenge','biomedapp_challenge_draft_catalog','biomedapp_challenge_draft_review','biomedapp_university_results','biomedapp_university_awards','biomedapp_verify_university_award','biomedapp_university_projects_v1','biomedapp_research_eligibility_list_v1','biomedapp_research_eligibility_v1','biomedapp_ordinary_upload_v1','biomedapp_worker_consent_v1','biomedapp_deferred_scan_v1']);
+ const accountRPCs=new Set(['bio_rank','bio_control', 'biomedapp_home_ticker_v1', 'biomedapp_read_my_profile_v1', 'biomedapp_save_my_profile_v1','biomedapp_read_my_profile_v2','biomedapp_save_my_profile_v2', 'biomedapp_study_snapshot', 'biomedapp_is_current_user_owner', 'biomedapp_training_quantizer_v1', 'biomedapp_training_sampling_v1', 'biomedapp_training_calibration_v1', 'biomedapp_training_common_mode_v1', 'biomedapp_training_city_angle_v1', 'biomedapp_training_fixture_assembly_v1', 'biomedapp_student_affiliation_v1', 'biomedapp_university_affiliation_v1', 'biomedapp_university_network', 'biomedapp_university_season', 'biomedapp_university_membership', 'biomedapp_university_my_team_name', 'biomedapp_university_team_tasks', 'biomedapp_university_task_assignee_names', 'biomedapp_university_staff_v1', 'biomedapp_university_team_dashboard_v1', 'biomedapp_university_pages_v1', 'biomedapp_university_gallery_v1','biomedapp_university_challenge','biomedapp_challenge_draft_catalog','biomedapp_challenge_draft_review','biomedapp_university_results','biomedapp_university_awards','biomedapp_verify_university_award','biomedapp_university_projects_v1','biomedapp_research_eligibility_list_v1','biomedapp_research_eligibility_v1','biomedapp_ordinary_upload_v1','biomedapp_worker_consent_v1','biomedapp_deferred_scan_v1']);
  function hostedPreviewFetch(input,options){
   const unavailable=()=>Promise.reject(Error('Preview transport unavailable'));
   let url;
@@ -207,7 +285,7 @@
    if(s.g!==epoch||!idOK(user?.id))throw Error();
    s.id=user.id;session=s;await live(s);
    const p=valid(await s.client.rpc('biomedapp_read_my_profile_v1'),s.id);if(!current(s))return;
-   e('oa-name').value=p.full_name;e('oa-bio').value=p.bio;e('oa-signed').textContent='جلسة مؤكدة من الخادم';e('oa-login').hidden=true;e('oa-profile').hidden=false;if(e('oa-guest-notice'))e('oa-guest-notice').hidden=true;status('قُرئ ملفك من الخادم.');void ownerUI?.load();
+   e('oa-name').value=p.full_name;e('oa-bio').value=p.bio;e('oa-signed').textContent='جلسة مؤكدة من الخادم';e('oa-login').hidden=true;e('oa-profile').hidden=false;if(e('oa-guest-notice'))e('oa-guest-notice').hidden=true;status('قُرئ ملفك من الخادم.');paintMember({...p,avatar_kind:'initials',avatar_value:''},user.email||'');void loadExtended(s);void ownerUI?.load();
    if(UNIVERSITY_AB){loadUniversityAB(s);void roleClarity?.load();}
    if(trainingEnabled(s))void mountTraining(s);
  }
@@ -228,19 +306,20 @@
   finally{if(g===epoch){entering=false;e('oa-enter').disabled=false;}}
  });
  e('oa-save').addEventListener('submit',async ev=>{
-  ev.preventDefault();const s=session;if(!s||saving||pending)return;
-  const full_name=e('oa-name').value.trim(),bio=e('oa-bio').value.trim();
-  if([...full_name].length<2||[...full_name].length>100||[...bio].length>500){status('تحقّق من طول الاسم والنبذة.');return;}
+  ev.preventDefault();const s=session;if(!s||saving||pending||profileLoading||photoBusy)return;
+  const draft=currentDraft(),{full_name,bio}=draft,isExtended=!!extended;
+  if([...full_name].length<2||[...full_name].length>100||[...bio].length>500||(isExtended&&([...draft.stage].length>100||[...draft.specialty].length>100||!avatarOK(draft.avatar_kind,draft.avatar_value)))){status('تحقّق من طول الاسم والنبذة.');return;}
   saving=true;saveState();status('جارٍ حفظ الملف والتحقق منه…');
   try{
    await live(s);if(!current(s))return;
-   const expected={full_name,bio};pending=expected;
-   const result=valid(await s.client.rpc('biomedapp_save_my_profile_v1',{p_full_name:full_name,p_bio:bio}),s.id);
+   const expected=draft;pending=expected;
+   const args=Object.fromEntries(Object.entries(expected).map(([k,v])=>['p_'+k,v]));
+   const result=readResult(await s.client.rpc(isExtended?'biomedapp_save_my_profile_v2':'biomedapp_save_my_profile_v1',args),s.id,isExtended);
    if(!current(s))return;
    if(!sameProfile(result,expected))throw Error();
-   const p=valid(await s.client.rpc('biomedapp_read_my_profile_v1'),s.id);if(!current(s))return;
+   const p=readResult(await s.client.rpc(isExtended?'biomedapp_read_my_profile_v2':'biomedapp_read_my_profile_v1'),s.id,isExtended);if(!current(s))return;
    if(!sameProfile(p,expected))throw Error();
-   pending=null;status('تأكد حفظ ملفك بقراءته من الخادم.');
+   pending=null; if(isExtended){extended=p;paintMember(p);}else paintMember({...p,avatar_kind:'initials',avatar_value:''},e('oa-member-email').textContent); status('تأكد حفظ ملفك بقراءته من الخادم.');
   }catch{
    if(current(s))status(pending?'تعذّر تأكيد الحفظ. تحقّق من النتيجة قبل ما ترسل التعديل مرة ثانية.':'تعذّر تأكيد جلسة الحساب. لم يُرسل التعديل.');
   }finally{if(current(s)){saving=false;saveState();}}
@@ -250,11 +329,12 @@
   saving=true;saveState();status('جارٍ قراءة الحالة من الخادم دون إعادة الحفظ…');
   try{
    await live(s);if(!current(s)||pending!==expected)return;
-   const p=valid(await s.client.rpc('biomedapp_read_my_profile_v1'),s.id);
+   const isExtended=Object.hasOwn(expected,'stage');const p=readResult(await s.client.rpc(isExtended?'biomedapp_read_my_profile_v2':'biomedapp_read_my_profile_v1'),s.id,isExtended);
    if(!current(s)||pending!==expected)return;
    pending=null;
    if(sameProfile(p,expected)){
-    const stillDraft=sameProfile({full_name:e('oa-name').value.trim(),bio:e('oa-bio').value.trim()},expected);
+    if(isExtended){extended=p;paintMember(p);}else paintMember({...p,avatar_kind:'initials',avatar_value:''},e('oa-member-email').textContent);
+    const stillDraft=sameProfile(currentDraft(),expected);
     status(stillDraft?'تأكد حفظ ملفك بقراءته من الخادم.':'تأكد حفظ التعديل السابق. التغييرات اللي كتبتها بعده باقية بالمسودة وما انحفظت.');
    }else{
     status('الملف المقروء من الخادم لا يطابق التعديل. مسودتك باقية؛ راجعها قبل الحفظ من جديد.');
