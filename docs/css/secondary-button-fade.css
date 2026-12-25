@@ -1,0 +1,68 @@
+/* Calm full-face color fade for interior navigation buttons, not destructive or primary actions. */
+#bioAtlas :is(
+ article>.tiles:not(.bioDashboard)>button:not([data-primary]):not([data-danger]),
+ .bioTools>button:not([data-primary]):not([data-danger])
+):not(:disabled):not([hidden]){
+ --biomed-secondary-ink:#fff;
+ --biomed-secondary-delay:0s;
+ position:relative;isolation:isolate;
+ background:#10243a!important;
+ color:var(--biomed-secondary-ink)!important;
+ border-color:#b79a63!important;
+ animation:biomed-secondary-ink 9s linear infinite;
+ animation-delay:var(--biomed-secondary-delay);
+}
+#bioAtlas :is(
+ article>.tiles:not(.bioDashboard)>button:not([data-primary]):not([data-danger]),
+ .bioTools>button:not([data-primary]):not([data-danger])
+):not(:disabled):not([hidden])::before{
+ content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;
+ background:#f2d795;pointer-events:none;opacity:0;
+ animation:biomed-secondary-face 9s linear infinite;
+ animation-delay:var(--biomed-secondary-delay);
+}
+#bioAtlas :is(
+ article>.tiles:not(.bioDashboard)>button:not([data-primary]):not([data-danger]),
+ .bioTools>button:not([data-primary]):not([data-danger])
+):not(:disabled):not([hidden]):nth-of-type(2n){--biomed-secondary-delay:-1.1s}
+#bioAtlas :is(
+ article>.tiles:not(.bioDashboard)>button:not([data-primary]):not([data-danger]),
+ .bioTools>button:not([data-primary]):not([data-danger])
+):not(:disabled):not([hidden]):nth-of-type(3n){--biomed-secondary-delay:-2.2s}
+#bioAtlas :is(
+ article>.tiles:not(.bioDashboard)>button:not([data-primary]):not([data-danger]),
+ .bioTools>button:not([data-primary]):not([data-danger])
+):not(:disabled):not([hidden])>span{
+ color:var(--biomed-secondary-ink)!important;
+}
+#bioAtlas :is(
+ article>.tiles:not(.bioDashboard)>button:not([data-primary]):not([data-danger]),
+ .bioTools>button:not([data-primary]):not([data-danger])
+):not(:disabled):not([hidden])>svg{
+ color:var(--biomed-secondary-ink)!important;
+ background:transparent!important;border:1px solid currentColor;
+}
+#bioAtlas article>.tiles:not(.bioDashboard)>button:not([data-primary]):not([data-danger]):not(:disabled):not([hidden])::after{
+ color:var(--biomed-secondary-ink)!important;
+}
+@keyframes biomed-secondary-face{
+ 0%,8%,92%,100%{opacity:0}
+ 42%,58%{opacity:1}
+}
+/* sRGB mix reaches the black/white contrast crossover at approximately 46% opacity. */
+@keyframes biomed-secondary-ink{
+ 0%,23.63%,76.37%,100%{--biomed-secondary-ink:#fff}
+ 23.64%,76.36%{--biomed-secondary-ink:#000}
+}
+@media(prefers-reduced-motion:reduce){
+ #bioAtlas :is(
+  article>.tiles:not(.bioDashboard)>button:not([data-primary]):not([data-danger]),
+  .bioTools>button:not([data-primary]):not([data-danger])
+ ):not(:disabled):not([hidden]){
+  animation:none!important;--biomed-secondary-ink:#10243a;background:#f2d795!important;
+ }
+ #bioAtlas :is(
+  article>.tiles:not(.bioDashboard)>button:not([data-primary]):not([data-danger]),
+  .bioTools>button:not([data-primary]):not([data-danger])
+ ):not(:disabled):not([hidden])::before{animation:none!important;opacity:0}
+}
