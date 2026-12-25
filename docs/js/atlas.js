@@ -293,6 +293,14 @@
  #bioAtlas .studio .tiles button:disabled{opacity:.58;cursor:wait}
  #bioAtlas .studio :is(input,select,textarea){max-width:100%}
  #bioAtlas .studio details[open]{border-inline-start:3px solid var(--aqua)}
+ #bioAtlas [data-classroom-access]{width:100%;min-width:0;display:grid;gap:12px}
+ #bioAtlas [data-classroom-access] section,#bioAtlas [data-classroom-access] details{border:1px solid var(--edge);border-radius:14px;padding:12px;margin:10px 0;background:var(--surface)}
+ #bioAtlas [data-classroom-access] button{display:flex;width:100%;max-width:100%;white-space:normal;text-align:start;min-height:46px;margin:6px 0;gap:8px}
+ #bioAtlas [data-classroom-access] :is(input,select,textarea){width:100%}
+ #bioAtlas [data-classroom-access] input[readonly]{direction:ltr;font-variant-numeric:tabular-nums}
+ #bioAtlas [data-classroom-access] [role=status]{min-height:1.5em;color:var(--aqua);font-weight:600}
+ #bioAtlas [data-classroom-access] small{display:block;margin:8px 0;line-height:1.6}
+
  #bioWelcome{box-sizing:border-box;width:min(470px,94vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #bfd9df;border-radius:24px;padding:clamp(20px,4vw,34px);margin:auto;background:linear-gradient(150deg,#dcf5f1,transparent 210px),#fff;color:#102b4b;font:inherit;text-align:right;line-height:1.85;box-shadow:0 26px 90px #061a3840;overflow-wrap:anywhere}
  #bioWelcome::backdrop{background:linear-gradient(130deg,#081b38eb,#073e50c9);backdrop-filter:blur(7px)}
  #bioWelcome>b{display:flex;align-items:center;gap:10px;font-size:14px;letter-spacing:3px;color:#096e6a}
@@ -1113,7 +1121,7 @@
  void refreshTicker();void bulletinModule?.load();
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!introHero.hidden){if(!tickerSaving)void refreshTicker({preserveDraft:true});void bulletinModule?.load();}});
  const homeLabels={1:'المدينة الطبية',2:'المختبرات الهندسية',5:'حقيبة الطالب'};
- const shelfNotes={1:'جولة تعليمية في الأقسام',11:'قيد التطوير',5:'ملاحظاتك ومفضّلاتك'};
+ const shelfNotes={1:'جولة تعليمية في الأقسام',11:'قاعات خاصة بالدعوات والواجبات',5:'ملاحظاتك ومفضّلاتك'};
  const homeDefault=navSets.filter(g=>['knowledge','practice','community'].includes(g.key))
   .map(g=>[g.key,[...g.ids.map(String),...(g.key==='practice'?['lab3d']:[])]]);
  let homeArrangement=null, homeLayoutEditable=false,homeLayoutEpoch=0;
@@ -1864,178 +1872,197 @@
    return !!getRoleMeta(p.role)?.[permission] && !!window[permission]?.();
   }catch{return false}
  }
- descriptions[11]='قيد التطوير';
+ descriptions[11]='قاعات خاصة بالدعوات والواجبات والتقييم • تجريبي';
  descriptions[12]='تتبّع مبدأ العمل والمكونات ومهمة المهندس في كل جهاز.';
  descriptions[13]='اختر المكونات واستكشف النماذج التعليمية ضمن المصنع.';
  async function classroom(){
   finder.hidden=true;
-  const box=node(area,'div'),who=uid;
-  if(!who||!rank){node(box,'p','تقدر تختبر الدعوات والتسليم والتقييم بحساب وهمي. القاعات العامة غير مفعّلة هنا.');return}
+  const box=node(area,'section'),who=uid;
+  const userText=(p,t,value)=>{const n=node(p,t,value);n.setAttribute('data-no-ui-translation','');return n};
+  box.dataset.classroomAccess='pilot';
+  node(box,'h3','قاعاتي الدراسية • BIOMED Classroom');
+  if(!who||!rank){
+   node(box,'p','القاعات خاصة بأعضاء الموسوعة. سجّل الدخول ثم انضم إلى قاعة برمز الدعوة الذي يصلك من التدريسي. حساب المالك يحتاج جلسة التحقق المعتادة.');
+   const link=node(box,'a','فتح الحساب وتسجيل الدخول');link.href='./account.html';
+   return;
+  }
   const active=()=>box.isConnected&&uid===who&&view==='11';
   const call=async cmd=>{
-   const {data,error}=await sbClient.rpc('bio_learning',{cmd});
-   if(error||!data||!active())throw Error();
-   return data
+   const {data,error}=await sbClient.rpc('biomedapp_classroom_v1',{cmd});
+   if(error||data==null||!active())throw Error();
+   return data;
   };
   const note=node(box,'p','جارٍ تحميل القاعات…');note.setAttribute('role','status');
-  const body=node(box,'div');
-  let sending=false,pendingJoin=null;
-  const assignmentDrafts=new Map(),pendingAssignments=new Map(),pendingGrades=new Map();
+  const body=node(box,'div');let sending=false,cap=null;
+  const requests=new Map(),drafts=new Map(),pendingGrades=new Map();
+  function request(key,value){
+   const encoded=JSON.stringify(value),old=requests.get(key);
+   if(old&&old.encoded===encoded)return old.request;
+   const request=crypto.randomUUID();requests.set(key,{encoded,request});return request;
+  }
   function action(parent,label,fn,symbol=''){
    return button(parent,label,async()=>{
     if(sending||!active())return;
     sending=true;note.textContent='جارٍ التحقق…';
     try{const result=await fn();if(active())note.textContent=typeof result==='string'?result:''}
-    catch{if(active())note.textContent='تعذّر تأكيد العملية. راجع البيانات والصلاحيات واتصال بيئة الاختبار.'}
+    catch{if(active())note.textContent='تعذّر تأكيد العملية. تحقق من الاتصال والصلاحية، ثم أعد المحاولة بنفس البيانات.'}
     finally{sending=false}
    },symbol)
   }
-  async function write(cmd,refresh){
-   const res=await call(cmd);
-   if(!res.ok||!res.id)throw Error();
-   await refresh()
+  function validList(rows){if(!Array.isArray(rows))throw Error();return rows}
+  async function capabilities(){
+   const c=await call({op:'capabilities'});
+   if(c.actor!==who||c.version!==1||typeof c.teacher!=='boolean'||typeof c.owner!=='boolean')throw Error();
+   cap=c;return c;
   }
-  async function join(invite){
-   if(!invite)return 'أدخل رمز الدعوة قبل المتابعة.';
-   if(pendingJoin?.invite!==invite){
-    const res=await call({op:'join',id:invite});
-    if(res.ok!==true||typeof res.id!=='string'||!res.id.trim())throw Error();
-    pendingJoin={invite,id:res.id}
-   }
-   try{await list(pendingJoin.id)}catch{
-    return 'لم تُؤكَّد عضويتك من قائمة قاعاتك بعد. أعد المحاولة بنفس الرمز للتحقق فقط.'
-   }
-   pendingJoin=null;
-   return 'تأكّد الانضمام: القاعة موجودة في قائمة قاعاتك.'
-  }
-  async function list(expectedId){
-   const rooms=await call({op:'list'});
-   if(!Array.isArray(rooms)||(expectedId&&rooms.filter(x=>x?.id===expectedId).length!==1))throw Error();
+  async function list(expected=null){
+   await capabilities();const rooms=validList(await call({op:'list'}));
+   if(expected&&!rooms.some(expected))throw Error();
    body.replaceChildren();
+   node(body,'p','القاعات خاصة بالدعوة. تُحفظ الواجبات والتسليمات والتقييمات في الحساب، ولا تظهر درجات الطالب للطلاب الآخرين. هذه نسخة تعليمية تجريبية، وليست سجلاً جامعياً رسمياً.');
    node(body,'h3','قاعاتي');
-   if(!rooms.length)node(body,'p','لم تنضم إلى قاعة بعد.');
-   for(const x of rooms)action(body,[x.subject,x.university,x.department,x.stage].join(' • '),()=>room(x));
-   const code=field(body,'رمز الدعوة');
-   const joinButton=action(body,'الانضمام إلى القاعة',()=>join(code.value.trim()));
+   if(!rooms.length)node(body,'p','لا توجد قاعات مرتبطة بحسابك بعد.');
+   for(const x of rooms){const b=action(body,[x.subject,x.university,x.department,x.stage,x.teacher?'تدريسي':'طالب',x.closed||!x.teacherAvailable?'مغلقة للتسليم':'متاحة'].join(' • '),()=>room(x));b.setAttribute('data-no-ui-translation','');}
+   const joinBox=node(body,'section');node(joinBox,'h3','الانضمام إلى قاعة');
+   const code=field(joinBox,'رمز الدعوة من التدريسي');code.autocomplete='off';code.spellcheck=false;
+   const joinButton=action(joinBox,'الانضمام إلى القاعة',async()=>{
+    const invite=code.value.trim();if(!/^[a-f0-9-]{36}$/i.test(invite))return 'أدخل رمز الدعوة الكامل.';
+    const res=await call({op:'join',id:invite});if(res.ok!==true||!res.id)throw Error();
+    await list(x=>x.id===res.id);return 'تأكد الانضمام من قائمة قاعاتك.';
+   });
    code.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();joinButton.click()}});
-   if(has('11','manage')){
-    const form=node(body,'details');node(form,'summary','إنشاء قاعة دراسية');
+   if(cap.teacher){
+    const form=node(body,'details');form.open=true;node(form,'summary','إنشاء قاعة دراسية');
     const fields=['المادة','الجامعة','القسم','المرحلة'].map(label=>field(form,label));
-    action(form,'إنشاء القاعة',()=>{
-     const [body,university,department,stage]=fields.map(el=>el.value.trim());
-     return write({op:'create',body,university,department,stage},list)
-    })
+    node(form,'small','بيانات تعريفية يكتبها التدريسي، لا تُعد توثيقاً رسمياً للجامعة.');
+    action(form,'إنشاء القاعة',async()=>{
+     const [subject,university,department,stage]=fields.map(el=>el.value.trim());
+     if(subject.length<2||university.length<2||department.length<2||!stage)return 'أكمل بيانات القاعة.';
+     const values={op:'create',body:subject,university,department,stage};
+     const res=await call({...values,request:request('create',values)});
+     if(res.ok!==true||!res.id)throw Error();
+     await list(x=>x.id===res.id&&x.teacher&&x.subject===subject);requests.delete('create');
+     return 'تم إنشاء القاعة وحفظها فعلياً. افتحها للحصول على رمز الدعوة.';
+    });
    }
-  }
-  const submitLabel='تسليم الحل',verifyLabel='تحقّق من التسليم';
-  function markAssignmentPending(control){
-   control.title=verifyLabel;control.setAttribute('aria-label',verifyLabel);control.querySelector('span').textContent=verifyLabel
-  }
-  async function submitAssignment(x,t,answer,control){
-   let pending=pendingAssignments.get(t.id);
-   if(!pending){
-    if(Date.parse(t.due)<=Date.now())return 'أُغلق موعد التسليم لهذا الواجب.';
-    const text=answer.value.trim(), count=[...text].length;
-    if(count<2||count>6000)return 'اكتب حلاً نصياً من حرفين إلى ٦٠٠٠ حرف قبل التسليم.';
-    assignmentDrafts.set(t.id,answer.value);
-    pending={id:null,text};pendingAssignments.set(t.id,pending);markAssignmentPending(control);
-    try{
-     const res=await call({op:'submit',id:t.id,body:text});
-     if(res.ok===true&&typeof res.id==='string'&&res.id.trim())pending.id=res.id
-    }catch{}
-   }
-   try{
-    const tasks=await call({op:'tasks',id:x.id});
-    const found=Array.isArray(tasks)?tasks.filter(item=>item?.id===t.id):[];
-    const matches=pending.id&&found.length===1&&Array.isArray(found[0].answers)?found[0].answers.filter(a=>a?.id===pending.id&&a.task===t.id&&a.student===who&&a.body===pending.text):[];
-    if(matches.length===1){
-     if(assignmentDrafts.get(t.id)?.trim()===pending.text)assignmentDrafts.delete(t.id);
-     pendingAssignments.delete(t.id);
-     await room(x,tasks);
-     return 'تأكد تسليم الإصدار بعد قراءته من سجل الواجب.'
-    }
-    if(!pending.id&&found.length===1&&Array.isArray(found[0].answers))await room(x,tasks);
-   }catch{}
-   return pending.id?'لم يظهر الإصدار المطابق بعد. مسودتك باقية هنا؛ زر التحقق يقرأ السجل فقط.':'لم يَصِل رقم تسليم مؤكَّد. مسودتك باقية هنا؛ راجع الإصدارات في القاعة قبل أي إرسال جديد.';
-  }
-  const gradeLabel='حفظ التقييم',gradeVerifyLabel='تحقّق من التقييم';
-  function gradeControl(control,label){
-   control.title=label;control.setAttribute('aria-label',label);control.querySelector('span').textContent=label
-  }
-  async function readGradeRoom(x,t,a){
-   const tasks=await call({op:'tasks',id:x.id});
-   const matched=Array.isArray(tasks)?tasks.filter(row=>row?.id===t.id):[];
-   const answers=matched.length===1&&Array.isArray(matched[0].answers)?matched[0].answers.filter(
-    row=>row?.id===a.id&&row.task===t.id&&row.student===a.student):[];
-   if(answers.length!==1)throw Error();
-   return {tasks,answer:answers[0]}
-  }
-  async function confirmGrade(x,t,a,mark,feedback,control,reloadGrade){
-   let expected=pendingGrades.get(a.id);
-   if(!expected){
-    const raw=mark.value.trim(), grade=Number(raw);
-    if(!raw||!mark.validity.valid||!Number.isInteger(grade)||grade<0||grade>100)
-     return 'أدخل درجة صحيحة من ٠ إلى ١٠٠، ويُقبل الصفر.';
-    expected={grade,body:feedback.value.trim()};pendingGrades.set(a.id,expected);
-    gradeControl(control,gradeVerifyLabel);reloadGrade.hidden=false;
-    mark.readOnly=true;feedback.readOnly=true;
-    try{await call({op:'grade',id:a.id,grade:expected.grade,body:expected.body})}catch{}
-   }
-   try{
-    const read=await readGradeRoom(x,t,a);
-    if(read.answer.grade===expected.grade&&(read.answer.feedback??'')===expected.body){
-     pendingGrades.delete(a.id);
-     await room(x,read.tasks);
-     return 'تأكّد تسجيل الدرجة والملاحظات لهذا التسليم.'
-    }
-   }catch{}
-   return 'لم يظهر التقييم المطابق في السجل. زر التحقّق يقرأ السجل فقط، ولا يعيد الحفظ.';
-  }
-  async function room(x,loaded){
-   const tasks=Array.isArray(loaded)?loaded:await call({op:'tasks',id:x.id}),reload=()=>room(x);
-   body.replaceChildren();action(body,'العودة إلى قاعاتي',()=>list(),backIcon).classList.add('bioAtlasBack');node(body,'h3',x.subject);
-   if(x.teacher){
-    const code=field(body,'رمز الدعوة الخاص بالقاعة',x.invite);code.readOnly=true;
-    action(body,'تغيير رمز الدعوة',()=>confirm('سيبطل الرمز السابق. هل تريد المتابعة؟')&&write({op:'rotate',id:x.id},list));
-    const prompt=field(body,'نص الواجب','','textarea'),due=field(body,'موعد التسليم بالتوقيت المحلي','','datetime-local');
-    const refs=[11,12,1,2,13,7],resource=field(body,'القسم المرتبط',titles[11],refs.map(i=>titles[i]));
-    action(body,'نشر الواجب',()=>write({op:'task',id:x.id,body:prompt.value,due:new Date(due.value).toISOString(),resource:String(refs[resource.selectedIndex])},reload))
-   }
-   if(!tasks.length)node(body,'p','لا توجد واجبات بعد.');
-   for(const t of tasks){
-    const card=node(body,'section');node(card,'h3',t.body);node(card,'p','الموعد • '+new Date(t.due).toLocaleString('ar-IQ'));
-    if(t.resource!=='11'&&has(t.resource,'view'))button(card,'فتح '+titles[+t.resource],()=>page(+t.resource));
-    if(!x.teacher&&(Date.parse(t.due)>Date.now()||pendingAssignments.has(t.id))){
-     const answer=field(card,'الحل النصي الخاص • يحتفظ النظام بكل إصدار',assignmentDrafts.get(t.id)||'','textarea');
-     answer.addEventListener('input',()=>{if(active())assignmentDrafts.set(t.id,answer.value)});
-     const sendAnswer=action(card,submitLabel,()=>submitAssignment(x,t,answer,sendAnswer));
-     if(pendingAssignments.has(t.id))markAssignmentPending(sendAnswer);
-     node(card,'p','المسودة مؤقتة داخل صفحة القاعات. لا يظهر تأكيد إلا بعد قراءة الإصدار من سجل الواجب.');
-    }
-    for(const a of t.answers){
-     const panel=node(card,'details');node(panel,'summary',(x.teacher?a.student+' • ':'')+new Date(a.submitted).toLocaleString('ar-IQ')+' • '+(a.grade==null?'بانتظار التقييم':a.grade+' / 100'));
-     node(panel,'p',a.body);if(a.feedback)node(panel,'p',a.feedback);
-     if(x.teacher){
-      const mark=field(panel,'الدرجة من 100',a.grade??'','number'),feedback=field(panel,'ملاحظات التدريسي',a.feedback||'');
-      mark.min='0';mark.max='100';mark.step='1';
-      const saveGrade=action(panel,gradeLabel,()=>confirmGrade(x,t,a,mark,feedback,saveGrade,reloadGrade));
-      const reloadGrade=action(panel,'قراءة التقييم المسجّل',async()=>{
-       const read=await readGradeRoom(x,t,a);
-       pendingGrades.delete(a.id);
-       await room(x,read.tasks);
-       return 'عُرض التقييم المسجّل. لم يُرسل تعديل جديد.'
+   if(cap.owner){
+    const staff=node(body,'details');node(staff,'summary','إدارة التدريسيين • للمالك فقط');
+    const target=node(staff,'div');node(target,'p','منح صلاحية التدريس مستقل عن رتبة الموسوعة. لا يمنح صلاحيات إدارية عامة.');
+    async function loadStaff(){
+     const rows=validList(await call({op:'staff'}));target.replaceChildren();
+     if(!rows.length)node(target,'p','لا يوجد أعضاء مؤهلون حالياً.');
+     for(const r of rows){
+      const card=node(target,'section');userText(card,'strong',r.name+' • '+r.role);node(card,'p',r.enabled?'مخوّل بالتدريس':'غير مخوّل بالتدريس');
+      action(card,r.enabled?'إيقاف صلاحية التدريس':'منح صلاحية التدريس',async()=>{
+       const enabled=!r.enabled;
+       if(!confirm((enabled?'منح':'إيقاف')+' صلاحية التدريس لـ '+r.name+'؟ تبقى السجلات محفوظة.'))return '';
+       const out=await call({op:'staff_set',id:r.id,enabled});
+       if(out.ok!==true||out.id!==r.id||out.enabled!==enabled)throw Error();
+       const verified=validList(await call({op:'staff'}));if(!verified.some(x=>x.id===r.id&&x.enabled===enabled))throw Error();
+       await loadStaff();return 'تم التأكيد من الخادم.';
       });
-      reloadGrade.hidden=true;
-      const pending=pendingGrades.get(a.id);
-      if(pending){
-       mark.value=String(pending.grade);feedback.value=pending.body;mark.readOnly=feedback.readOnly=true;
-       gradeControl(saveGrade,gradeVerifyLabel);reloadGrade.hidden=false
-      }
+     }
+    }
+    action(staff,'عرض الأعضاء وتعيين التدريسيين',loadStaff);
+   }
+   action(body,'تحديث القاعات',()=>list());
+  }
+  const sendLabel='تسليم الحل',verifyLabel='إعادة تأكيد التسليم بنفس الطلب';
+  function setLabel(control,label){control.title=label;control.setAttribute('aria-label',label);const sp=control.querySelector('span');if(sp)sp.textContent=label}
+  async function submit(x,t,input,control){
+   const text=input.value.trim(),key='submit:'+t.id;
+   if([...text].length<2||[...text].length>6000)return 'اكتب حلاً من حرفين إلى ٦٠٠٠ حرف.';
+   const data={op:'submit',id:t.id,body:text};
+   drafts.set(t.id,input.value);const req=request(key,data);setLabel(control,verifyLabel);
+   const out=await call({...data,request:req});
+   if(out.ok!==true||!out.id)throw Error();
+   const rows=validList(await call({op:'tasks',id:x.id}));
+   const found=rows.find(item=>item.id===t.id);
+   if(!found?.answers?.some(a=>a.id===out.id&&a.student===who&&a.body===text))throw Error();
+   requests.delete(key);drafts.delete(t.id);await room(x,rows);return 'تأكد حفظ إصدار الحل في سجل الواجب.';
+  }
+  async function changeGrade(x,t,a,mark,feedback,control){
+   const raw=mark.value.trim(),grade=Number(raw),comment=feedback.value.trim();
+   if(!raw||!mark.validity.valid||!Number.isInteger(grade)||grade<0||grade>100||comment.length>2000)return 'درجة صحيحة من صفر إلى ١٠٠ وملاحظات حتى ٢٠٠٠ حرف.';
+   pendingGrades.set(a.id,{grade,body:comment});setLabel(control,'إعادة تأكيد التقييم');
+   const out=await call({op:'grade',id:a.id,grade,body:comment});if(out.ok!==true||out.id!==a.id)throw Error();
+   const rows=validList(await call({op:'tasks',id:x.id,answer_task:t.id}));
+   const found=rows.find(item=>item.id===t.id)?.answers?.find(b=>b.id===a.id&&b.student===a.student);
+   if(!found||found.grade!==grade||(found.feedback??'')!==comment)throw Error();
+   pendingGrades.delete(a.id);await room(x,rows,t.id);return 'تأكد تسجيل الدرجة والملاحظات.';
+  }
+  async function room(x,loaded=null,answerTask=null){
+   const rows=loaded??validList(await call({op:'tasks',id:x.id,...(answerTask?{answer_task:answerTask}:{})}));
+   body.replaceChildren();action(body,'العودة إلى قاعاتي',()=>list(),backIcon).classList.add('bioAtlasBack');
+   userText(body,'h3',x.subject);userText(body,'p',[x.university,x.department,x.stage].join(' • '));
+   const closed=x.closed||!x.teacherAvailable||rows.some(t=>t.closed);
+   if(closed)node(body,'p','القاعة مغلقة للتسليم حالياً؛ السجلات السابقة محفوظة.').className='notice';
+   if(x.teacher){
+    if(!x.closed&&x.invite){
+     const code=field(body,'رمز الدعوة الخاص بالقاعة',x.invite);code.readOnly=true;
+     action(body,'نسخ رمز الدعوة',async()=>{await navigator.clipboard.writeText(x.invite);return 'تم نسخ الرمز. أرسله فقط إلى طلاب قاعتك.'});
+     action(body,'تغيير رمز الدعوة',async()=>{if(!confirm('سيبطل رمز الدعوة القديم. هل تريد المتابعة؟'))return '';const out=await call({op:'rotate',id:x.id});if(out.ok!==true)throw Error();await list(r=>r.id===x.id&&r.invite&&r.invite!==x.invite);return 'تأكد تغيير الرمز.'});
+    }
+    action(body,x.closed?'إعادة فتح القاعة':'إغلاق القاعة للتسليم',async()=>{
+     if(!confirm(x.closed?'إعادة فتح القاعة؟':'إغلاق التسليمات الجديدة مع حفظ السجلات؟'))return '';
+     const out=await call({op:x.closed?'reopen':'close',id:x.id});if(out.ok!==true)throw Error();
+     await list(r=>r.id===x.id&&r.closed===!x.closed);return 'تأكد تحديث حالة القاعة.';
+    });
+    const roster=node(body,'details');node(roster,'summary','أعضاء هذه القاعة');const rosterItems=node(roster,'div');
+    async function members(expected=null){
+     const people=validList(await call({op:'members',id:x.id}));if(expected&&!people.some(expected))throw Error();rosterItems.replaceChildren();
+     if(!people.length)node(rosterItems,'p','لا يوجد طلاب بعد.');
+     for(const person of people){
+      const item=node(rosterItems,'section');userText(item,'p',person.name+' • '+(person.active?'عضو':'موقوف داخل القاعة'));
+      if(!closed)action(item,person.active?'إيقاف العضوية في القاعة':'إعادة العضوية',async()=>{
+       const isActive=!person.active;if(!confirm('تأكيد تغيير عضوية '+person.name+'؟ تبقى تسليماته محفوظة.'))return '';
+       const out=await call({op:'member_set',id:x.id,student:person.id,active:isActive});
+       if(out.ok!==true||out.active!==isActive)throw Error();
+       await members(p=>p.id===person.id&&p.active===isActive);return 'تم تحديث عضوية القاعة.';
+      });
+     }
+    }
+    action(roster,'عرض أعضاء القاعة',members);
+    if(!closed){
+     const form=node(body,'details');form.open=true;node(form,'summary','نشر واجب جديد');
+     const prompt=field(form,'نص الواجب','','textarea'),due=field(form,'موعد التسليم بالتوقيت المحلي','','datetime-local');
+     const refs=[11,12,1,2,13,7],resource=field(form,'القسم المرتبط',titles[11],refs.map(i=>titles[i]));
+     action(form,'نشر الواجب',async()=>{
+      const deadline=new Date(due.value),text=prompt.value.trim();if(text.length<2||!Number.isFinite(deadline.getTime())||deadline<=new Date())return 'أدخل الواجب وموعداً مستقبلياً.';
+      const values={op:'task',id:x.id,body:text,due:deadline.toISOString(),resource:String(refs[resource.selectedIndex])};
+      const key='task:'+x.id,out=await call({...values,request:request(key,values)});
+      if(out.ok!==true||!out.id)throw Error();
+      const read=validList(await call({op:'tasks',id:x.id}));
+      if(!read.some(t=>t.id===out.id&&t.body===text))throw Error();requests.delete(key);await room(x,read);return 'تأكد نشر الواجب.';
+     });
+    }
+   }
+   if(!rows.length)node(body,'p','لا توجد واجبات بعد.');
+   for(const t of rows){
+    const card=node(body,'section');userText(card,'h3',t.body);node(card,'p','الموعد • '+new Date(t.due).toLocaleString('ar-IQ'));
+    if(t.resource!=='11'&&has(t.resource,'view'))button(card,'فتح '+titles[+t.resource],()=>page(+t.resource));
+    if(!x.teacher&&!closed&&Date.parse(t.due)>Date.now()){
+     const input=field(card,'الحل النصي الخاص • حتى خمسة إصدارات',drafts.get(t.id)||'','textarea');
+     input.addEventListener('input',()=>drafts.set(t.id,input.value));
+     const control=action(card,sendLabel,()=>submit(x,t,input,control));
+     node(card,'small','يُؤكد التسليم بعد القراءة من الخادم؛ لا ترفع ملفات أو بيانات حساسة هنا.');
+    }
+    if(x.teacher){
+     node(card,'p','عدد إصدارات التسليم: '+Number(t.answer_count||0));
+     if(answerTask!==t.id&&t.answer_count)action(card,'عرض تسليمات هذا الواجب وتقييمها',()=>room(x,null,t.id));
+    }
+    for(const a of t.answers||[]){
+     const detail=node(card,'details');userText(detail,'summary',(x.teacher?(a.student_name||'طالب')+' • ':'')+new Date(a.submitted).toLocaleString('ar-IQ')+' • '+(a.grade==null?'بانتظار التقييم':a.grade+' / 100'));
+     userText(detail,'p',a.body);if(a.feedback)userText(detail,'p',a.feedback);
+     if(x.teacher&&!closed){
+      const saved=pendingGrades.get(a.id);
+      const mark=field(detail,'الدرجة من 100',saved?.grade??a.grade??'','number'),feedback=field(detail,'ملاحظات التدريسي',saved?.body??a.feedback??'','textarea');mark.min='0';mark.max='100';mark.step='1';
+      const control=action(detail,'حفظ التقييم',()=>changeGrade(x,t,a,mark,feedback,control));
      }
     }
    }
   }
-  try{await list();note.textContent=''}catch{note.textContent='القاعات غير متاحة حالياً. يلزم تفعيل مخطط الاختبار.'}
+  try{await list();note.textContent=''}catch{note.textContent='تعذّر تأكيد الوصول إلى القاعات. سجّل الدخول أو تحقق من اتصال الإنترنت.';action(body,'إعادة المحاولة',()=>list())}
  }
  let closeUniversityGallery=null;
  function mountUniversityGallery(show){
@@ -3045,17 +3072,12 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
   if([1,2,3,7,9].includes(n)&&has(key,'add'))action('اقتراح تعديل مادة علمية',key,'add',p=>archive(p,key),false,'suggest');
   if([1,2,12,13,14].includes(n))node(sectionContext,'small','الإعدادات والمحتوى الإضافي يحفظان حسب الصلاحيات؛ النماذج التفاعلية والأرشيف العلمي الأصلي ليست محررات في هذه الصفحة.');
  }
- function renderClassroomAccess(host){
-  const box=node(host,'section');box.dataset.classroomAccess='locked';
-  node(box,'p','قيد التطوير').className='notice';
-  node(box,'p','القاعات الدراسية مقفلة للطلبة حالياً، ولا تُفتح إلا بعد موافقة المالك على جاهزية النظام.');
- }
  function mount(){
   area.replaceChildren();sectionContext.replaceChildren();sectionContext.hidden=true;
   setArchive();
   if(view==='11'){
    tiles.replaceChildren();lesson.replaceChildren();
-   sectionEditTools(view);renderClassroomAccess(tiles);return;
+   sectionEditTools(view);const classroomStatus=records.find(x=>x.kind==='settings'&&x.section==='11'&&x.state==='published')?.meta.availability;if(rank!=='owner'&&classroomStatus&&classroomStatus!=='متاح'){node(area,'p',classroomStatus).className='notice';return;}void classroom();return;
   }
   if(view==='0')renderDashboard();
   const currentStatus=records.find(x=>x.kind==='settings'&&x.section===view&&x.state==='published')?.meta.availability;
