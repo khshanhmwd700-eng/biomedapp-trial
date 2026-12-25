@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://lbgpibtvmvvssrnqwnow.supabase.co; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'">
+<title>إدارة دليل الجامعات • BIOMEDAPP</title>
+<link rel="stylesheet" href="./university-registry.css?v=375">
+<script defer src="./js/release-config.js"></script>
+<script defer src="./js/vendor/supabase-2.120.1.umd.js"></script>
+<script defer src="./js/university-registry.js?v=375"></script>
+</head>
+<body><main id="registry">
+<header><a href="./account.html#owner-tools">حساب المالك والتحقق الثنائي</a><a href="./index.html#section=6">شبكة الجامعات</a>
+<button id="ur-lang" type="button">English</button><h1 data-ur="title">إدارة دليل الجامعات</h1></header>
+<p id="ur-state" role="status" aria-live="polite">جارٍ تأكيد جلسة المالك…</p>
+<button id="ur-refresh" type="button" data-ur="refresh">تحديث الحالة من الخادم</button>
+<section id="ur-secure" hidden>
+<p class="notice" data-ur="notice">سجّل فقط جامعة حقيقية بنطاق بريد جامعي رسمي. التسجيل هنا لا يمنح الطلاب أي عضوية أو رتبة. تفعيل التحقق من الجامعة إجراء مستقل بعد مراجعة الدليل الرسمي.</p>
+<h2 data-ur="register">تسجيل جامعة جديدة (غير موثقة)</h2>
+<form id="ur-register">
+<label><span data-ur="nameAr">اسم الجامعة بالعربية</span><input id="ur-name-ar" maxlength="200" required></label>
+<label><span data-ur="nameEn">اسم الجامعة بالإنجليزية</span><input id="ur-name-en" maxlength="200" required></label>
+<label><span data-ur="country">الدولة بالعربية</span><select id="ur-country" required><option value="" data-country-en="Choose country">اختر الدولة</option><option value="العراق" data-country-en="Iraq">العراق</option><option value="مصر" data-country-en="Egypt">مصر</option><option value="السعودية" data-country-en="Saudi Arabia">السعودية</option><option value="الأردن" data-country-en="Jordan">الأردن</option><option value="الإمارات" data-country-en="United Arab Emirates">الإمارات</option><option value="عُمان" data-country-en="Oman">عُمان</option><option value="المغرب" data-country-en="Morocco">المغرب</option><option value="الجزائر" data-country-en="Algeria">الجزائر</option><option value="تونس" data-country-en="Tunisia">تونس</option><option value="ليبيا" data-country-en="Libya">ليبيا</option><option value="لبنان" data-country-en="Lebanon">لبنان</option><option value="سوريا" data-country-en="Syria">سوريا</option><option value="فلسطين" data-country-en="Palestine">فلسطين</option><option value="الكويت" data-country-en="Kuwait">الكويت</option><option value="قطر" data-country-en="Qatar">قطر</option><option value="البحرين" data-country-en="Bahrain">البحرين</option><option value="اليمن" data-country-en="Yemen">اليمن</option><option value="السودان" data-country-en="Sudan">السودان</option><option value="الصومال" data-country-en="Somalia">الصومال</option><option value="جيبوتي" data-country-en="Djibouti">جيبوتي</option><option value="جزر القمر" data-country-en="Comoros">جزر القمر</option><option value="موريتانيا" data-country-en="Mauritania">موريتانيا</option></select></label>
+<label><span data-ur="governorate">المحافظة أو المنطقة بالعربية</span><input id="ur-governorate" maxlength="120" required></label>
+<label><span data-ur="domain">نطاق البريد الجامعي الرسمي (بدون @ أو مسار)</span><input id="ur-domain" maxlength="253" dir="ltr" type="text" autocomplete="off" placeholder="university.edu.iq" required></label>
+<button type="submit" id="ur-register-submit" data-ur="registerButton">سجّل الجامعة غير الموثقة</button>
+</form>
+<h2 data-ur="registered">الجامعات الحقيقية المسجّلة</h2>
+<p data-ur="onlyReal">لا تظهر السجلات المحذوفة أو سجلات الاختبار. التحقق لا يغيّر أي عضوية أو تفويض سابق.</p>
+<div id="ur-rows"></div><button id="ur-more" type="button" hidden data-ur="more">تحميل المزيد من الجامعات</button>
+<section id="ur-verification" hidden>
+<h2 data-ur="verifyHeading">توثيق الجامعة المحددة</h2><p id="ur-selected"></p>
+<form id="ur-verify">
+<label><span data-ur="evidence">رابط HTTPS عام لدليل رسمي على الجامعة ونطاق بريدها (من نطاق الجامعة أو نطاق مؤسسي مرتبط)</span><input id="ur-evidence" type="url" maxlength="500" dir="ltr" autocomplete="off" required></label>
+<p class="notice" data-ur="evidenceNotice">ضع صفحة عامة رسمية فقط. لا تضع مستنداً خاصاً، أو بيانات طالب، أو رمز دخول، أو رابطاً يحوي معاملات أو مفاتيح.</p>
+<label class="check"><input id="ur-attest" type="checkbox" required><span data-ur="attest">أؤكد أنني راجعت الدليل الرسمي المذكور بنفسي، وأن هذه الجامعة ونطاق بريدها صحيحان. أفهم أن التحقق لا يقبل أي طالب تلقائياً.</span></label>
+<button type="submit" id="ur-verify-submit" data-ur="verify">اعتماد توثيق الجامعة</button>
+<button type="button" id="ur-cancel" data-ur="cancel">إلغاء</button>
+</form></section>
+</section>
+</main></body></html>

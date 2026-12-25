@@ -2415,6 +2415,7 @@
     card('شهاداتي الجامعية',()=>location.assign('./account.html#university-awards'));
     card('مشاريع الفريق وموافقات المؤلفين',()=>location.assign('./account.html#university-projects'));
     if(rank==='owner'){
+     card('إدارة دليل الجامعات وتوثيق البريد الجامعي',()=>location.assign('./university-registry.html'));
      card('لوحة إدارة الجامعة والفريق',()=>location.assign('./account.html#aupage-root'));
      card('الرتب الإدارية للجامعة',()=>location.assign('./account.html#university-staff-v1'));
     }

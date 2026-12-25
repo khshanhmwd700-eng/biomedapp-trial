@@ -809,6 +809,7 @@
   strings.set("كن سفير جامعتك","Become your university ambassador");
   strings.set('اختبر معلوماتك • التحديات الأسبوعية والامتحانات','Test your knowledge • Weekly challenges and exams');
   strings.set('دوري الجامعات • التحديات الشهرية وترتيب الموسم','University league • Monthly challenges and season standings');
+  strings.set("إدارة دليل الجامعات وتوثيق البريد الجامعي","Manage university directory and verify email domains");
   const key = "biomedapp-interface-language-v1";
   const targets = [
     "title", "#bioWelcome", ".top-header :is(.brand-title,.brand-sub,.menu-btn,.header-account-btn)",

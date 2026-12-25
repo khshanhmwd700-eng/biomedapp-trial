@@ -71,6 +71,17 @@
     if(guard(s,g)){cached=null;e('owner').hidden=true;e('candidate').hidden=true;for(const k of ['seasons','teams','queue','season-select'])e(k).replaceChildren();say('خدمة المواسم غير متاحة أو لم يؤكد الخادم هذه العملية. لا يوجد حفظ محلي.');}
    }finally{if(guard(s,g)){busy=false;e('reload').disabled=false}}
   }
+  // Draft suggestion only; creation remains a separate owner-confirmed form submit.
+  const localInput=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,16)};
+  if(e('propose'))e('propose').onclick=()=>{
+   const s=getSession();if(!s||busy||!cached?.owner||!guard(s,epoch))return;
+   const now=new Date(),latest=Math.max(now.getTime(),...cached.seasons.map(x=>Date.parse(x.ends_at)));
+   const ref=new Date(latest),start=new Date(Date.UTC(ref.getUTCFullYear(),ref.getUTCMonth()+1,1));
+   const cutoff=new Date(start.getTime()+14*86400000);
+   e('title-input').value='موسم BIOMEDAPP '+(start.getUTCMonth()+1)+' / '+start.getUTCFullYear();
+   e('starts').value=localInput(start);e('cutoff').value=localInput(cutoff);
+   say('مواعيد مقترحة محلياً فقط. راجعها ثم اضغط إنشاء الموسم.');
+  };
   e('reload').onclick=()=>void act();
   e('make-season').onsubmit=ev=>{
    ev.preventDefault();const name=e('title-input').value.trim(),a=e('starts').value,b=e('cutoff').value;
