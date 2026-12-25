@@ -2397,6 +2397,8 @@
    card('تضخيم الإشارات',()=>slider('دخل ثابت 2 ملي فولت','معامل التضخيم المثالي',x=>'× '+x+' → '+2*x+' mV'));
   }
   if(i===6){
+   card('اختبر معلوماتك • التحديات الأسبوعية والامتحانات',()=>location.assign('./weekly-exams.html'));
+   card('دوري الجامعات • التحديات الشهرية وترتيب الموسم',()=>location.assign('./university-league.html'));
    card('دليل وصفحات الجامعات المسجلة (بحساب مؤكد)',()=>openAtlasTool('./universities.html'));
    card('نتائج الدوري الرسمية وأرشيف المواسم',()=>openAtlasTool('./university-results.html'));
    card('التحقق من شهادة جامعية',()=>openAtlasTool('./verify-university-award.html'));

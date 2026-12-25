@@ -807,6 +807,8 @@
   strings.set("القاعات الدراسية خاصة بالدعوة. سجّل الدخول وانضم برمز من التدريسي، أو استكشف التحديات من الشبكة الجامعية.","Classrooms are invitation-only. Sign in and join using a code from your instructor, or explore challenges in the University Network.");
   strings.set("جامعتي وفريقي — تسجيل الانتساب","My university and team — affiliation");
   strings.set("كن سفير جامعتك","Become your university ambassador");
+  strings.set('اختبر معلوماتك • التحديات الأسبوعية والامتحانات','Test your knowledge • Weekly challenges and exams');
+  strings.set('دوري الجامعات • التحديات الشهرية وترتيب الموسم','University league • Monthly challenges and season standings');
   const key = "biomedapp-interface-language-v1";
   const targets = [
     "title", "#bioWelcome", ".top-header :is(.brand-title,.brand-sub,.menu-btn,.header-account-btn)",
