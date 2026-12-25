@@ -669,6 +669,7 @@
  const newsArea=node(introHero,'details');newsArea.className='bioHomeNewsFeed';
  node(newsArea,'summary','آخر التحديثات والأخبار');
  const newsBody=node(newsArea,'div');newsBody.className='bioHomeNewsItems';
+ const bulletinHost=node(newsBody,'div'),legacyNewsHost=node(newsBody,'div');
  const newsActions=node(brandLine,'div');newsActions.className='bioHomeNewsActions';
  const ticker=node(introHero,'div');ticker.className='bioNewsTicker';ticker.setAttribute('aria-label','شريط أخبار الموسوعة');
  const tickerTag=node(ticker,'span','المستجدات');tickerTag.className='bioNewsTickerTag';tickerTag.setAttribute('aria-hidden','true');
@@ -725,7 +726,7 @@
   {title:'توسيع القاموس والمكتبة',body:'القاموس صار يضم ١٦٠ مصطلحاً. أضيفت للمكتبة مراجع وملفّان تعليميان قابلان للتنزيل.',date:'2026-12-20'}
  ];
  function renderHomeNews(feed=[],owner=false,previewFallback=false,authenticated=false){
-  newsBody.replaceChildren();
+  legacyNewsHost.replaceChildren();
   const now=Date.now();
   const dated=feed.filter(r=>r&&r.state==='published'&&r.kind==='إعلان'&&r.section==='0'
    &&typeof r.title==='string'&&r.title.trim()&&typeof r.updated==='string'
@@ -733,13 +734,13 @@
   const latest=dated.sort((a,b)=>Date.parse(b.updated)-Date.parse(a.updated)).slice(0,3);
   if(!latest.length&&previewFallback){
    for(const release of previewReleaseNews){
-    const item=node(newsBody,'article');item.className='bioHomeNewsItem';
+    const item=node(legacyNewsHost,'article');item.className='bioHomeNewsItem';
     const date=node(item,'time',new Intl.DateTimeFormat('ar-IQ',{dateStyle:'medium',timeZone:'Asia/Baghdad'}).format(new Date(release.date+'T12:00:00Z')));
     date.dateTime=release.date;node(item,'h4',release.title);node(item,'p',release.body);
    }
-  }else if(!latest.length)node(newsBody,'p',authenticated?'لا توجد تحديثات منشورة حالياً.':'سجّل الدخول لقراءة المستجدات المنشورة.');
+  }
   for(const record of latest){
-   const item=node(newsBody,'article');item.className='bioHomeNewsItem';
+   const item=node(legacyNewsHost,'article');item.className='bioHomeNewsItem';
    const when=new Date(record.updated);
    const date=node(item,'time',new Intl.DateTimeFormat('ar-IQ',{dateStyle:'medium',timeZone:'Asia/Baghdad'}).format(when));
    date.dateTime=when.toISOString();node(item,'h4',record.title.trim().slice(0,140));
@@ -749,28 +750,13 @@
    const authoritative=records.find(x=>x.id===record.id&&x.updated===record.updated&&x.state==='published');
    if(uid&&rank&&has('0','view')&&authoritative)entry(item,authoritative,true);
   }
-  const strip=(latest.length?latest:previewFallback?previewReleaseNews:[]).map((r,i)=>r.title.trim().slice(0,140)+(i===0&&typeof r.body==='string'&&r.body.trim()?' — '+r.body.trim().replace(/\s+/g,' ').slice(0,360):'')).join('  •  ')||(authenticated?'لا توجد تحديثات منشورة حالياً.':'سجّل الدخول لقراءة المستجدات المنشورة.');
-  tickerFallback=strip;tickerFallbackMotion=Boolean(latest.length||previewFallback&&previewReleaseNews.length);
+  // The news list does not write to, mirror, or derive the moving strip.
+  tickerFallback='لا توجد مستجدات منشورة حالياً.';
+  tickerFallbackMotion=false;
   displayTicker();
-  newsOwner.hidden=!owner;
  }
  function displayTicker(){
   const active=tickerRow?.revision>0;
-  // Server-confirmed announcement appears in the expanded news list too, not only the moving strip.
-  newsBody.querySelector('[data-server-news]')?.remove();
-  if(active){
-   const item=document.createElement('article');item.className='bioHomeNewsItem';item.setAttribute('data-server-news','');
-   const when=new Date(tickerRow.updated_at);
-   const date=node(item,'time',new Intl.DateTimeFormat(document.documentElement.lang==='en'?'en':'ar-IQ',{dateStyle:'medium',timeZone:'Asia/Baghdad'}).format(when));
-   date.dateTime=when.toISOString();node(item,'h4',document.documentElement.lang==='en'?'Owner announcement':'إعلان إدارة الموسوعة');
-   const body=node(item,'p',tickerRow.text);body.setAttribute('data-no-ui-translation','');
-   if(tickerCanEdit&&uid&&rank==='owner')button(item,'تعديل الإعلان',()=>void openVerifiedTicker());
-   newsBody.prepend(item);
-  }
-  if(!active&&publicTickerKnown){
-   if(publicTickerText){const item=document.createElement('article');item.className='bioHomeNewsItem';item.setAttribute('data-server-news','');node(item,'h4',document.documentElement.lang==='en'?'Owner announcement':'إعلان إدارة الموسوعة');const body=node(item,'p',publicTickerText);body.setAttribute('data-no-ui-translation','');newsBody.prepend(item);}
-   else {const empty=newsBody.querySelector('p');if(empty)empty.textContent='لا توجد تحديثات منشورة حالياً.';}
-  }
   const text=active?tickerRow.text:publicTickerKnown?(publicTickerText||'لا توجد تحديثات منشورة حالياً.'):tickerFallback;
   tickerA.setAttribute('data-no-ui-translation','');tickerB.setAttribute('data-no-ui-translation','');tickerSpoken.setAttribute('data-no-ui-translation','');
   tickerA.textContent=tickerB.textContent=text;
@@ -1035,7 +1021,13 @@
  const assistantTool='./scientific-assistant.html';
  const homeScientificAssistant=button(newsActions,'المساعد العلمي',()=>openAtlasTool(assistantTool),icon(3));
  homeScientificAssistant.id='homeScientificAssistant';
- const newsOwner=button(newsActions,'إضافة خبر',()=>void openVerifiedTicker());
+ const newsOwner=button(newsActions,'إضافة خبر',()=>{});
+ newsOwner.hidden=true;
+ const bulletinModule=typeof sbClient!=='undefined'&&sbClient&&window.BiomedHomeBulletins?.create({client:sbClient,host:bulletinHost,editorHost:introHero,addButton:newsOwner,feed:newsArea,closeTicker:()=>{if(!tickerSaving&&!tickerPending){tickerEditor.hidden=true;tickerBase=null;tickerNotice('')}}});
+ async function openVerifiedBulletin(){
+  if(view!=='0')await navigateSection(0);
+  if(view==='0')await bulletinModule?.open();
+ }
  const tickerNotice=(text)=>{
   tickerFeedback.textContent=text;tickerFeedback.hidden=!text;
  };
@@ -1047,6 +1039,7 @@
  }
  function openTickerEditor(){
   if(!tickerCanEdit||!tickerRow||tickerSaving)return;
+  bulletinModule?.close();
   tickerBase=tickerPending?.expected??tickerRow.revision;tickerHeading.textContent='تعديل نص شريط المستجدات';
   tickerText.value=tickerPending?.text??(tickerBase?tickerRow.text:'');
   tickerNotice(tickerPending?'الحفظ السابق غير مؤكّد. تحقّق من ظهوره قبل إعادة النشر.':'');
@@ -1117,8 +1110,8 @@
   if(tickerPending===attempt)await verifyTicker();
  });
  renderHomeNews([],false,!sbClient);
- void refreshTicker();
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!introHero.hidden&&!tickerSaving)void refreshTicker({preserveDraft:true});});
+ void refreshTicker();void bulletinModule?.load();
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!introHero.hidden){if(!tickerSaving)void refreshTicker({preserveDraft:true});void bulletinModule?.load();}});
  const homeLabels={1:'المدينة الطبية',2:'المختبرات الهندسية',5:'حقيبة الطالب'};
  const shelfNotes={1:'جولة تعليمية في الأقسام',11:'قيد التطوير',5:'ملاحظاتك ومفضّلاتك'};
  const homeDefault=navSets.filter(g=>['knowledge','practice','community'].includes(g.key))
@@ -2759,7 +2752,8 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
    };target.onchange()
   });
   button(tools,'الهوية والترحيب',()=>{panel.replaceChildren();compose(panel,'0','settings',records.find(x=>x.section==='0'&&x.kind==='settings'&&x.state!=='trash'),{title:titles[0],body:descriptions[0]})});
-  button(tools,'إضافة خبر في شريط المستجدات',()=>void openVerifiedTicker());
+  button(tools,'إضافة خبر مستقل',()=>void openVerifiedBulletin());
+  button(tools,'تحرير شريط المستجدات',()=>void openVerifiedTicker());
   button(tools,'إدارة الجامعات والفرق',()=>location.assign('./account.html#afo-panel'));
   button(tools,'طلبات المراجعة',()=>{panel.replaceChildren();const queue=records.filter(x=>x.state==='pending');node(panel,'p','بانتظار المراجعة • '+queue.length);queue.forEach(x=>entry(panel,x))});
   button(tools,'سلة المحذوفات',()=>{panel.replaceChildren();const trash=records.filter(x=>x.state==='trash');node(panel,'p','عناصر محذوفة • '+trash.length);trash.forEach(x=>entry(panel,x))});
@@ -2977,7 +2971,7 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
    },false,'manage');
    if(n!==0)action('إضافة قسم فرعي',key,'manage',p=>compose(p,key,'section'));
   }
-  if(owner&&n===0)action('إضافة خبر عام',key,'manage',p=>{p.hidden=true;return openVerifiedTicker()},true);
+  if(owner&&n===0)action('إضافة خبر عام',key,'manage',p=>{p.hidden=true;return openVerifiedBulletin()},true);
   if(owner&&n===10){
    action('فتح مركز تحكم المالك',key,'manage',p=>{p.hidden=true;area.querySelector('.ownerPanel')?.scrollIntoView({block:'start'});},true);
    action('إضافة قسم رئيسي','root','manage',p=>compose(p,'root','section'),true);
@@ -3151,7 +3145,8 @@ const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='
    }
   }
   if(canPublish){
-   const news=group('المستجدات','نشر نص الشريط علناً لكل الزوار والأعضاء، من دون إرسال إشعار خارجي.');
+   const news=group('الأخبار والمستجدات','لكل زر نشر مستقل: الخبر في القائمة، ونص الشريط في الشريط فقط.');
+   button(news,'إضافة خبر مستقل',async()=>{welcome.close();await openVerifiedBulletin()});
    button(news,'تحرير شريط المستجدات',async()=>{
     welcome.close();if(view!=='0')await navigateSection(0);
     if(view==='0'&&tickerCanEdit&&tickerRow&&!tickerSaving){
@@ -3429,7 +3424,7 @@ const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='
   if(!e.persisted)return;
   resetCopyCapability();void loadSectionCopy();homeLayoutEditable=false;refreshLayoutControl();void loadHomeLayout();
   // BFCache retained the exact page; clear authority-dependent controls until live refresh.
-  sectionContext.replaceChildren();sectionContext.hidden=true;void refresh();
+  sectionContext.replaceChildren();sectionContext.hidden=true;bulletinModule?.wipe();void bulletinModule?.load();void refresh();
  });
  async function bootAtlas(){
   drawMenu();
@@ -3440,11 +3435,12 @@ const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='
   const bootRevision=revision;
   await refresh();
   if(sbClient?.auth?.onAuthStateChange){
-   sbClient.auth.onAuthStateChange(()=>{
+   sbClient.auth.onAuthStateChange(event=>{
+    if(['SIGNED_OUT','SIGNED_IN','USER_UPDATED','MFA_CHALLENGE_VERIFIED'].includes(event)){bulletinModule?.wipe();tickerRow=null;publicTickerKnown=false;publicTickerText=null;}
     copyEpoch++;homeLayoutEpoch++;tickerEpoch++;
     resetCopyCapability();homeLayoutEditable=false;refreshLayoutControl();tickerCanEdit=false;tickerPending=null;tickerBase=null;
     tickerEditor.hidden=true;tickerText.value='';displayTicker();refreshOwnerConsole();
-    setTimeout(()=>{void loadSectionCopy();void loadHomeLayout();void refreshTicker();},0);
+    setTimeout(()=>{void loadSectionCopy();void loadHomeLayout();void refreshTicker();void bulletinModule?.load();},0);
    });
   }
   void loadSectionCopy();void loadHomeLayout();

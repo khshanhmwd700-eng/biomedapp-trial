@@ -65,3 +65,11 @@
 .bioHomeNewsFeed>summary{cursor:pointer;min-height:44px;padding-block:10px;font-weight:750;color:#f9e0aa;line-height:1.55;box-sizing:border-box;}
 .bioHomeNewsFeed>summary:focus-visible{outline:2px solid #f1cf82;outline-offset:3px;border-radius:4px;}
 .bioHomeNewsFeed[open]>summary{margin-block-end:6px;}
+
+/* Separate news editor; keep the original scroll ticker controls independent. */
+.bioBulletinEditor textarea{min-height:92px;resize:vertical}
+.bioBulletinEditor .bioBulletinAudience{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bioBulletinEditor .bioBulletinAudience input{width:20px;height:20px;flex:0 0 20px}
+.bioBulletinText{white-space:pre-wrap}
+.bioHomeNewsItem .bioHomeNewsActions{margin-block:8px}
+.bioHomeNewsItem .bioHomeNewsActions button{min-height:40px;font-size:.82rem}

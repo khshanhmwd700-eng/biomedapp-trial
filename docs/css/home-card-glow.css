@@ -1,0 +1,49 @@
+/* Home section cards only: a narrow, calm gold/turquoise outline. */
+@property --biomed-card-glow-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+#bioAtlas article > .bioDashboard > button.bioHomeCard {
+  border-color: #c5a96e #438f88 #c5a96e #438f88;
+  box-shadow: 0 6px 12px #0f213220, 0 0 5px #48c7b91a;
+}
+#bioAtlas article > .bioDashboard > button.bioHomeCard:hover {
+  box-shadow: 0 8px 18px #0f213242, 0 0 6px #d6b96f26;
+}
+@supports (background: conic-gradient(from 0deg, gold, turquoise)) and ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
+  #bioAtlas article > .bioDashboard > button.bioHomeCard {
+    border-color: #416164;
+  }
+  #bioAtlas article > .bioDashboard > button.bioHomeCard::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 1.5px;
+    border: 0;
+    border-radius: inherit;
+    box-sizing: border-box;
+    transform: none;
+    opacity: .88;
+    z-index: 2;
+    pointer-events: none;
+    background: conic-gradient(from var(--biomed-card-glow-angle), #438f88 0deg, #d0ae6d 74deg, #f0d598 112deg, #4fae9f 170deg, #68d6c8 225deg, #c8aa6b 287deg, #438f88 360deg);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    animation: biomed-card-glow-orbit 6s linear infinite;
+  }
+  #bioAtlas article > .bioDashboard > button.bioHomeCard:nth-of-type(2n)::after { animation-delay: -1.5s; }
+  #bioAtlas article > .bioDashboard > button.bioHomeCard:nth-of-type(3n)::after { animation-delay: -3s; }
+  @keyframes biomed-card-glow-orbit {
+    from { --biomed-card-glow-angle: 0deg; }
+    to { --biomed-card-glow-angle: 360deg; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #bioAtlas article > .bioDashboard > button.bioHomeCard::after { animation: none; --biomed-card-glow-angle: 35deg; }
+  }
+}
