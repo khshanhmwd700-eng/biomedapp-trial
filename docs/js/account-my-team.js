@@ -16,12 +16,12 @@
   ['member','pending','rejected','withdrawn'].includes(x.state)&&(x.duty===null||x.state==='member'&&Object.hasOwn(duties,x.duty));
  window.createBiomedMyTeam=({getSession,isCurrent,verify})=>{
   const e=k=>document.getElementById('amt-'+k);
-  if(!e('form'))return null;
+  if(!e('form'))return null;const root=document.getElementById('university-team');
   const assignments=window.createBiomedTaskAssignment?.({verify});
   let revision=0,busy=false,data=null;
   const say=t=>{e('status').textContent=t};
   function hide(){assignments?.clear();e('tasks').hidden=true;e('task-status').textContent='';e('task-list').replaceChildren();for(const k of ['period','name','duty'])e(k).textContent='';e('details').hidden=true;}
-  function clear(){revision++;busy=false;data=null;hide();e('season').replaceChildren();e('season').value='';e('form').hidden=true;e('refresh').disabled=false;
+  function clear(){if(root)root.hidden=true;revision++;busy=false;data=null;hide();e('season').replaceChildren();e('season').value='';e('form').hidden=true;e('refresh').disabled=false;
    say('سجّل الدخول حتى تعرض عضويتك.');}
   async function rpc(s,g,cmd){await verify(s);if(g!==revision||!isCurrent(s))throw Error();
    const r=await s.client.rpc('biomedapp_university_membership',{cmd});
@@ -29,7 +29,7 @@
   }
   async function work(fn){const s=getSession();if(!s||busy)return;busy=true;const g=++revision;e('form').hidden=true;e('refresh').disabled=true;hide();say('جارٍ التحقق من خادم الحساب…');
    try{await fn(s,g);}catch{if(g===revision&&isCurrent(s)){clear();say('تعذّر تأكيد سجل فريقك. قد تكون الخدمة غير مفعّلة؛ حدّث الحالة لاحقاً.');}}
-   finally{if(g===revision&&isCurrent(s)){busy=false;e('refresh').disabled=false;e('form').hidden=!data?.mine_seasons.length;}}
+   finally{if(g===revision&&isCurrent(s)){busy=false;e('refresh').disabled=false;e('form').hidden=!(data?.mine_seasons.length>1);}}
   }
   const currentTasks=(s,g)=>g===revision&&isCurrent(s)&&!e('tasks').hidden;
   let taskAction=null;
@@ -95,7 +95,7 @@
    const x=await rpc(s,g,{op:'mine',season_id:m.season_id});
    if(x===null){say('لم يؤكّد الخادم وجود عضوية لهذا الموسم.');return;}
    if(!state(x)||x.season_id!==m.season_id)throw Error();
-   if(x.state!=='member'){say(x.state==='pending'?'طلب انضمامك بانتظار الموافقة.':x.state==='withdrawn'?'سُحبت عضويتك.':'طلب انضمامك مرفوض.');return;}
+   if(x.state!=='member'){say(m.title+' · '+(x.state==='pending'?'طلب انضمامك بانتظار الموافقة.':x.state==='withdrawn'?'سُحبت عضويتك.':'طلب انضمامك مرفوض.'));return;}
    const name=data.managed.find(k=>k.team_id===x.team_id&&k.season_id===x.season_id)?.title;
    e('period').textContent=m.title;e('name').textContent=name||'اسم الفريق غير متاح في سجل العضوية الحالي';
    e('duty').textContent=x.duty===null?'عضو في الفريق':duties[x.duty];
@@ -105,14 +105,14 @@
    if(x.duty==='leader')void assignments?.open(s,x,()=>g===revision&&isCurrent(s)&&!e('details').hidden);
   }
   const load=()=>work(async(s,g)=>{
-   const x=await rpc(s,g,{op:'options'});if(!options(x))throw Error();data=x;
-   e('season').replaceChildren();for(const m of x.mine_seasons){const o=document.createElement('option');o.textContent=m.title;o.value=m.season_id;e('season').append(o);}
-   e('season').value=x.mine_seasons[0]?.season_id||'';
-   if(x.mine_seasons[0])await readMine(s,g,x.mine_seasons[0]);
+   const x=await rpc(s,g,{op:'options'});if(!options(x))throw Error();data=x;if(root)root.hidden=!x.mine_seasons.length;
+   const previous=e('season').value;e('season').replaceChildren();for(const m of x.mine_seasons){const o=document.createElement('option');o.textContent=m.title;o.value=m.season_id;e('season').append(o);}
+   e('season').value=x.mine_seasons.find(m=>m.season_id===previous)?.season_id||x.mine_seasons[0]?.season_id||'';
+   const selected=x.mine_seasons.find(m=>m.season_id===e('season').value);if(selected)await readMine(s,g,selected);
    else say('لم يُظهر الخادم عضوية أو طلب انضمام لحسابك.');
   });
   e('refresh').addEventListener('click',load);
-  e('season').addEventListener('change',()=>{hide();say('اختر عرض فريقي لقراءة سجلك بهذا الموسم.');});
+  e('season').addEventListener('change',()=>{const m=data?.mine_seasons.find(p=>p.season_id===e('season').value);if(m&&!busy)void work((s,g)=>readMine(s,g,m));});
   e('form').addEventListener('submit',ev=>{
    ev.preventDefault();const m=data?.mine_seasons.find(p=>p.season_id===e('season').value);
    if(!m)return;

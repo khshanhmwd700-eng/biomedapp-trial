@@ -11,8 +11,8 @@ const detail=(v,k)=>shape(v,'published,challenge_id,season_id,season_title,seaso
 window.BiomedOfficialResultsValidators=Object.freeze({archive,detail,standings});
 if(!document.getElementById('ur-challenge'))return;
 const e=k=>document.getElementById('ur-'+k),strings={
-ar:{back:'← شبكة الجامعات',title:'نتائج دوري الجامعات الرسمية',intro:'النتائج المنشورة من المالك بعد التحكيم، وليست مسودات.', 'archive-label':'أرشيف المواسم والتحديات','select-label':'اختر تحدياً',more:'تحميل المزيد','arab-label':'الترتيب العربي الشامل (يتضمن العراق)','iraq-label':'الترتيب العراقي',loading:'جارٍ الاتصال بخادم النتائج…',empty:'لا توجد نتائج رسمية منشورة بعد.',none:'لا توجد فرق عراقية مؤهلة في هذه النتيجة.',fail:'النتائج غير متاحة من الخادم حالياً. لم تُعرض بيانات غير مؤكدة.',published:'نُشرت',judges:'حكّام'},
-en:{back:'← University network',title:'Official university league results',intro:'Owner-published results after judging, not drafts.','archive-label':'Season and challenge archive','select-label':'Choose a challenge',more:'Load more','arab-label':'Overall Arab rankings (including Iraq)','iraq-label':'Iraqi rankings',loading:'Connecting to results server…',empty:'No official results have been published yet.',none:'No eligible Iraqi teams in these results.',fail:'Results unavailable from the server. No unverified data is displayed.',published:'Published',judges:'judges'}};
+ar:{back:'← شبكة الجامعات',title:'نتائج دوري الجامعات الرسمية',intro:'النتائج المنشورة من المالك بعد التحكيم، وليست مسودات.', 'archive-label':'أرشيف المواسم والتحديات','select-label':'اختر تحدياً',retry:'تحديث النتائج',more:'تحميل المزيد','arab-label':'الترتيب العربي الشامل (يتضمن العراق)','iraq-label':'الترتيب العراقي',loading:'جارٍ الاتصال بخادم النتائج…',empty:'لا توجد نتائج رسمية منشورة بعد.',none:'لا توجد فرق عراقية مؤهلة في هذه النتيجة.',signin:'سجّل الدخول بحساب مؤكد أولاً ثم حدّث النتائج.',fail:'النتائج غير متاحة من الخادم حالياً. لم تُعرض بيانات غير مؤكدة.',published:'نُشرت',judges:'حكّام'},
+en:{back:'← University network',title:'Official university league results',intro:'Owner-published results after judging, not drafts.','archive-label':'Season and challenge archive','select-label':'Choose a challenge',retry:'Refresh results',more:'Load more','arab-label':'Overall Arab rankings (including Iraq)','iraq-label':'Iraqi rankings',loading:'Connecting to results server…',empty:'No official results have been published yet.',none:'No eligible Iraqi teams in these results.',signin:'Sign in with a confirmed account, then refresh results.',fail:'Results unavailable from the server. No unverified data is displayed.',published:'Published',judges:'judges'}};
 let lang='ar',catalog=[],current=null,revision=0,busy=false;
 const requested=new URLSearchParams(location.search).get('challenge');
 function t(k){return strings[lang][k];}
@@ -23,7 +23,7 @@ function renderRanking(host,rows,key){host.replaceChildren();if(!rows.length){ho
  el('strong',r.team_title,body);el('small',(lang==='en'&&r.university_name_en?r.university_name_en:r.university_name)+' · '+r.country,body);
  const score=el('div',new Intl.NumberFormat(lang,{maximumFractionDigits:2}).format(r.mean)+' / 100',line);score.className='score';el('small',r.score_count+' '+t('judges'),score);}
 }
-function draw(){for(const k of ['back','title','intro','archive-label','select-label','more','arab-label','iraq-label'])e(k).textContent=t(k);
+function draw(){for(const k of ['back','title','intro','archive-label','select-label','retry','more','arab-label','iraq-label'])e(k).textContent=t(k);
  document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';e('language').textContent=lang==='ar'?'English':'العربية';
  if(!current){e('result').hidden=true;return;}e('result').hidden=false;e('round').textContent=current.challenge_title+' · '+current.season_title;
  e('published').textContent=t('published')+' '+new Date(current.published_at).toLocaleString(lang);
@@ -32,13 +32,14 @@ e('language').addEventListener('click',()=>{lang=lang==='ar'?'en':'ar';draw();})
 async function request(cmd){return window.BiomedUniversityReadAuth.request('biomedapp_university_results',{cmd});}
 async function load(){const key=e('challenge').value;const g=++revision;current=null;draw();status('loading');
  try{const r=await request({op:'challenge',challenge_id:key});if(g!==revision)return;if(!detail(r,key))throw Error();current=r;draw();e('status').textContent='';}catch{if(g===revision){current=null;draw();status('fail');}}}
-async function list(more){if(busy)return;busy=true;status('loading');try{const last=catalog.at(-1);const cmd=more&&last?{op:'archive',before:last.season_ends_at,before_id:last.challenge}:{op:'archive'};const r=await request(cmd);if(!archive(r))throw Error();
+async function list(more){if(busy)return;busy=true;if(!more){++revision;current=null;draw();e('challenge').disabled=true;e('more').hidden=true;}status('loading');try{const last=catalog.at(-1);const cmd=more&&last?{op:'archive',before:last.season_ends_at,before_id:last.challenge}:{op:'archive'};const r=await request(cmd);if(!archive(r))throw Error();
  const seen=new Set(catalog.map(x=>x.challenge));if(more&&r.challenges.some(x=>seen.has(x.challenge)))throw Error();
  catalog=more?[...catalog,...r.challenges]:r.challenges;const prior=e('challenge').value;e('challenge').replaceChildren();
  const groups=new Map();for(const x of catalog){if(!groups.has(x.season)){const g=document.createElement('optgroup');g.label=x.season_title;e('challenge').append(g);groups.set(x.season,g);}
  const o=document.createElement('option');o.value=x.challenge;o.textContent=x.challenge_title;groups.get(x.season).append(o);}
  e('challenge').disabled=!catalog.length;e('more').hidden=r.challenges.length<100;
  if(!catalog.length){status('empty');return;}e('challenge').value=catalog.some(x=>x.challenge===prior)?prior:catalog.some(x=>x.challenge===requested)?requested:catalog[0].challenge;await load();
- }catch{status('fail');}finally{busy=false;}}
-e('challenge').addEventListener('change',load);e('more').addEventListener('click',()=>list(true));draw();void list(false);
+ }catch(err){status(err?.message==='Sign in'?'signin':'fail');}finally{busy=false;}}
+e('challenge').addEventListener('change',load);e('more').addEventListener('click',()=>list(true));e('retry').addEventListener('click',()=>list(false));
+if(new URLSearchParams(location.search).get('from')==='directory')e('back').href='./universities.html';draw();void list(false);
 })();

@@ -545,46 +545,16 @@ async function rateScientificItem(itemId, ratingVal) {
   const nextAvg = Number(((prevAvg * prevVotes + score) / nextVotes).toFixed(1));
   item.qualityRating = nextAvg;
   item.qualityVotes = nextVotes;
-  if (typeof saveLocalStore === "function") saveLocalStore(store);
+  if (typeof saveLocalStore !== "function" || !saveLocalStore(store)) {safeSectionsToast('لم يتأكد حفظ التقييم المحلي.');return;}
   renderItemDetail(dk, itemId);
-  safeSectionsToast(`تم تسجيل تقييمك (${score}/5) — المتوسط الحالي: ${nextAvg}/5`);
+  safeSectionsToast(`تقييم على هذا المتصفح فقط (${score}/5) — متوسط التقييمات المحلية: ${nextAvg}/5`);
 }
 
-async function reportScientificError(itemId) {
-  const dk = typeof activeDeptKey !== "undefined" ? activeDeptKey : null;
-  if (!dk || typeof loadStore !== "function") return;
-  const note = window.prompt("اكتب وصف الخطأ العلمي أو الملاحظة المرجعية لهذا الموضوع:");
-  if (!note || !note.trim()) return;
-  const store = loadStore();
-  const item = ((store.items && store.items[dk]) || []).find((x) => x.id === itemId);
-  const actor = typeof getActorDisplayName === "function" ? getActorDisplayName() : "طالب";
-  const reports = loadQualityReportsStore();
-  reports.unshift({
-    id: "qrep_" + Date.now(),
-    deptKey: dk,
-    itemId,
-    itemTitle: item?.title || itemId,
-    reportedBy: actor,
-    note: note.trim(),
-    createdAt: new Date().toLocaleString("ar-IQ")
-  });
-  saveQualityReportsStore(reports);
-  if (typeof addQueueRequestToCloud === "function") {
-    const queued = await addQueueRequestToCloud({
-      id: "req-err-" + Date.now(),
-      reqType: "scientific_error_report",
-      deptKey: dk,
-      targetItemId: itemId,
-      contributor: actor,
-      title: `إبلاغ عن خطأ علمي في: ${item?.title || itemId}`,
-      description: note.trim()
-    });
-    if (!queued?.success) { safeSectionsToast("تعذر إرسال البلاغ إلى الخادم."); return false; }
-  } else { safeSectionsToast("تعذر إرسال البلاغ إلى الخادم."); return false; }
-  if (typeof recordCloudActivity === "function") {
-    await recordCloudActivity(`إبلاغ عن خطأ علمي في: ${item?.title || itemId}`);
-  }
-  safeSectionsToast("تم إرسال بلاغ الخطأ العلمي للمراجعة");
+function reportScientificError(itemId) {
+  const action=document.querySelector('#itemDetailContainer [data-archive-report="true"]');
+  if(action&&!action.disabled){action.click();return true;}
+  safeSectionsToast(biomedScienceLabel('إرسال البلاغ يحتاج حساباً مخولاً. لم يُرسل أو يُحفظ بلاغ.','Reporting requires an authorized account. No report was submitted or saved.'));
+  return false;
 }
 
 function renderItemQualityAndRatingHtml(item) {
@@ -605,12 +575,12 @@ function renderItemQualityAndRatingHtml(item) {
         ${L('الإصدار:','Version:')} <strong>${safeSectionsEscapeText(versionStr)}</strong> •
         ${L('تاريخ المراجعة العلمية:','Review date:')} <strong>${safeSectionsEscapeText(reviewedAt)}</strong> •
         ${L('المراجع:','Reviewer:')} <strong>${safeSectionsEscapeText(reviewedBy)}</strong><br/>
-        ${L('تقييم الجودة العلمية:','Scientific quality rating:')} <strong>${votes ? `${avg} / 5 (${votes} ${L("تقييم","ratings")})` : L("لم يُقيّم بعد","Not rated yet")}</strong>
+        ${L('تقييمات هذا المتصفح (ليست تقييماً عاماً):','Ratings on this browser (not a public rating):')} <strong>${votes ? `${avg} / 5 (${votes} ${L("تقييم","ratings")})` : L("لم يُقيّم بعد","Not rated yet")}</strong>
       </p>
       <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; align-items:center;">
-        <span style="font-size:0.78rem; color:var(--text-muted);">${L('قيّم الموضوع:','Rate this topic:')}</span>
+        <span style="font-size:0.78rem; color:var(--text-muted);">${L('قيّم الموضوع محلياً:','Rate locally:')}</span>
         ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="chip-btn" style="padding:3px 8px; font-size:0.75rem;" onclick="rateScientificItem('${safeSectionsEscapeAttr(item.id)}', ${n})">${n} ★</button>`).join("")}
-        <button type="button" class="danger-btn" style="padding:4px 9px; font-size:0.75rem;" onclick="reportScientificError('${safeSectionsEscapeAttr(item.id)}')">${L('إبلاغ عن خطأ علمي','Report a scientific error')}</button>
+        <small>${L('يظهر زر إرسال البلاغ للمخولين ضمن أدوات المادة.','Authorized accounts can report using the item tools.')}</small>
       </div>
     </div>
   `;
@@ -1012,6 +982,7 @@ function normalizeDictionaryQuery(value) {
 }
 
 function renderDictionary() {
+  const b=document.querySelector('#dictionarySection button[onclick="addDictionaryTerm()"]');if(b){b.textContent=biomedScienceLabel('حفظ المصطلح على هذا المتصفح فقط','Save term on this browser only');b.setAttribute('data-no-ui-translation','');}
   if (typeof loadStore !== "function") return;
   const store = loadStore();
   const listBox = document.getElementById("dictionaryListBox");
@@ -1059,9 +1030,7 @@ async function addDictionaryTerm() {
     safeSectionsToast("تعذّر حفظ المصطلح على هذا المتصفح.");
     return false;
   }
-  if (typeof recordCloudActivity === "function") {
-    await recordCloudActivity(`إضافة مصطلح: ${en}`);
-  }
+  // The local dictionary is not a cloud contribution.
   ["termEnInput", "termArInput", "termPronInput", "termDefInput", "termExampleInput"].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.value = "";
@@ -1070,7 +1039,7 @@ async function addDictionaryTerm() {
   safeSectionsToast("تم حفظ المصطلح على هذا المتصفح؛ لم يُنشر للمستخدمين الآخرين.");
 }
 
-function openProjectsSection() {
+function openProjectsSection(options={}) {
   if (typeof closeBox === "function") closeBox("drawerBackdrop");
   if (typeof hideAllSections === "function") hideAllSections();
   const sec = document.getElementById("projectsSection");
@@ -1081,7 +1050,9 @@ function openProjectsSection() {
     if (autoUni) uniInput.value = autoUni;
   }
   renderProjects();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  const found=[...(sec?.querySelectorAll('[data-project-key]')||[])].find(el=>el.dataset.projectKey===String(options?.id||options?.title||''));
+  if(found){found.tabIndex=-1;found.focus({preventScroll:true});found.scrollIntoView({block:'center',behavior:'smooth'});}
+  else window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 // Project status is a known UI field; user-authored titles, names and descriptions are not auto-translated.
@@ -1105,7 +1076,7 @@ function biomedTranslateProjectForm() {
     [".branch-main-title","المشاريع والابتكارات الطلابية","Student projects and innovations"],
     ["#projPushBtn","مزامنة سحابية","Cloud sync"],
     [".info-box-title","شارك مشروعك الجامعي أو فكرتك الابتكارية","Share your university project or innovation"],
-    [".info-box > p","تُرسل المشاركات إلى قائمة «بانتظار المراجعة» قبل النشر.","Submissions are sent for review before publication."],
+    [".info-box > p","المقترح النصي يُرسل للمراجعة فقط بعد تأكيد صلاحية الحساب؛ ليس إيداع بحث أو إثبات ملكية.","A text proposal goes for review only after account authorization; not a research deposit or proof of ownership."],
     ['label[for="projTitleInput"]',"اسم المشروع *","Project title *"],
     ['label[for="projAuthorInput"]',"صاحب المشروع أو الفريق *","Project author or team *"],
     ['label[for="projUniInput"]',"الجامعة / القسم (يُملأ تلقائياً من الإيميل الجامعي إن وُجد)","University / department (filled from the university email if available)"],
@@ -1115,7 +1086,7 @@ function biomedTranslateProjectForm() {
     ['#projStatusInput option[value="مكتمل"]',"مكتمل","Completed"],
     ['label[for="projProblemInput"]',"وصف المشكلة وفكرة الحل","Problem description and proposed solution"],
     ['label[for="projToolsInput"]',"الأدوات والتقنيات المستخدمة","Tools and technologies used"],
-    ['button[onclick="submitStudentProject()"]',"إرسال للمراجعة","Submit for review"]
+    ['button[onclick="submitStudentProject()"]',"إرسال المقترح للمراجعة","Submit proposal for review"]
   ];
   for(const [selector,ar,en] of labels){
     const node=section.querySelector(selector);
@@ -1127,42 +1098,44 @@ function renderProjects() {
   const store=loadStore(),box=document.getElementById("projectsListBox");
   if(!box)return;
   biomedTranslateProjectForm();
+  const submit=document.querySelector('#projectsSection button[onclick="submitStudentProject()"]');
+  if(submit){
+    submit.disabled=!window.biomedAtlasCanSubmitProject?.()||biomedProjectSubmitting||biomedProjectUncertain;
+    if(submit.disabled)submit.title=biomedScienceLabel('تحتاج صلاحية إضافة مشروع مؤكدة وحالة إرسال واضحة.','Verified project contribution permission and a resolved submission state are required.');else submit.removeAttribute('title');
+  }
   const english=biomedContentIsEnglish(),L=biomedScienceLabel,esc=safeSectionsEscapeText;
   const rows=Array.isArray(store.projects)?store.projects:[];
   box.innerHTML=rows.length?rows.map(p=>{
     const pubUni=String(p.publishedByUni||p.uni||"").trim(),display=biomedProjectDisplay(p,english);
-    return `<div class="info-box" data-no-ui-translation><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;"><strong dir="auto" style="font-size:0.98rem;">${esc(display.title)}</strong><div style="display:flex;gap:6px;flex-wrap:wrap;">${pubUni?`<span class="pulse-pill">${L("الجهة المسجّلة:","Recorded institution:")} <bdi>${esc(pubUni)}</bdi></span>`:""}<span class="pulse-pill" dir="auto">${esc(display.status)}</span></div></div><div style="font-size:0.8rem;color:var(--accent-dark);font-weight:700;margin-bottom:6px;" dir="auto">${esc(display.author)} ${p.uni?`• ${esc(p.uni)}`:""}</div><p dir="auto" style="margin:0 0 6px;font-size:0.9rem;">${esc(display.problem||"")}</p>${p.tools?`<div style="font-size:0.8rem;color:var(--text-muted);">${L("الأدوات والتقنيات:","Tools and technologies:")} <bdi>${esc(p.tools)}</bdi></div>`:""}${display.seed?`<p class="notice">${L("مثال تعليمي من بيانات الموسوعة الأولية؛ ليس مشروعاً منشوراً أو جهازاً معتمداً للاستخدام الطبي.","Bundled educational example; not a published student project or a clinically validated device.")}</p>`:english?`<small lang="en" dir="ltr">Original project text; no verified full English translation supplied.</small>`:""}</div>`;
-  }).join(""):`<div class="info-box" data-no-ui-translation>${L("لا توجد مشاريع منشورة بعد.","No published projects yet.")}</div>`;
+    return `<div class="info-box" data-project-key="${safeSectionsEscapeAttr(String(p.id||p.title))}" data-no-ui-translation><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;"><strong dir="auto" style="font-size:0.98rem;">${esc(display.title)}</strong><div style="display:flex;gap:6px;flex-wrap:wrap;">${pubUni?`<span class="pulse-pill">${L("الجهة المسجّلة:","Recorded institution:")} <bdi>${esc(pubUni)}</bdi></span>`:""}<span class="pulse-pill" dir="auto">${esc(display.status)}</span></div></div><div style="font-size:0.8rem;color:var(--accent-dark);font-weight:700;margin-bottom:6px;" dir="auto">${esc(display.author)} ${p.uni?`• ${esc(p.uni)}`:""}</div><p dir="auto" style="margin:0 0 6px;font-size:0.9rem;">${esc(display.problem||"")}</p>${p.tools?`<div style="font-size:0.8rem;color:var(--text-muted);">${L("الأدوات والتقنيات:","Tools and technologies:")} <bdi>${esc(p.tools)}</bdi></div>`:""}${display.seed?`<p class="notice">${L("مثال تعليمي من بيانات الموسوعة الأولية؛ ليس مشروعاً منشوراً أو جهازاً معتمداً للاستخدام الطبي.","Bundled educational example; not a published student project or a clinically validated device.")}</p>`:english?`<small lang="en" dir="ltr">Original project text; no verified full English translation supplied.</small>`:""}</div>`;
+  }).join(""):`<div class="info-box" data-no-ui-translation>${L("لا توجد مشاريع في المعرض المحلي بعد.","No local gallery projects yet.")}</div>`;
 }
 
+let biomedProjectSubmitting=false,biomedProjectUncertain=false;
 async function submitStudentProject() {
-  const title = (document.getElementById("projTitleInput")?.value || "").trim();
-  const author = (document.getElementById("projAuthorInput")?.value || "").trim();
-  if (!title || !author) { alert(biomedScienceLabel("اسم المشروع وصاحبه مطلوبان.","Project title and author are required.")); return; }
-  const uniVal = (document.getElementById("projUniInput")?.value || "").trim() || getCurrentUserUniversityName();
-  if (typeof addQueueRequestToCloud === "function") {
-    const queued = await addQueueRequestToCloud({
-      id: "req-proj-" + Date.now(),
-      reqType: "project",
-      title,
-      author,
-      contributor: typeof getActorDisplayName === "function" ? getActorDisplayName() : author,
-      uni: uniVal,
-      publishedByUni: uniVal,
-      status: document.getElementById("projStatusInput")?.value || "قيد التنفيذ",
-      problem: (document.getElementById("projProblemInput")?.value || "").trim(),
-      tools: (document.getElementById("projToolsInput")?.value || "").trim()
-    });
-    if (!queued?.success) { safeSectionsToast(biomedScienceLabel("تعذر إرسال المشروع إلى الخادم.","Could not submit the project to the server.")); return false; }
-  } else { safeSectionsToast(biomedScienceLabel("تعذر إرسال المشروع إلى الخادم.","Could not submit the project to the server.")); return false; }
-  if (typeof recordCloudActivity === "function") {
-    await recordCloudActivity(`إرسال مشروع للمراجعة: ${title}`);
-  }
-  ["projTitleInput", "projAuthorInput", "projUniInput", "projProblemInput", "projToolsInput"].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.value = "";
-  });
-  safeSectionsToast(biomedScienceLabel("تم إرسال المشروع إلى قائمة «بانتظار المراجعة»","Project submitted for review."));
+  if(biomedProjectSubmitting||biomedProjectUncertain||!window.biomedAtlasCanSubmitProject?.()||typeof window.biomedAtlasSubmitProject!=='function')return false;
+  const value=id=>(document.getElementById(id)?.value||'').trim();
+  const title=value('projTitleInput'),author=value('projAuthorInput'),uni=value('projUniInput');
+  const problem=value('projProblemInput'),tools=value('projToolsInput'),status=value('projStatusInput');
+  if(!title||!author||!problem||title.length>180){alert(biomedScienceLabel('اسم المشروع وصاحبه ووصفه مطلوبة؛ العنوان حتى 180 حرفاً.','Project title, author and description required; title up to 180 characters.'));return false;}
+  const body=['اسم صاحب المقترح كما أدخله المرسل: '+author,'الجامعة/القسم كما أدخله المرسل: '+(uni||'غير محدد'),'الحالة: '+status,'الوصف: '+problem,'الأدوات: '+(tools||'غير محددة')].join('\n');
+  if(body.length>12000)return false;
+  const fields=['projTitleInput','projAuthorInput','projUniInput','projProblemInput','projToolsInput'];
+  const before=fields.map(value),button=document.querySelector('#projectsSection button[onclick="submitStudentProject()"]');
+  biomedProjectSubmitting=true;if(button)button.disabled=true;
+  try {
+    const response=await window.biomedAtlasSubmitProject({title,body});
+    if(response?.status==='confirmed'){
+      if(fields.every((id,i)=>value(id)===before[i]))fields.forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+      safeSectionsToast(biomedScienceLabel('تأكد وصول المقترح للمراجعة على الخادم. لم يُنشر.','Proposal verified on the server, pending review. Not published.'));
+      return true;
+    }
+    if(response?.status==='denied'){safeSectionsToast(biomedScienceLabel('لا توجد صلاحية إرسال مؤكدة. بقيت مدخلاتك محفوظة في النموذج.','Submission permission not verified. Your inputs remain.'));return false;}
+    throw Error();
+  }catch{
+    // Never retry a possibly committed mutation automatically.
+    biomedProjectUncertain=true;safeSectionsToast(biomedScienceLabel('لم يتأكد الاستلام. بقيت المدخلات؛ تحقق من سجل المساهمات قبل إعادة الإرسال.','Receipt uncertain. Inputs retained; check your contribution log before trying again.'));return false;
+  }finally{biomedProjectSubmitting=false;if(button)button.disabled=biomedProjectUncertain||!window.biomedAtlasCanSubmitProject?.();}
 }
 
 function openLibrarySection(options = {}) {
@@ -1199,6 +1172,7 @@ function biomedLegacyLibraryDisplay(row) {
 }
 
 function renderLibrary() {
+  const b=document.querySelector('#librarySection button[onclick="addLibraryResource()"]');if(b){b.textContent=biomedScienceLabel('حفظ المصدر على هذا المتصفح فقط','Save source on this browser only');b.setAttribute('data-no-ui-translation','');}
   if (typeof loadStore !== "function") return;
   const store = loadStore();
   const box = document.getElementById("libraryListBox");

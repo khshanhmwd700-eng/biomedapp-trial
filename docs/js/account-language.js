@@ -2,6 +2,9 @@
 (() => {
  'use strict';
  const pairs = {
+ "مسار البحث الخاص":"Private research workflow",
+ "١. التحقق من الأهلية، ٢. موافقة المعالجة والرفع للحجر، ٣. حالة الفحص؛ لكل خطوة إذن مستقل من الخادم.":"1. Check eligibility, 2. Consent and quarantine upload, 3. Scan status; each step has separate server authorization.",
+ "سجل العضوية المباشر":"Direct membership record",
  "التجربة الطلابية • تسجيل الدخول بالحساب المؤكد. الرفع للطالب المستوفي للأهلية فقط، إلى الحجر الخاص دون فتح الملفات أو نشرها.": "Student pilot • Sign in with your confirmed account. Only eligible students may upload to private quarantine; files cannot be opened or published.",
  "أدوات الجامعة حسب صلاحية الحساب المؤكد. الطالب المستوفي للأهلية والموافقة يتحقق من إتاحة الرفع للحجر الخاص؛ ربط الملفات وإقرارات الملكية والنشر تبقى متوقفة.": "University tools are scoped to confirmed accounts. Eligible consenting students check availability for private quarantine upload; file links, ownership attestations and publication remain closed.",
  "إنشاء حساب طالب": "Create student account",

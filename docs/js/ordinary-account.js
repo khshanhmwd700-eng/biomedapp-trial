@@ -124,7 +124,7 @@
   try{return await check;}finally{if(s.liveCheck===check)s.liveCheck=null;}
  }
  // Pin the transport to this private preview's current Account calls. CSP is independent.
- const accountRPCs=new Set(['biomedapp_rank_request_v2','bio_rank','bio_control','biomedapp_owner_member_directory_v1','biomedapp_owner_member_directory_v2','biomedapp_owner_member_manage_v1', 'biomedapp_home_ticker_v1', 'biomedapp_read_my_profile_v1', 'biomedapp_save_my_profile_v1','biomedapp_read_my_profile_v2','biomedapp_save_my_profile_v2', 'biomedapp_study_snapshot', 'biomedapp_is_current_user_owner', 'biomedapp_training_quantizer_v1', 'biomedapp_training_sampling_v1', 'biomedapp_training_calibration_v1', 'biomedapp_training_common_mode_v1', 'biomedapp_training_city_angle_v1', 'biomedapp_training_fixture_assembly_v1', 'biomedapp_student_affiliation_v1', 'biomedapp_university_affiliation_v1', 'biomedapp_university_network', 'biomedapp_university_season', 'biomedapp_university_membership', 'biomedapp_university_my_team_name', 'biomedapp_university_team_tasks', 'biomedapp_university_task_assignee_names', 'biomedapp_university_staff_v1', 'biomedapp_university_team_dashboard_v1', 'biomedapp_university_pages_v1', 'biomedapp_university_gallery_v1','biomedapp_university_challenge','biomedapp_challenge_draft_catalog','biomedapp_challenge_draft_review','biomedapp_university_results','biomedapp_university_awards','biomedapp_verify_university_award','biomedapp_university_projects_v1','biomedapp_research_eligibility_list_v1','biomedapp_research_eligibility_v1','biomedapp_ordinary_upload_v1','biomedapp_worker_consent_v1','biomedapp_deferred_scan_v1']);
+ const accountRPCs=new Set(['biomedapp_owner_university_review_metadata_v1','biomedapp_rank_request_v2','bio_rank','bio_control','biomedapp_owner_member_directory_v1','biomedapp_owner_member_directory_v2','biomedapp_owner_member_manage_v1', 'biomedapp_home_ticker_v1', 'biomedapp_read_my_profile_v1', 'biomedapp_save_my_profile_v1','biomedapp_read_my_profile_v2','biomedapp_save_my_profile_v2', 'biomedapp_study_snapshot_v2', 'biomedapp_is_current_user_owner', 'biomedapp_training_quantizer_v1', 'biomedapp_training_sampling_v1', 'biomedapp_training_calibration_v1', 'biomedapp_training_common_mode_v1', 'biomedapp_training_city_angle_v1', 'biomedapp_training_fixture_assembly_v1', 'biomedapp_student_affiliation_v1', 'biomedapp_university_affiliation_v1', 'biomedapp_university_network', 'biomedapp_university_season', 'biomedapp_university_membership', 'biomedapp_university_my_team_name', 'biomedapp_university_team_tasks', 'biomedapp_university_task_assignee_names', 'biomedapp_university_staff_v1', 'biomedapp_university_team_dashboard_v1', 'biomedapp_university_pages_v1', 'biomedapp_university_gallery_v1','biomedapp_university_challenge','biomedapp_challenge_draft_catalog','biomedapp_challenge_draft_review','biomedapp_university_results','biomedapp_university_awards','biomedapp_verify_university_award','biomedapp_university_projects_v1','biomedapp_research_eligibility_list_v1','biomedapp_research_eligibility_v1','biomedapp_ordinary_upload_v1','biomedapp_worker_consent_v1','biomedapp_deferred_scan_v1']);
  function hostedPreviewFetch(input,options){
   const unavailable=()=>Promise.reject(Error('Preview transport unavailable'));
   let url;
@@ -163,6 +163,8 @@
    let cmd;try{cmd=JSON.parse(options?.body).cmd;}catch{return unavailable();}
    if(!['options','list','create','agree','withdraw'].includes(cmd?.op))return unavailable();
   }
+  if(url.pathname===rpcPrefix+'biomedapp_owner_university_review_metadata_v1'){let body,cmd;try{body=JSON.parse(options?.body);cmd=body.cmd}catch{return unavailable();}if(!session||!current(session)||Object.keys(body).join()!=='cmd'||!cmd||Object.keys(cmd).join()!=='op'||!['affiliation','ambassador'].includes(cmd.op))return unavailable();}
+  if(url.pathname===rpcPrefix+'biomedapp_study_snapshot_v2'){let body,cmd;try{body=JSON.parse(options?.body);cmd=body.cmd}catch{return unavailable();}if(!session||!current(session)||Object.keys(body).join()!=='cmd'||!cmd||typeof cmd!=='object'||Array.isArray(cmd))return unavailable();const fields=Object.keys(cmd).sort().join();if(cmd.op==='read'){if(fields!=='op')return unavailable()}else if(cmd.op==='write'){if(fields!=='expected_revision,favorites,notes,op'||!Number.isSafeInteger(cmd.expected_revision)||cmd.expected_revision<0||!Array.isArray(cmd.notes)||cmd.notes.length>80||!Array.isArray(cmd.favorites)||cmd.favorites.length>200)return unavailable()}else return unavailable();}
   if(url.pathname===rpcPrefix+'biomedapp_rank_request_v2'){let body,cmd;try{body=JSON.parse(options?.body);cmd=body.cmd;}catch{return unavailable();}if(!session||!current(session)||Object.keys(body).join()!=='cmd'||!cmd||typeof cmd!=='object'||Array.isArray(cmd))return unavailable();const fields=Object.keys(cmd).sort().join();if(cmd.op==='mine'||cmd.op==='queue'){if(fields!=='op')return unavailable();}else if(cmd.op==='submit'){if(fields!=='note,op,requested_role'||!['contributor','reviewer','editor','content_manager'].includes(cmd.requested_role)||typeof cmd.note!=='string'||![...cmd.note.trim()].length||[...cmd.note].length>600)return unavailable();}else if(cmd.op==='approve'||cmd.op==='reject'){if(fields!=='id,op'||!idOK(cmd.id))return unavailable();}else return unavailable();}
   if(url.pathname===rpcPrefix+'bio_rank'){
    let body;try{body=JSON.parse(options?.body||'{}')}catch{return unavailable();}
@@ -243,40 +245,35 @@
     // The new Auth AAL2 session must refresh previously hidden owner tools.
     // Each panel still obtains an authoritative server receipt; no client-side grant.
     if(current(s)){
-     if(UNIVERSITY_AB){loadUniversityAB(s);void roleClarity?.load();}
+     if(UNIVERSITY_AB){loadUniversityAB(s);void roleClarity?.load();}void study?.load();
     }
     return true;
    }finally{s.mfaFactor=null;}
   }
- const ownership=window.createBiomedOwnership?.({getSession:()=>session,isCurrent:current,verify:live,
-  ownerFactors:async s=>(await ownerFactorStatus(s)).verified,
-  ownerFactorStatus,
-  enrollOwnerFactor:async s=>{
+ async function enrollOwnerFactor(s){
    const f=await ownerFactorStatus(s);if(!current(s)||f.owner!==true||f.verified.length||f.pending.length||s.mfaEnroll||s.mfaFactor)throw Error();
    s.mfaEnroll=true;
    try{const r=await s.client.auth.mfa.enroll({factorType:'totp',friendlyName:'BIOMEDAPP Owner'});
     if(r.error||!current(s)||!idOK(r.data?.id)||r.data?.type!=='totp'||! /^[A-Z2-7]{16,128}={0,6}$/i.test(r.data?.totp?.secret||''))throw Error();
-    s.newMfaFactor=r.data.id;return {id:r.data.id,secret:r.data.totp.secret};
+    s.newMfaFactor=r.data.id;const qr=typeof r.data.totp.qr_code==="string"&&r.data.totp.qr_code.length<100000&&r.data.totp.qr_code.startsWith("data:image/svg+xml")?r.data.totp.qr_code:null;return {id:r.data.id,secret:r.data.totp.secret,qr};
    }finally{s.mfaEnroll=false;}
-  },
-  cancelOwnerPending:async(s,factor)=>{
+  }
+ async function cancelOwnerPending(s,factor){
    const f=await ownerFactorStatus(s);
    if(!current(s)||f.owner!==true||!f.pending.includes(factor)||f.verified.includes(factor)||s.mfaCancel||s.mfaFactor)throw Error();
    s.mfaCancel=factor;
    try{const r=await s.client.auth.mfa.unenroll({factorId:factor});if(r.error||!current(s))throw Error();const refreshed=await ownerFactorStatus(s);if(!current(s)||refreshed.pending.includes(factor)||refreshed.verified.includes(factor))throw Error();if(s.newMfaFactor===factor)s.newMfaFactor=null;return true;}finally{s.mfaCancel=null;}
-  },
-  verifyOwnerFactor
-
- });
+  }
+ const ownership=window.createBiomedOwnership?.({getSession:()=>session,isCurrent:current,verify:live,ownerFactors:async s=>(await ownerFactorStatus(s)).verified,ownerFactorStatus,enrollOwnerFactor,cancelOwnerPending,verifyOwnerFactor});
  const roleClarity=window.createBiomedRoleClarity?.({getSession:()=>session,isCurrent:current,verify:live});
  const rankRequest=window.createBiomedRankRequest?.({getSession:()=>session,isCurrent:current,verify:live});
- const ownerUI=window.createBiomedOwnerTools?.({getSession:()=>session,isCurrent:current,verify:live,ownerFactorStatus,verifyOwnerFactor});
+ const ownerUI=window.createBiomedOwnerTools?.({getSession:()=>session,isCurrent:current,verify:live,ownerFactorStatus,verifyOwnerFactor,enrollOwnerFactor,cancelOwnerPending});
  const researchReview=window.createBiomedResearchReview?.({getSession:()=>session,isCurrent:current,verify:live});
  const researchUpload=window.createBiomedResearchUpload?.({getSession:()=>session,isCurrent:current,verify:live});
  const affiliationOwnerUI=window.createBiomedAffiliationOwnerAB?.({getSession:()=>session,isCurrent:current,verify:live});
  const affiliationUI=window.createBiomedStudentAffiliation?.({getSession:()=>session,isCurrent:current,verify:live});
  const overview=null;
- const study=null;
+ const study=window.createBiomedAccountStudy?.({getSession:()=>session,isCurrent:current,verify:live});
  const ambassador=window.createBiomedAmbassador?.({getSession:()=>session,isCurrent:current,verify:live});
  const ambassadorOwner=window.createBiomedAmbassadorOwner?.({getSession:()=>session,isCurrent:current,verify:live});
  const universitySeason=window.createBiomedUniversitySeason?.({getSession:()=>session,isCurrent:current,verify:live});
@@ -302,7 +299,7 @@
    const [verified,p0]=await Promise.all([live(s),s.client.rpc('biomedapp_read_my_profile_v1')]);
    const p=valid(p0,s.id);if(!current(s)||verified.id!==s.id)return;
    e('oa-name').value=p.full_name;e('oa-bio').value=p.bio;e('oa-signed').textContent='جلسة مؤكدة من الخادم';e('oa-login').hidden=true;e('oa-profile').hidden=false;e('oa-restore-saved').hidden=true;e('oa-other-login').hidden=true;if(e('oa-guest-notice'))e('oa-guest-notice').hidden=true;status('قُرئ ملفك من الخادم.');paintMember({...p,avatar_kind:'initials',avatar_value:''},verified.email||'');void loadExtended(s);void ownerUI?.load();
-   if(UNIVERSITY_AB){loadUniversityAB(s);void roleClarity?.load();}
+   if(UNIVERSITY_AB){loadUniversityAB(s);void roleClarity?.load();}void study?.load();
    if(trainingEnabled(s))void mountTraining(s);
  }
  async function restoreSession(){

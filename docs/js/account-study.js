@@ -56,14 +56,14 @@
    enable();
   }
   function clear(){
-   generation++;base=draft=pending=null;busy=conflict=false;e('new-note').value='';e('pick').selectedIndex=0;
+   generation++;base=draft=pending=null;busy=conflict=false;e('panel').hidden=true;e('new-note').value='';e('pick').selectedIndex=0;
    say('ملاحظات ومفضّلات خاصة بحسابك. المحتوى المحفوظ على هذا الجهاز ما ينتقل تلقائياً.');draw();
   }
   function accept(value){
    base=normalize(value);draft=normalize(value);pending=null;conflict=false;draw();
   }
   const remote=async (s,cmd)=>{
-   const res=await s.client.rpc('biomedapp_study_snapshot',{cmd});
+   const res=await s.client.rpc('biomedapp_study_snapshot_v2',{cmd});
    if(res.error)throw Object.assign(Error(),{conflict:res.error.code==='40001'});
    return normalize(res.data);
   };
@@ -71,7 +71,7 @@
    const s=getSession(),g=generation;
    if(!s||busy||pending||(!discard&&draft&&!same(base,draft)))return;
    busy=true;enable();
-   try{await verify(s);if(!guard(s,g))return;
+   try{await verify(s);if(!guard(s,g))return;e('panel').hidden=false;
     const r=await remote(s,{op:'read'});if(!guard(s,g))return;
     accept(r);say('قُرئت حقيبة حسابك من الخادم.');
    }catch{if(guard(s,g))say('ما قدرنا نفتح الحقيبة من الخادم. المحتوى المحلي ما تغيّر.');}
@@ -125,6 +125,6 @@
    }catch{if(guard(s,g))say('ما أمكن تأكيد النسخة الحالية من الخادم.');}
    finally{if(guard(s,g)){busy=false;enable();}}
   });
-  clear();return {clear};
+  clear();return {clear,load:()=>load(false)};
  };
 })();

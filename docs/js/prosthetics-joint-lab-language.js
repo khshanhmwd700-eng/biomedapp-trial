@@ -19,7 +19,7 @@ window.BiomedLabLanguage?.mount([
     "هذه الأرقام والمواد افتراضية ولا تصلح لاختيار طرف أو مادة حقيقية أو تحديد ملاءمة أو أمان لشخص.",
     "These values and materials are hypothetical. Do not use them to select a real prosthesis or material, or to assess fit or safety for a person."
   ],
-  ["افتح سجل حفظ نتائج نموذج المفصل (حساب الاختبار)","Open the joint model result register (test account)"],
+  ["افتح سجل نتائج نموذج المفصل في حسابي","Open my joint model results"],
   ["أدخل القيم يدويًا في السجل؛ هذه المحاكاة لا ترسل القياسات أو الحالات المثبّتة.","Enter the values in the register. This simulation does not send measurements or pinned cases."],
   [
     "تجربة: بدّل متغيّراً واحداً",

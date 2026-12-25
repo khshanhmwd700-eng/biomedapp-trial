@@ -16,3 +16,6 @@
 #asa-panel #asa-rank:not([hidden]),#asa-panel #asa-submit{width:100%;min-height:44px}
 #asa-panel #asa-rank:not([hidden]){background:#d8bd7e;color:#102d50;font-weight:700}
 #asa-panel #asa-rank[hidden],#amb-panel[hidden]{display:none!important}
+
+.owner-security-key{display:block;overflow-wrap:anywhere;word-break:break-all;padding:.6rem;background:#edf5f5;color:#102d50;border:1px solid #a9c0c8;border-radius:.6rem}
+#research-workflow>section{margin:12px 0;padding:12px;border:1px solid #c5d6dc;border-radius:12px}

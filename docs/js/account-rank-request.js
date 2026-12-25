@@ -100,7 +100,7 @@
      if(r.can_approve!==true)label(item,'p','الطلب لم يعد مستوفياً لشروط الاعتماد؛ يمكنك رفضه فقط.','The application is no longer eligible for approval; you may reject it only.');
     for(const action of r.can_approve===true?['approve','reject']:['reject'])button(item,action==='approve'?'اعتماد الرتبة':'رفض الطلب',action==='approve'?'Approve rank':'Reject request',async()=>{
        if(busy||!active(s,g))return;
-       const confirm=action==='approve'?tr('تأكيد اعتماد رتبة العضو المحدد؟','Confirm approving this member’s rank?'):tr('تأكيد رفض الطلب المحدد؟','Confirm rejecting this request?');
+       const confirm=action==='approve'?tr('تأكيد اعتماد رتبة العضو المحدد؟','Confirm approving this member’s rank?')+(r.current_role==='student'?tr('\nتنبيه: ترقية رتبة الموسوعة قد تؤثر حالياً في بعض وظائف الطالب الجامعية وأهلية البحث. راجع الأهلية قبل الاعتماد.','\nCaution: promotion may currently affect some university student functions and research eligibility. Review eligibility before approval.'):''):tr('تأكيد رفض الطلب المحدد؟','Confirm rejecting this request?');
        if(!window.confirm(confirm))return;busy=true;setDisabled(true);
        try{
          if(!await aal2(s,g))throw Error();

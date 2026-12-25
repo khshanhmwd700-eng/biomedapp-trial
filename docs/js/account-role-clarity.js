@@ -15,8 +15,8 @@ media_officer:['مسؤول الإعلام والتنظيم: تنظيم اجتم�
 academic_supervisor:['مشرف أكاديمي استشاري: تقديم توصيات للفريق المكلف، لا يمنح اعتماداً أو يحكم مشروع جامعته.','Academic supervisor: advise assigned team, no accreditation or judging own university.']
 };
 const base=[
-['حساب مؤكد؛ القراءة والتدريب، وتعديل الملف الشخصي. الرتبة العامة للموسوعة منفصلة وتُعرض بأداة «مساحة المحتوى والإدارة حسب الرتبة».','Confirmed account: browse, train and edit your own profile. Encyclopedia rank is separate and shown in the role-based content area.'],
-['رفع البحث للحجر الخاص للطالب المستوفي للأهلية والموافقة فقط؛ فتح الملفات أو ربط الإيداعات وإقرارات الملكية أو النشر غير متاح.','Private quarantine uploads are for eligible consenting students only; opening files, deposit links, ownership attestations and publication remain unavailable.']
+['حساب مؤكد؛ القراءة والتدريب، وتعديل الملف الشخصي. الرتبة العامة للموسوعة منفصلة عن التكليفات الجامعية.','Confirmed account: browse, train and edit your own profile. Encyclopedia rank is separate from university appointments.'],
+['تقديم البحث للحجر يتطلب أهلية وموافقة مستقلتين. تحقّق منهما في مسار البحث؛ الرتبة العامة لا تمنح الأهلية الجامعية تلقائياً.','Private quarantine requires independent eligibility and consent. Check the research workflow; a general rank does not automatically grant university eligibility.']
 ];
 function clear(){gen++;busy=false;root.hidden=true;list.replaceChildren();status.textContent='';refresh.disabled=false}
 async function request(s,g,fn,cmd){await verify(s);if(g!==gen||!isCurrent(s))throw Error();const r=await s.client.rpc(fn,cmd===undefined?undefined:{cmd});await verify(s);if(g!==gen||!isCurrent(s)||r.error)throw Error();return r.data}
@@ -27,7 +27,7 @@ const [staff,network,opts,challenge,owner,global]=await Promise.all([
 read('biomedapp_university_staff_v1',{op:'mine'}),read('biomedapp_university_network',{op:'mine'}),read('biomedapp_university_membership',{op:'options'}),read('biomedapp_university_challenge',{op:'capabilities'}),read('biomedapp_is_current_user_owner'),read('bio_rank')]);
 if(g!==gen||!isCurrent(s))return;
 const ranks={student:['طالب','Student'],contributor:['مساهم','Contributor'],reviewer:['مراجع علمي','Scientific reviewer'],editor:['محرر علمي','Scientific editor'],content_manager:['مدير المحتوى','Content manager'],super_admin:['المدير الرئيسي','Senior administrator'],owner:['المالك','Owner']};
-if(global.ok&&typeof global.value==='string'&&Object.hasOwn(ranks,global.value))lines.unshift(tr('رتبتك العامة: '+ranks[global.value][0],'Your encyclopedia rank: '+ranks[global.value][1]));
+if(global.ok&&typeof global.value==='string'&&Object.hasOwn(ranks,global.value))lines.unshift(tr('رتبة الموسوعة الحالية: '+ranks[global.value][0],'Current encyclopedia rank: '+ranks[global.value][1]));
 else {failed=true;lines.unshift(tr('الرتبة العامة لم تُؤكد حالياً؛ تحقّق من الجلسة.','Encyclopedia rank is not confirmed; check your session.'));}
 if(owner.ok&&owner.value===true){
  if(staff.ok&&staff.value?.owner===true)add(lines,'المالك الأصلي: إدارة الجامعة والمواسم والتحديات ونشر النتائج وإصدار الشهادات بعد التحقق الثنائي.','Canonical owner: manage universities/seasons/challenges and publish results or awards after MFA.');
@@ -35,7 +35,7 @@ if(owner.ok&&owner.value===true){
 }
 if(staff.ok){const v=staff.value;if(!v||typeof v.network_admin!=='boolean'||!Array.isArray(v.assignments)||v.assignments.length>100){failed=true}else{if(v.network_admin)add(lines,...roles.network_admin);for(const a of v.assignments){if(a?.active===true&&Object.hasOwn(roles,a.role)&&a.role!=='network_admin'&&uuid(a.team_id))add(lines,...roles[a.role])}}}
 if(network.ok){const v=network.value;if(v?.affiliation&&text(v.affiliation.university)){add(lines,'الانتساب الجامعي الموثق: '+v.affiliation.university,'Verified university affiliation: '+v.affiliation.university);
- const a=v.appointment;if(a?.state==='active'&&Number.isFinite(Date.parse(a.starts_at))&&Date.parse(a.starts_at)<=Date.now()&&Date.parse(a.ends_at)>Date.now())add(lines,'سفير الجامعة: إدارة عضوية فريق جامعته والترشيحات، وفق الموسم الساري.','University ambassador: manage own-university team membership and nominations within active season.');}else if(v?.affiliation===null)add(lines,'لا يوجد انتساب جامعي موثق حالياً.','No confirmed university affiliation yet.');else failed=true}
+ const a=v.appointment;if(a?.state==='active'&&Number.isFinite(Date.parse(a.starts_at))&&Date.parse(a.starts_at)<=Date.now()&&Date.parse(a.ends_at)>Date.now())add(lines,'تكليف ساري: سفير الجامعة؛ إدارة عضوية فريق جامعته وتعيين القائد والنائب وفق الموسم.','Active appointment: university ambassador; manage own-university membership and team leader/deputy appointment within the active season.');}else if(v?.affiliation===null)add(lines,'لا يوجد انتساب جامعي موثق حالياً.','No confirmed university affiliation yet.');else failed=true}
 if(opts.ok){const seasons=opts.value?.mine_seasons;if(!Array.isArray(seasons)||seasons.length>50){failed=true}else for(const season of seasons.slice(0,10)){
  if(g!==gen||!isCurrent(s))return;if(!uuid(season?.season_id)||!text(season.title,180)){failed=true;continue}
  const m=await read('biomedapp_university_membership',{op:'mine',season_id:season.season_id});if(!m.ok)continue;const x=m.value;

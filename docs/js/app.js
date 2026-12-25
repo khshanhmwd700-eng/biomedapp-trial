@@ -471,143 +471,27 @@ function saveUniChallengesState(state) {
 }
 
 async function registerUniversityTeam() {
-  const university = (document.getElementById("uniTeamNameInput")?.value || "").trim().slice(0, 140);
-  const squadName = (document.getElementById("uniTeamSquadInput")?.value || "").trim().slice(0, 160);
-  const leader = (document.getElementById("uniTeamLeadInput")?.value || "").trim().slice(0, 120) || "ممثل الفريق";
-  const points = Math.max(0, Number(document.getElementById("uniTeamPointsInput")?.value || 100) || 100);
-
-  if (!university || !squadName) {
-    showToast("يرجى إدخال اسم الجامعة واسم الفريق الجامعي");
-    return;
-  }
-
-  const state = getUniChallengesState();
-  const existingIdx = state.teams.findIndex(
-    (t) => String(t.university).toLowerCase() === university.toLowerCase() && String(t.squadName).toLowerCase() === squadName.toLowerCase()
-  );
-  if (existingIdx >= 0) {
-    state.teams[existingIdx] = { ...state.teams[existingIdx], leader, points };
-  } else {
-    state.teams.push({
-      id: "uteam-" + Date.now(),
-      university,
-      squadName,
-      leader,
-      points
-    });
-  }
-  saveUniChallengesState(state);
-
-  ["uniTeamNameInput", "uniTeamSquadInput", "uniTeamLeadInput"].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.value = "";
-  });
-
-  if (typeof recordCloudActivity === "function") {
-    await recordCloudActivity(`تسجيل فريق جامعة (${squadName} — ${university})`);
-  }
-  renderUniversityChallengesBoard();
-  showToast("تم حفظ فريق الجامعة في جدول التنافس");
+  showToast("تسجيل الفرق متاح عبر شبكة الجامعات المعتمدة؛ لم تُسجّل بيانات محلية.");
+  return false;
 }
 
 async function createUniversityChallenge() {
-  const title = (document.getElementById("challengeTitleInput")?.value || "").trim().slice(0, 180);
-  const domain = (document.getElementById("challengeDomainInput")?.value || "تحدي جامعي").trim().slice(0, 120);
-  const reward = Math.max(10, Number(document.getElementById("challengeRewardInput")?.value || 50) || 50);
-  const description = (document.getElementById("challengeDescInput")?.value || "").trim().slice(0, 1500);
-
-  if (!title) {
-    showToast("يرجى إدخال عنوان التحدي");
-    return;
-  }
-
-  const state = getUniChallengesState();
-  state.challenges.unshift({
-    id: "uch-" + Date.now(),
-    title,
-    domain,
-    reward,
-    description: description || "تحدٍ علمي وهندسي مفتوح لفرق الجامعات."
-  });
-  saveUniChallengesState(state);
-
-  ["challengeTitleInput", "challengeDomainInput", "challengeDescInput"].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.value = "";
-  });
-
-  if (typeof recordCloudActivity === "function") {
-    await recordCloudActivity(`إطلاق تحدٍ بين الجامعات: ${title}`);
-  }
-  renderUniversityChallengesBoard();
-  showToast("تم نشر التحدي بين الجامعات");
+  showToast("إطلاق التحديات عبر شبكة الجامعات المعتمدة؛ لم يُنشر تحدٍ محلي.");
+  return false;
 }
 
-async function awardChallengePointsToTeam(teamId, deltaPoints = 25) {
-  const state = getUniChallengesState();
-  const team = state.teams.find((t) => String(t.id) === String(teamId));
-  if (!team) return;
-  team.points = Math.max(0, Number(team.points || 0) + Number(deltaPoints || 0));
-  saveUniChallengesState(state);
-  if (typeof recordCloudActivity === "function") {
-    await recordCloudActivity(`منح +${deltaPoints} نقطة لفريق ${team.squadName} (${team.university})`);
-  }
-  renderUniversityChallengesBoard();
-  showToast(`تمت إضافة ${deltaPoints} نقطة لفريق ${team.squadName}`);
+async function awardChallengePointsToTeam() {
+  showToast("منح النقاط يخضع للتحكيم المعتمد؛ لم تُعدّل نقاط محلية.");
+  return false;
 }
 
 function renderUniversityChallengesBoard() {
-  const state = getUniChallengesState();
-  const lbBox = document.getElementById("universityTeamsLeaderboardBox");
-  const chBox = document.getElementById("universityChallengesListBox");
-
-  if (lbBox) {
-    const sortedTeams = [...state.teams].sort((a, b) => Number(b.points || 0) - Number(a.points || 0));
-    lbBox.innerHTML = sortedTeams.length
-      ? sortedTeams
-          .map(
-            (t, i) => `
-          <div class="spec-item" style="margin-bottom:8px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-              <div>
-                <strong>${i + 1}. ${safeAppEscapeText(t.squadName)} — ${safeAppEscapeText(t.university)}</strong>
-                <p style="margin:4px 0;">القائد: ${safeAppEscapeText(t.leader || "—")} • النقاط: <strong>${Number(t.points || 0)}</strong></p>
-              </div>
-              <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="awardChallengePointsToTeam('${escapeJsAttr(t.id)}', 25)">+25 نقطة تحدٍ</button>
-            </div>
-          </div>
-        `
-          )
-          .join("")
-      : `<div class="spec-item"><p>لا توجد فرق جامعات مسجلة بعد.</p></div>`;
-  }
-
-  if (chBox) {
-    chBox.innerHTML = state.challenges.length
-      ? state.challenges
-          .map(
-            (c) => `
-          <div class="spec-item" style="margin-bottom:8px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-              <strong>${safeAppEscapeText(c.title)}</strong>
-              <span class="role-chip">+${Number(c.reward || 50)} نقطة • ${safeAppEscapeText(c.domain)}</span>
-            </div>
-            <p style="margin-top:6px;">${safeAppEscapeText(c.description)}</p>
-          </div>
-        `
-          )
-          .join("")
-      : `<div class="spec-item"><p>لا توجد تحديات نشطة حالياً.</p></div>`;
-  }
+  // Legacy simulated league is retired. Do not load or overwrite its stored records.
 }
 
 function openUniversityChallengesSection() {
   closeBox("drawerBackdrop");
-  hideAllSections();
-  const sec = document.getElementById("universityChallengesSection");
-  if (sec) sec.style.display = "block";
-  renderUniversityChallengesBoard();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.location.assign("./account.html#university-challenge");
 }
 
 window.openUniversityChallengesSection = openUniversityChallengesSection;
@@ -1540,15 +1424,7 @@ function goHome() {
 
 async function openTeamHub() {
   closeBox("drawerBackdrop");
-  hideAllSections();
-  const hub = document.getElementById("teamHubSection");
-  if (hub) hub.style.display = "block";
-  renderTeamHub();
-  if (typeof syncCloudNow === "function") {
-    await syncCloudNow();
-    if (typeof applyRolePermissions === "function") applyRolePermissions();
-    renderTeamHub();
-  }
+  window.location.assign("./account.html");
 }
 
 function isProtectedOwnerProfile(profile) {
@@ -1559,233 +1435,49 @@ function isProtectedOwnerProfile(profile) {
 }
 
 async function saveOwnerTeamMemberEdit() {
-  const allowed = await ensureActionAllowed("canOwner", null, "تعديل الفريق متاح للمالك فقط.");
-  if (!allowed) return false;
-  const fullName = (document.getElementById("ownerMemberNameInput")?.value || "").trim().slice(0, 140);
-  const email = (document.getElementById("ownerMemberEmailInput")?.value || "").trim().toLowerCase().slice(0, 160);
-  const university = (document.getElementById("ownerMemberUniInput")?.value || "").trim().slice(0, 140);
-  const role = (document.getElementById("ownerMemberRoleSelect")?.value || "Contributor").trim();
-  const roleToKeyMap = { "Super Admin": "super_admin", "Admin": "content_manager", "Reviewer": "reviewer", "Editor": "editor", "Contributor": "contributor", "Student": "student" };
-  const roleKey = roleToKeyMap[role] || (typeof isAllowedRoleKey === "function" && isAllowedRoleKey(role) ? role : "contributor");
-  if (!fullName || !email) { showToast("يرجى إدخال الاسم والبريد الإلكتروني للعضو."); return false; }
-  if (typeof sbClient === "undefined" || !sbClient) { showToast("الخادم غير متاح؛ لم تُحفظ بيانات العضو."); return false; }
-  try {
-    const { data: target, error: lookupError } = await sbClient.from("profiles").select("id, email, role").eq("email", email).maybeSingle();
-    if (lookupError || !target) throw lookupError || new Error("لا يوجد حساب مسجل بهذا البريد.");
-    if (roleKey === "owner") throw new Error("لا يمكن منح رتبة المالك لأي حساب آخر.");
-    if (isProtectedOwnerProfile(target)) throw new Error("حساب المالك الأصلي محمي ولا يمكن تعديله من هذه الشاشة.");
-    const { data: saved, error: updateError } = await sbClient.from("profiles").update({ full_name: fullName, university: university, university_name: university, role: roleKey }).eq("id", target.id).select("id, email, role").maybeSingle();
-    if (updateError || !saved || saved.role !== roleKey || isProtectedOwnerProfile(saved)) throw updateError || new Error("لم يؤكد الخادم حفظ بيانات العضو.");
-    if (typeof syncMemberInLocalStores === "function") syncMemberInLocalStores(target.id, { full_name: fullName, fullName: fullName, email: email, university: university, university_name: university, role: roleKey });
-    if (typeof recordCloudActivity === "function") { try { await recordCloudActivity("تعديل بيانات عضو الفريق (" + fullName + ") — الرتبة: " + role); } catch (logError) { console.warn("Team activity log failed:", logError); } }
-    ["ownerMemberNameInput", "ownerMemberEmailInput", "ownerMemberUniInput"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
-    renderTeamHub();
-    showToast("تم حفظ وتحديث بيانات عضو الفريق.");
-    return true;
-  } catch (error) { console.error("Team member update failed:", error); showToast("تعذر تحديث العضو: " + (error?.message || "خطأ غير معروف.")); return false; }
+  showToast("إدارة الأعضاء من لوحة المالك المعتمدة؛ لم يُعدّل الحساب.");
+  return false;
 }
 
 window.saveOwnerTeamMemberEdit = saveOwnerTeamMemberEdit;
 
-async function updateMemberRole(userId, newRole) {
-  const allowed = await ensureActionAllowed("canOwner", null, "تغيير رتب الأعضاء متاح للمالك فقط.");
-  if (!allowed || !userId || typeof sbClient === "undefined" || !sbClient) return false;
-  const roleKey = String(newRole || "").trim().toLowerCase();
-  const allowedRoles = ["student", "contributor", "reviewer", "editor", "content_manager", "super_admin"];
-  if (!allowedRoles.includes(roleKey)) { showToast("الرتبة المختارة غير مسموحة."); return false; }
-  try {
-    const { data: target, error: lookupError } = await sbClient.from("profiles").select("id, email, role").eq("id", userId).maybeSingle();
-    if (lookupError || !target) throw lookupError || new Error("لم يُعثر على حساب العضو.");
-    if (isProtectedOwnerProfile(target)) throw new Error("حساب المالك الأصلي محمي ولا يمكن تغيير رتبته.");
-    const { data: saved, error } = await sbClient.from("profiles").update({ role: roleKey }).eq("id", userId).neq("role", "owner").select("id, email, role").maybeSingle();
-    if (error || !saved || saved.role !== roleKey || isProtectedOwnerProfile(saved)) throw error || new Error("لم يؤكد الخادم حفظ الرتبة.");
-    if (typeof syncMemberInLocalStores === "function") syncMemberInLocalStores(userId, { role: roleKey });
-    if (typeof recordCloudActivity === "function") { try { await recordCloudActivity("تغيير رتبة عضو (" + userId + ") — " + roleKey); } catch (logError) { console.warn("Role activity log failed:", logError); } }
-    if (typeof syncCloudNow === "function") { try { await syncCloudNow(); } catch (syncError) { console.warn("Member refresh failed:", syncError); } }
-    renderTeamHub(); showToast("تم تحديث رتبة العضو."); return true;
-  } catch (error) { console.error("Member role update failed:", error); showToast("تعذر تحديث رتبة العضو: " + (error?.message || "خطأ غير معروف.")); return false; }
+async function updateMemberRole() {
+  showToast("تغيير الرتب من لوحة المالك المعتمدة؛ لم تُغيّر الرتبة.");
+  return false;
 }
 
-async function saveMemberRoleFromRow(userId, selectId) {
-  const allowed = await ensureActionAllowed("canOwner", null, "تغيير رتب الأعضاء متاح للمالك فقط.");
-  if (!allowed) return false;
-  const sel = document.getElementById(selectId);
-  if (!sel || !userId || typeof updateMemberRole !== "function") return false;
-  return await updateMemberRole(userId, sel.value);
+async function saveMemberRoleFromRow() {
+  return updateMemberRole();
 }
 
-async function toggleMemberSuspension(userId, currentlySuspended) {
-  const allowed = await ensureActionAllowed("canOwner", null, "تفعيل أو إيقاف الحسابات متاح للمالك فقط.");
-  if (!allowed || typeof sbClient === "undefined" || !sbClient || !userId) return false;
-  const nextSuspended = !Boolean(currentlySuspended);
-  try {
-    const { data: target, error: lookupError } = await sbClient.from("profiles").select("id, email, role").eq("id", userId).maybeSingle();
-    if (lookupError || !target) throw lookupError || new Error("لم يُعثر على حساب العضو.");
-    if (isProtectedOwnerProfile(target)) throw new Error("لا يمكن إيقاف حساب المالك الأصلي أو تغيير حالته.");
-    const { data: changed, error } = await sbClient.from("profiles").update({ is_suspended: nextSuspended, is_active: !nextSuspended }).eq("id", userId).neq("role", "owner").select("id, email, role, is_suspended, is_active").maybeSingle();
-    if (error || !changed || isProtectedOwnerProfile(changed) || Boolean(changed.is_suspended) !== nextSuspended || Boolean(changed.is_active) === nextSuspended) throw error || new Error("لم يؤكد الخادم تحديث حالة الحساب أو أن حساب المالك محمي.");
-    if (typeof syncMemberInLocalStores === "function") syncMemberInLocalStores(userId, { is_suspended: nextSuspended, isSuspended: nextSuspended, active: !nextSuspended, is_active: !nextSuspended });
-    if (typeof recordCloudActivity === "function") { try { await recordCloudActivity((nextSuspended ? "إيقاف حساب عضو" : "إعادة تفعيل حساب عضو") + " (" + userId + ")"); } catch (logError) { console.warn("Suspension activity log failed:", logError); } }
-    if (typeof syncCloudNow === "function") { try { await syncCloudNow(); } catch (syncError) { console.warn("Account refresh failed:", syncError); } }
-    const latestStore = typeof loadStore === "function" ? loadStore() : null;
-    if (latestStore) { const localTarget = (latestStore.users || []).find((x) => String(x.id) === String(userId)); if (localTarget) { localTarget.is_suspended = nextSuspended; localTarget.isSuspended = nextSuspended; localTarget.active = !nextSuspended; localTarget.is_active = !nextSuspended; if (typeof saveLocalStore === "function") saveLocalStore(latestStore); } }
-    renderTeamHub(); showToast(nextSuspended ? "تم إيقاف الحساب" : "تمت إعادة تفعيل الحساب"); return true;
-  } catch (error) { console.error("Member suspension update failed:", error); showToast("تعذر تحديث حالة الحساب: " + (error?.message || "خطأ غير معروف.")); return false; }
+async function toggleMemberSuspension() {
+  showToast("إيقاف الحسابات من لوحة المالك المعتمدة؛ لم تتغير حالة الحساب.");
+  return false;
 }
 
 function renderTeamHub() {
   const store = typeof loadStore === "function" ? loadStore() : null;
-  if (!store) return;
-  updateStatsAndCounters(store);
-  const isSuper = isActionAllowed("canSuperAdmin", typeof canSuperAdmin === "function" ? canSuperAdmin : null);
-  const roleNow = typeof getActiveRoleKey === "function"
-    ? getActiveRoleKey()
-    : (typeof getEffectiveUserState === "function" ? getEffectiveUserState().roleKey : "student");
-  const canManage = isActionAllowed("canManageDepts", typeof canManageDepts === "function" ? canManageDepts : null);
-  const canSeeMembers = isSuper || roleNow === "content_manager" || canManage;
-  const canChangeMembers = isActionAllowed("canOwner", null);
-
-  if (isSuper && typeof renderAdminRankRequests === "function") {
-    renderAdminRankRequests("adminRankRequestsBox");
-  }
-
-  const membersBox = document.getElementById("teamMembersBox");
-  if (membersBox) {
-    if (!canSeeMembers) {
-      membersBox.innerHTML = `<div class="spec-item"><p style="color:var(--text-muted);">قائمة أعضاء الفريق وصلاحياتهم تظهر للمدير الرئيسي ومدير المحتوى فقط.</p></div>`;
-    } else {
-      const roleMapObj = typeof ROLE_META === "object" && ROLE_META ? ROLE_META : {};
-      membersBox.innerHTML = (store.users || []).length
-        ? (store.users || [])
-            .map((u, idx) => {
-              const memberName = u.fullName || u.full_name || u.username || u.email || "عضو";
-              const memberUser = u.username || u.email || "";
-              const isSuspended = Boolean(u.is_suspended || u.isSuspended || u.active === false || u.is_active === false);
-              const isActive = !isSuspended;
-              const selectId = `roleSelect_${idx}`;
-              const protectedOwner = isProtectedOwnerProfile(u);
-              const roleOptions = Object.keys(roleMapObj).filter((rk) => rk !== "owner")
-                .map((rk) => `<option value="${rk}" ${u.role === rk ? "selected" : ""}>${safeAppEscapeText(roleMapObj[rk].label)}</option>`)
-                .join("");
-              const avSrc = u.avatar || u.avatar_url || "";
-              const safeAvatar =
-                avSrc && (String(avSrc).startsWith("data:image/") || /^https?:\/\//i.test(String(avSrc)))
-                  ? `<img src="${safeAppEscapeText(avSrc)}" alt="" style="width:100%; height:100%; border-radius:50%; object-fit:cover;"/>`
-                  : safeAppEscapeText(String(memberName).charAt(0));
-              const roleLabel = typeof getRoleMeta === "function" ? getRoleMeta(u.role).label : (roleMapObj[u.role]?.label || u.role);
-
-              return `
-                <div class="spec-item">
-                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <div style="display:flex; align-items:center; gap:10px;">
-                      <div class="avatar-mini">${safeAvatar}</div>
-                      <div>
-                        <strong>${safeAppEscapeText(memberName)} ${memberUser ? `<span style="font-weight:600; color:var(--text-muted);">(${safeAppEscapeText(memberUser)})</span>` : ""}</strong>
-                        <p>الدور: <strong>${safeAppEscapeText(roleLabel)}</strong> • الحالة: ${isActive ? `<span style="color:var(--success); font-weight:700;">نشط</span>` : `<span style="color:var(--danger); font-weight:700;">موقوف</span>`}${u.stage ? `<br/><span style="font-size:0.78rem; color:var(--text-muted);">${safeAppEscapeText(u.stage)}</span>` : ""}</p>
-                      </div>
-                    </div>
-                    ${
-                      canChangeMembers && !protectedOwner
-                        ? `
-                      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                        <select id="${selectId}" style="padding:5px 8px; border-radius:8px; border:1px solid var(--card-border); font-size:0.8rem;">${roleOptions}</select>
-                        <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.76rem;" onclick="saveMemberRoleFromRow('${escapeJsAttr(u.id)}', '${selectId}')">حفظ</button>
-                        ${u.role !== "super_admin" ? `<button type="button" class="${isSuspended ? "themed-btn" : "danger-btn"}" style="padding:5px 9px; font-size:0.76rem;" onclick="toggleMemberSuspension('${escapeJsAttr(u.id)}', ${isSuspended})">${isSuspended ? "تفعيل الحساب" : "إيقاف الحساب"}</button>` : ""}
-                      </div>
-                    `
-                        : (isSuper && protectedOwner ? `<span class="muted-note">حساب المالك الأصلي محمي</span>` : "")
-                    }
-                  </div>
-                </div>
-              `;
-            })
-            .join("")
-        : `<div class="spec-item"><p>جاري تحميل قائمة الأعضاء من قاعدة البيانات...</p></div>`;
-    }
-  }
-
-  const counts = {};
-  (store.departments || []).forEach((d) => {
-    ((store.items && store.items[d.key]) || []).forEach((item) => {
-      const c = (item.createdBy || item.contributor || "").trim();
-      if (c) counts[c] = (counts[c] || 0) + 1;
-    });
+  if (store) updateStatsAndCounters(store);
+  // Never render the cached member roster in the retired legacy panel.
+  ["teamMembersBox", "teamLeaderboardBox", "teamIdeasListBox"].forEach(id => {
+    const box = document.getElementById(id);
+    if (box) box.replaceChildren();
   });
-  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-  const leaderBox = document.getElementById("teamLeaderboardBox");
-  if (leaderBox) {
-    leaderBox.innerHTML = sorted.length
-      ? sorted.map(([name, cnt], i) => `<div class="spec-item"><strong>${i + 1}. ${safeAppEscapeText(name)}</strong><p>المساهمات العلمية المنشورة: ${cnt}</p></div>`).join("")
-      : `<div class="spec-item"><p>لا توجد مساهمات مسجلة بالاسم بعد.</p></div>`;
-  }
-
-  const ideasBox = document.getElementById("teamIdeasListBox");
-  if (ideasBox) {
-    ideasBox.innerHTML = (store.teamIdeas || []).map((t) => `<div class="spec-item"><strong>${safeAppEscapeText(t.author || "طالب")}</strong><p>${safeAppEscapeText(t.text)}</p></div>`).join("");
-  }
 }
 
 async function addTeamIdeaPost() {
-  const authorEl = document.getElementById("newIdeaAuthorInput");
-  const textEl = document.getElementById("newIdeaTextInput");
-  const fallbackActor = typeof getActorDisplayName === "function" ? getActorDisplayName() : "طالب";
-  const author = (authorEl?.value || "").trim().slice(0, 120) || fallbackActor;
-  const text = (textEl?.value || "").trim().slice(0, 1000);
-  if (!text) return;
-  const store = typeof loadStore === "function" ? loadStore() : null;
-  if (!store) return;
-  store.teamIdeas = Array.isArray(store.teamIdeas) ? store.teamIdeas : [];
-  store.teamIdeas.unshift({ id: "ti-" + Date.now(), author, text });
-  if (typeof saveLocalStore === "function") saveLocalStore(store);
-  if (typeof recordCloudActivity === "function") {
-    await recordCloudActivity(`مشاركة في مساحة الفريق بواسطة: ${author}`);
-  }
-  if (textEl) textEl.value = "";
-  renderTeamHub();
-  showToast("تم نشر المشاركة");
+  showToast("أرسل مقترحك من القسم العلمي المخصص؛ لم تُنشر مشاركة محلية.");
+  return false;
 }
 
 function openTeamPrompt() {
   closeBox("drawerBackdrop");
-  const store = typeof loadStore === "function" ? loadStore() : null;
-  const sel = document.getElementById("teamDeptSelect");
-  if (sel && store) {
-    sel.innerHTML = (store.departments || []).map((d) => `<option value="${safeAppEscapeText(d.key)}">${safeAppEscapeText(d.title)}</option>`).join("");
-  }
-  document.getElementById("teamSubmitModal")?.classList.add("open");
+  window.location.assign("./index.html#section=12");
 }
 
 async function savePendingTeamRequest() {
-  const title = (document.getElementById("teamTitleInput")?.value || "").trim().slice(0, 180);
-  if (!title) {
-    showToast("اسم الجهاز أو المقترح مطلوب");
-    return;
-  }
-  const contributor = typeof getActorDisplayName === "function" ? getActorDisplayName() : "مساهم";
-  const defaultUni = typeof getCurrentUserUniversityName === "function" ? getCurrentUserUniversityName() : "";
-  if (typeof addQueueRequestToCloud === "function") {
-    const queued = await addQueueRequestToCloud({
-      id: "req-" + Date.now(),
-      reqType: "device",
-      deptKey: document.getElementById("teamDeptSelect")?.value || "devices",
-      contributor,
-      publishedByUni: defaultUni,
-      title,
-      enTitle: (document.getElementById("teamEnInput")?.value || "").trim().slice(0, 180),
-      description: (document.getElementById("teamDescInput")?.value || "").trim().slice(0, 3000),
-      parts: typeof parsePartsLines === "function" ? parsePartsLines(document.getElementById("teamPartsInput")?.value || "") : []
-    });
-    if (!queued?.success) { showToast("تعذر إرسال المقترح إلى الخادم؛ لم يُسجل الطلب.", "error"); return false; }
-  } else { showToast("تعذر إرسال المقترح إلى الخادم؛ لم يُسجل الطلب.", "error"); return false; }
-  if (typeof recordCloudActivity === "function") {
-    await recordCloudActivity(`إرسال مقترح/مسودة للمراجعة: ${title}`);
-  }
-  ["teamTitleInput", "teamEnInput", "teamDescInput", "teamPartsInput"].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.value = "";
-  });
-  closeBox("teamSubmitModal");
-  showToast("تم إرسال المقترح إلى قائمة «بانتظار المراجعة»");
+  showToast("استخدم إضافة جهاز للمراجعة من موسوعة الأجهزة؛ لم يُرسل طلب بالواجهة القديمة.");
+  return false;
 }
 
 function openPendingModal() {
@@ -2258,53 +1950,17 @@ function closeBox(id) {
 }
 
 function getGhConfig() {
-  const key = typeof GH_KEY !== "undefined" ? GH_KEY : "biomed_gh_cfg_v25";
-  try {
-    return {
-      owner: "khshanhmwd700-eng",
-      repo: "Biomedapp",
-      branch: "main",
-      token: "",
-      ...JSON.parse(localStorage.getItem(key) || "{}")
-    };
-  } catch (_) {
-    return { owner: "khshanhmwd700-eng", repo: "Biomedapp", branch: "main", token: "" };
-  }
+  // Legacy token settings are no longer read or written in the pilot.
+  return null;
 }
 
 function openGhModal() {
-  const allowed = isActionAllowed("canSuperAdmin", typeof canSuperAdmin === "function" ? canSuperAdmin : null);
-  if (!allowed) return;
-  closeBox("drawerBackdrop");
-  const cfg = getGhConfig();
-  const setVal = (id, v) => {
-    const el = document.getElementById(id);
-    if (el) el.value = v;
-  };
-  setVal("ghOwner", cfg.owner);
-  setVal("ghRepo", cfg.repo);
-  setVal("ghBranch", cfg.branch);
-  setVal("ghToken", cfg.token);
-  document.getElementById("ghModal")?.classList.add("open");
+  showToast("إعدادات GitHub القديمة غير متاحة في النسخة التجريبية.");
 }
 
 function saveGhConfig() {
-  const allowed = isActionAllowed("canSuperAdmin", typeof canSuperAdmin === "function" ? canSuperAdmin : null);
-  if (!allowed) return;
-  const key = typeof GH_KEY !== "undefined" ? GH_KEY : "biomed_gh_cfg_v25";
-  try {
-    localStorage.setItem(
-      key,
-      JSON.stringify({
-        owner: (document.getElementById("ghOwner")?.value || "").trim(),
-        repo: (document.getElementById("ghRepo")?.value || "").trim(),
-        branch: (document.getElementById("ghBranch")?.value || "").trim() || "main",
-        token: (document.getElementById("ghToken")?.value || "").trim()
-      })
-    );
-  } catch (_) {}
-  closeBox("ghModal");
-  showToast("تم حفظ الإعدادات");
+  showToast("لم تُحفظ إعدادات GitHub؛ الواجهة القديمة متوقفة.");
+  return false;
 }
 
 function exportBackupJson() {

@@ -5,8 +5,9 @@
   const panel=e('panel');if(!panel)return null;
   const shortcut=()=>document.querySelector('#role-dashboard a[data-role-target="amb-panel"]');
   const tr=(ar,en)=>document.documentElement.lang?.toLowerCase().startsWith('en')?en:ar;
-  function labels(){e('title-label').textContent=tr('طلب رتبة جامعية','Request a university rank');e('rank-kind').textContent=tr('ترشيح سفير الجامعة','University ambassador nomination');e('rank-note').textContent=tr('ترشيح رئيس الفريق والنائب يتم عبر سفير الجامعة بعد اعتماد العضوية، وليس بطلب تعيين ذاتي.','Team president and deputy nominations are handled by the ambassador after membership approval, not through self-appointment.');}
-  function showShortcut(affiliated,history){labels();panel.hidden=!(affiliated||history);const link=shortcut();if(link){link.dataset.shortcutAr=affiliated?'طلب رتبة جامعية':'سجل الترشيح الجامعي';link.dataset.shortcutEn=affiliated?'Request a university rank':'University nomination history';link.textContent=tr(link.dataset.shortcutAr,link.dataset.shortcutEn);}}
+  let hasHistory=false;
+  function labels(){e('title-label').textContent=hasHistory?tr('ترشيحي وتكليفي الجامعي','My university nomination and appointment'):tr('طلب رتبة جامعية','Request a university rank');e('rank-kind').textContent=tr('ترشيح سفير الجامعة','University ambassador nomination');e('rank-note').textContent=tr('الترشيح ليس تكليفاً فعالاً. تعيين قائد الفريق والنائب يتم عبر سفير الجامعة بعد اعتماد العضوية، وليس بطلب تعيين ذاتي.','A nomination is not an active appointment. Team leader and deputy are appointed by the ambassador after membership approval, not by self-appointment.');}
+  function showShortcut(affiliated,history){hasHistory=history;labels();panel.hidden=!(affiliated||history);const link=shortcut();if(link){link.dataset.shortcutAr=history?'ترشيحي وتكليفي الجامعي':'طلب رتبة جامعية';link.dataset.shortcutEn=history?'My university nomination and appointment':'Request a university rank';link.textContent=tr(link.dataset.shortcutAr,link.dataset.shortcutEn);}}
   let generation=0,busy=false,canApply=false,readOnly=false,openRequested=false,recheckRequested=false;
   const say=text=>{e('status').textContent=text};
   const guard=(session,token)=>generation===token&&isCurrent(session);

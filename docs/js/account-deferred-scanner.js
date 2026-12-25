@@ -30,10 +30,10 @@
   }
   async function load(){
    const s=getSession(),g=generation;if(!s||busy||!safe(s,g))return;
-   busy=true;refresh.disabled=true;panel.hidden=true;refresh.textContent=tr('تحديث الحالة','Refresh status');
+   busy=true;refresh.disabled=true;list.replaceChildren();notice.textContent=tr('جارٍ قراءة حالة الفحص من الخادم…','Reading scan status from the server…');refresh.textContent=tr('تحديث الحالة','Refresh status');
    try{
     await verify(s);const rank=await s.client.rpc('bio_rank');
-    if(!safe(s,g)||rank.error||!['student','owner'].includes(rank.data))return;
+    if(!safe(s,g))return;if(rank.error||!['student','owner'].includes(rank.data)){panel.hidden=true;return;}
     const owner=await s.client.rpc('biomedapp_is_current_user_owner');
     if(!safe(s,g)||owner.error||typeof owner.data!=='boolean'||owner.data!==(rank.data==='owner'))throw Error('owner');
     const d=await call(s,g,{op:owner.data?'owner_queue':'mine'});if(!safe(s,g))return;
@@ -44,13 +44,13 @@
     for(const x of d.jobs){if(!u(x.job)||!Number.isInteger(x.bytes)||x.bytes<5||x.bytes>50000000||x.release!=='blocked'||!Object.hasOwn(states,x.state))throw Error('result');}
     const unread=d.jobs.filter(x=>x.unread===true).length;
     notice.textContent=owner.data?tr((d.scannerOnline?'عامل متصل بتأهيل مؤكد':'الفاحص غير متصل')+' • '+(d.intakeOpen?'الحجر مفتوح':'الرفع مغلق'),(d.scannerOnline?'Authenticated worker online':'Scanner offline')+' • '+(d.intakeOpen?'Quarantine intake open':'Uploads closed')):tr('إشعارات نتائج غير مقروءة: '+unread,'Unread scan notices: '+unread);
-    if(!d.jobs.length){list.append(mk('p',tr('لا توجد سجلات.','No records.')));return;}
+    if(!d.jobs.length){list.append(mk('p',owner.data?tr('لا توجد ملفات في طابور الفحص الحالي.','No files in the current scan queue.'):tr('لا توجد ملفات مرفوعة أو إشعارات فحص لهذا الحساب.','No uploaded files or scan notices for this account.')));return;}
     for(const x of d.jobs){const item=mk('article','');item.append(mk('h3',tr('الملف ','File ')+x.job.slice(0,8)),mk('p',tr(...states[x.state])),mk('p',Math.round(x.bytes/1024)+' KiB'));
      if(x.pendingUntil){const dt=new Date(x.pendingUntil);if(Number.isFinite(dt.valueOf()))item.append(mk('p',tr('حد انتظار المعالجة: ','Processing deadline: ')+dt.toLocaleString()));}
      if(!owner.data&&x.unread===true&&typeof x.event==='string'&&x.event.length<=150){const b=mk('button',tr('تمت قراءة الإشعار','Mark notice as read'));b.type='button';b.addEventListener('click',async()=>{if(!safe(s,g))return;b.disabled=true;try{const r=await call(s,g,{op:'ack',job:x.job,event:x.event});if(r?.ok!==true)throw Error('ack');if(safe(s,g))void load();}catch{if(safe(s,g)){b.disabled=false;notice.textContent=tr('لم يؤكد الخادم قراءة الإشعار.','Server did not confirm acknowledgement.');}}});item.append(b);}
      list.append(item);
     }
-   }catch{if(safe(s,g)){list.replaceChildren();notice.textContent=tr('تعذّر تأكيد سجل الفحص.','Scan records could not be confirmed.');}}
+   }catch{if(safe(s,g)){list.replaceChildren();panel.hidden=true;notice.textContent=tr('تعذّر تأكيد سجل الفحص.','Scan records could not be confirmed.');}}
    finally{if(safe(s,g)){busy=false;refresh.disabled=false;}}
   }
   function clear(){generation++;busy=false;if(timer){clearInterval(timer);timer=null;}list.replaceChildren();notice.textContent='';panel.hidden=true;}

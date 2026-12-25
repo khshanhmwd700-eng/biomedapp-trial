@@ -242,8 +242,8 @@ window.BiomedCityLanguagePairs = Object.freeze([
     "Select a room for directions, or an open corridor to walk there."
   ],
   [
-    "افتح خريطة التوجيه",
-    "Open navigation map"
+    "افتح دليل الوجهات",
+    "Open destination guide"
   ],
   [
     "اكتب اسم جامعتك",
@@ -334,8 +334,8 @@ window.BiomedCityLanguagePairs = Object.freeze([
     "Map"
   ],
   [
-    "الخريطة المباشرة",
-    "Live map"
+    "تحديد وجهة",
+    "Choose a destination"
   ],
   [
     "الرجوع إلى قسم المدينة الطبية",
@@ -522,8 +522,8 @@ window.BiomedCityLanguagePairs = Object.freeze([
     "Rotate 90°"
   ],
   [
-    "ترتيب الأجهزة",
-    "Arrange devices"
+    "ترتيب الأجهزة محلياً",
+    "Arrange devices locally"
   ],
   [
     "تسجيل البلاغ التعليمي",
@@ -734,8 +734,8 @@ window.BiomedCityLanguagePairs = Object.freeze([
     "Inspect engineering task"
   ],
   [
-    "فرق الجامعات",
-    "University teams"
+    "تمرين فرق الجامعات (محلي)",
+    "University team simulation (local)"
   ],
   [
     "قائمة المستشفى",

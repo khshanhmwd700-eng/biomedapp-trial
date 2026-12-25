@@ -1,5 +1,5 @@
 window.BiomedLabLanguage?.mount([
-  ["افتح سجل نتائج المرشحات (حساب الاختبار)","Open the filter result register (test account)"],
+  ["افتح سجل نتائج المرشحات في حسابي","Open my filter results"],
   ["أدخل نوع الإشارة وطول النافذة يدويًا؛ المختبر لا يرسل القياسات.","Enter the signal type and window length manually. This lab does not send measurements."],
   [
     "BIOMEDAPP | مختبر المتوسط والوسيط",

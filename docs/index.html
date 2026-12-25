@@ -15,8 +15,8 @@
   <script defer src="./js/calculator-history.js?v=55"></script>
   <script defer src="./js/biomed-language.js?v=365-rank"></script>
   <script defer src="./js/atlas-device-content-en.js?v=164"></script>
-  <script defer src="./js/home-bulletins.js?v=366"></script>
-  <script defer id="atlasMainScript" src="./js/atlas.js?v=366-separate-news"></script>
+  <script defer src="./js/home-bulletins.js?v=370-audit"></script>
+  <script defer id="atlasMainScript" src="./js/atlas.js?v=370-audit"></script>
   <style id="biomed-skip-content-css">
     #biomedSkipLink:not(:focus){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
     #biomedSkipLink:focus{position:fixed;inset-block-start:.5rem;inset-inline-start:.5rem;z-index:45;display:flex;align-items:center;justify-content:center;gap:.45rem;flex-wrap:wrap;max-width:calc(100vw - 1rem);min-height:44px;padding:.4rem .75rem;border-radius:.5rem;background:#10243a;color:#fff;outline:3px solid #f3c777;text-decoration:underline}
@@ -456,7 +456,7 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
         </div>
 
         <footer class="app-footer">
-          <small>معاينة خاصة للموسوعة</small><br>
+          <small>نسخة تجريبية للطلاب</small><br>
           <strong>موسوعة الطب الحياتي</strong> — مرجع علمي وتعليمي مفتوح لطلبة وتخصصات هندسة الطب الحياتي.
           <br />
           تنويه: المحتوى مخصص للأغراض التعليمية والأكاديمية ولا يُعد بديلاً عن التدريب السريري المعتمد أو أدلة التشغيل الصادرة عن الشركات المصنعة.
@@ -507,7 +507,7 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
       </section>
 
       <!-- قسم التنافس والتحديات بين الجامعات -->
-      <section id="universityChallengesSection" style="display: none;">
+      <section id="universityChallengesSection" hidden inert style="display: none;">
         <div class="branch-bar">
           <div class="branch-right-group">
             <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
@@ -792,7 +792,7 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
       </section>
 
       <!-- لوحة إدارة الفريق والحسابات -->
-      <section id="teamHubSection" style="display: none;">
+      <section id="teamHubSection" hidden inert style="display: none;">
         <div class="branch-bar">
           <div class="branch-right-group">
             <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
@@ -1153,18 +1153,18 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
           <h2 class="drawer-group-title" id="drawerGroup-routes">التنقل والاستكشاف</h2>
           <button type="button" class="themed-btn" onclick="goHome()">الرئيسية والأقسام العلمية</button>
           <button type="button" class="themed-btn" onclick="openDevicesTechLimbsSection()">الأجهزة وتقنيات الأطراف</button>
-          <button type="button" class="themed-btn" onclick="openUniversityChallengesSection()">تحديات الجامعات</button>
+          <button type="button" class="themed-btn atlas-routed" hidden onclick="openUniversityChallengesSection()">تحديات الجامعات</button>
           <button type="button" class="themed-btn" onclick="openDictionarySection()">قاموس المصطلحات</button>
           <button type="button" class="themed-btn" onclick="openProjectsSection()">المشاريع والابتكارات</button>
           <button type="button" class="themed-btn" onclick="openLibrarySection()">المكتبة العلمية</button>
-          <button type="button" class="themed-btn" onclick="openArabUniversitiesSection()">جامعات الوطن العربي</button>
+          <button type="button" class="themed-btn atlas-routed" hidden onclick="openArabUniversitiesSection()">جامعات الوطن العربي</button>
           <button type="button" class="themed-btn" onclick="openVirtualLabsSection()">المختبر الافتراضي</button>
           <a href="./lab3d.html" class="themed-btn" style="text-decoration:none;">النمذجة ثلاثية الأبعاد</a>
           <a href="./prosthetics-factory.html" class="themed-btn" style="text-decoration:none;">مصنع الأطراف الصناعية</a>
         </section>
         <section class="drawer-group" data-drawer-group="contribute" aria-labelledby="drawerGroup-contribute">
           <h2 class="drawer-group-title" id="drawerGroup-contribute">المساهمات العلمية</h2>
-          <button type="button" class="themed-btn" onclick="openTeamPrompt()">تقديم مساهمة</button>
+          <button type="button" class="themed-btn atlas-routed" hidden onclick="openTeamPrompt()">تقديم مساهمة</button>
           <button type="button" class="themed-btn" onclick="openDevelopersTeamModal()">إدارة فريق الموسوعة</button>
         </section>
         <section class="drawer-group" data-drawer-group="student" aria-labelledby="drawerGroup-student">
@@ -1178,8 +1178,8 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
         </section>
         <section class="drawer-group" data-drawer-group="account" aria-labelledby="drawerGroup-account">
           <h2 class="drawer-group-title" id="drawerGroup-account">الحساب والدعم</h2>
-          <a class="themed-btn" href="./account.html">ملفي الشخصي</a><a class="themed-btn" href="./account.html#brrank-mine">طلب رتبة بالموسوعة</a>
-          <button type="button" class="themed-btn" onclick="openAccountModal('login');">الحساب (<span id="drawerRoleName">زائر</span>)</button>
+          <a class="themed-btn" href="./account.html">الحساب والملف الشخصي</a><a class="themed-btn" href="./account.html#brrank-mine">طلب رتبة بالموسوعة</a>
+          <span hidden id="drawerRoleName">زائر</span>
           <a class="themed-btn" href="./account.html#ownership">الشهادات والإنجازات</a>
           <button type="button" id="requestRankBtn" hidden class="themed-btn" style="display:none;" onclick="openRankRequestModal()">طلب رتبة جامعية</button>
           <button type="button" id="drawerRequestRankBtn" hidden class="themed-btn" style="display:none;" onclick="openRankRequestModal()">طلب رتبة جامعية</button>
@@ -1197,7 +1197,7 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
         </section>
         <section class="drawer-group" data-drawer-group="management" aria-labelledby="drawerGroup-management">
           <h2 class="drawer-group-title" id="drawerGroup-management">الفريق والإدارة</h2>
-          <button type="button" class="themed-btn" onclick="openTeamHub()">لوحة إدارة الفريق والحسابات</button>
+          <button type="button" class="themed-btn atlas-routed" hidden onclick="openTeamHub()">لوحة إدارة الفريق والحسابات</button>
           <button type="button" class="themed-btn perm-item perm-review" onclick="openPendingModal()">المراجعة والاعتماد (<span id="drawerPendingCount">0</span>)</button>
           <span id="homePendingCount" hidden>0</span>
           <button type="button" class="themed-btn perm-item perm-depts" onclick="openAddDeptModal()">+ قسم جديد</button>
@@ -1205,7 +1205,7 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
           <button type="button" class="themed-btn perm-item perm-edit" onclick="openQuickAddModal()">إضافة محتوى علمي</button>
           <button type="button" class="themed-btn perm-item perm-review" onclick="openActivityLogModal()">سجل نشاطات الفريق</button>
           <button type="button" class="themed-btn perm-item perm-review" onclick="openBroadcastNotificationModal()">إرسال إشعار عام للأعضاء</button>
-          <button type="button" class="themed-btn perm-item perm-super" onclick="openGhModal()">النسخ الاحتياطي وإعدادات GitHub</button>
+          <!-- Legacy GitHub credentials and raw store backup are not exposed in the pilot. -->
         </section>
       </div>
       <div class="drawer-footer-credit">
@@ -1330,7 +1330,7 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
         </div>
         <div class="account-actions">
           <button type="button" id="saveProfileSubmitBtn" class="themed-btn" onclick="handleDirectProfileSaveClick()">حفظ الملف الشخصي</button>
-          <button type="button" class="chip-btn" onclick="openArabUniversitiesSection()">ربط الجامعة والدولة</button>
+          <a class="chip-btn" href="./account.html#asa-panel">توثيق انتسابي الجامعي</a>
           <button type="button" id="profileRequestRankBtn" hidden class="themed-btn" style="display:none;" onclick="openRankRequestModal()">طلب رتبة جامعية</button>
           <button type="button" class="danger-btn perm-item auth-logged-in" onclick="logoutCurrentUser()">تسجيل الخروج</button>
         </div>
@@ -1432,7 +1432,7 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
     </div>
   </div>
 
-  <div id="teamSubmitModal" class="modal-backdrop">
+  <div id="teamSubmitModal" class="modal-backdrop" hidden inert>
     <div class="modal contribution-panel" role="dialog" aria-modal="true" aria-labelledby="teamSubmitTitle">
       <div class="modal-top"><h3 id="teamSubmitTitle">إرسال مقترح أو مسودة للمراجعة العلمية</h3><button type="button" class="themed-btn" aria-label="إغلاق نموذج المقترح" onclick="closeBox('teamSubmitModal')">✕</button></div>
       <p class="contribution-note">يذهب المقترح إلى المراجعة العلمية قبل النشر. أضف مصادر أو روابط تساعد الفريق على التحقق منه.</p>
@@ -1516,24 +1516,7 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
     </div>
   </div>
 
-  <div id="ghModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-top"><h3>النسخ الاحتياطي وإعدادات GitHub</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('ghModal')">✕</button></div>
-      <div class="field"><label for="ghOwner">Owner</label><input type="text" id="ghOwner" value="khshanhmwd700-eng" /></div>
-      <div class="field"><label for="ghRepo">Repo</label><input type="text" id="ghRepo" value="Biomedapp" /></div>
-      <div class="field"><label for="ghBranch">Branch</label><input type="text" id="ghBranch" value="main" /></div>
-      <div class="field"><label for="ghToken">Token (اختياري لرفع نسخة JSON)</label><input type="password" id="ghToken" placeholder="اختياري..." /></div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-        <button type="button" class="themed-btn" onclick="exportBackupJson()">تصدير نسخة JSON</button>
-        <button type="button" class="themed-btn" onclick="document.getElementById('importBackupInput').click()">استيراد نسخة JSON</button>
-        <input type="file" id="importBackupInput" accept=".json" style="display:none;" onchange="importBackupJson(event)" />
-      </div>
-      <div style="display:flex; gap:8px; justify-content:flex-end;">
-        <button type="button" class="themed-btn" onclick="closeBox('ghModal')">إغلاق</button>
-        <button type="button" class="themed-btn" onclick="saveGhConfig()">حفظ</button>
-      </div>
-    </div>
-  </div>
+  <!-- Legacy GitHub credential modal retired; existing local data is unchanged. -->
 
   <script src="./js/vendor/supabase-2.120.1.umd.js"></script>
   <script src="./js/release-config.js"></script>
@@ -1541,10 +1524,10 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
   <script src="./js/database.js?v=36"></script>
   <script src="./js/registration-modes.js?v=365"></script>
   <script src="./js/auth.js?v=365-registration-ranks"></script>
-  <script src="./js/arab-universities.js?v=101"></script>
-  <script src="./js/sections.js?v=193-context-actions"></script>
+  <script src="./js/arab-universities.js?v=370-audit"></script>
+  <script src="./js/sections.js?v=370-audit"></script>
   <script src="./js/student-trash.js?v=41"></script>
-  <script src="./js/app.js?v=166"></script>
+  <script src="./js/app.js?v=370-audit"></script>
   <script src="./js/ultrasound-lab.js?v=20261216b"></script>
   <script src="./js/ux-enhancements.js?v=20261216b"></script>
   <script src="./js/quiz-bank.js?v=191"></script>

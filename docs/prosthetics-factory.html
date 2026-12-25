@@ -196,7 +196,7 @@
     @media(max-width:480px){.wrap{padding:8px;gap:10px}.panel{padding:11px}.training-navigation .btn{flex-basis:100%}.pw-toolbar .btn{flex:1 1 8rem;}}
 
   </style>
-<link rel="icon" sizes="32x32" href="./icon-32.png"><link rel="icon" sizes="64x64" href="./icon-64.png"><meta property="og:image" content="./icon-512.png"><meta name="twitter:image" content="./icon-512.png"><link rel="stylesheet" href="./css/section-back.css?v=151"><script defer src="./js/atlas-return.js?v=1"></script><script defer src="./js/biomed-lab-language.js?v=147"></script><script defer src="./js/prosthetics-factory-language.js?v=214-stage-photo"></script></head>
+<link rel="icon" sizes="32x32" href="./icon-32.png"><link rel="icon" sizes="64x64" href="./icon-64.png"><meta property="og:image" content="./icon-512.png"><meta name="twitter:image" content="./icon-512.png"><link rel="stylesheet" href="./css/section-back.css?v=151"><script defer src="./js/atlas-return.js?v=1"></script><script defer src="./js/biomed-lab-language.js?v=147"></script><script defer src="./js/prosthetics-factory-language.js?v=370"></script></head>
 <body>
   <header class="topbar">
     <h1>مصنع الأطراف الصناعية — التصميم والتصنيع والتركيب والفحص</h1>
@@ -216,20 +216,19 @@
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
         <div>
           <h2 class="panel-title" id="productionTitle" style="margin:0;">محطات التصميم والتصنيع والتركيب والفحص</h2>
-          <div style="font-size:0.84rem; color:var(--muted);">استعرض مراحل العمل بالتسلسل، وحدّد المحطات المنجزة في المحاكاة التعليمية.</div>
+          <div style="font-size:0.84rem; color:var(--muted);">استعرض مراحل العمل بالتسلسل، وحدّد ما راجعته في قائمة محلية ذاتية. هذا ليس دليلاً على إكمال التدريب أو شهادة.</div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn success" onclick="completeNextStage()">إنجاز المحطة التالية</button>
-          <button type="button" class="btn primary" onclick="completeAllStages()">إنجاز جميع المحطات</button>
-          <button type="button" class="btn" onclick="resetStages()">إعادة ضبط المحطات</button>
+          <button type="button" class="btn success" onclick="completeNextStage()">تحديد المحطة التالية كمراجَعة محلياً</button>
+          <button type="button" class="btn" onclick="resetStages()">إعادة ضبط قائمتي المحلية</button>
         </div>
       </div>
 
       <div style="display:flex; justify-content:space-between; font-size:0.85rem; font-weight:800;">
-        <span id="stageCountLabel" role="status" aria-live="polite" aria-atomic="true">المحطات المكتملة: 0 / 0</span>
+        <span id="stageCountLabel" role="status" aria-live="polite" aria-atomic="true">المحطات التي راجعتها: 0 / 0</span>
         <span id="stagePctLabel">0%</span>
       </div>
-      <div class="progress-track" id="factoryProgress" role="progressbar" aria-label="تقدّم محطات المصنع" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="progress-track" id="factoryProgress" role="progressbar" aria-label="تقدّم قائمتي المحلية للمحطات" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
         <div class="progress-fill" id="stageProgressBar"></div>
       </div>
 
@@ -381,7 +380,7 @@
       const pct = total ? Math.round((doneCount / total) * 100) : 0;
 
       const progressLabel = document.getElementById("stageCountLabel");
-      const progressText = `المحطات المكتملة: ${doneCount} / ${total}`;
+      const progressText = `المحطات التي راجعتها: ${doneCount} / ${total}`;
       if (progressLabel.textContent !== progressText) progressLabel.textContent = progressText;
       const progressBar = document.getElementById("factoryProgress");
       progressBar.setAttribute("aria-valuenow", String(pct));
@@ -394,11 +393,11 @@
         <div class="station-card ${st.id === factoryData.activeId ? "active" : ""} ${st.done ? "done" : ""}">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <button type="button" class="btn station-pick" data-stage-index="${idx}" id="factory-stage-label-${idx}" data-stage-action="select" ${isBundledFactoryStage(st) ? "" : "data-no-ui-translation"} ${st.id === factoryData.activeId ? 'aria-current="step"' : ''}>${idx + 1}. ${escapeHtml(st.title)}</button>
-            <span class="badge ${st.done ? "done" : ""}">${st.done ? "مركّب ✓" : "بانتظار التركيب"}</span>
+            <span class="badge ${st.done ? "done" : ""}">${st.done ? "رُوجعت ✓" : "بانتظار المراجعة"}</span>
           </div>
           <p ${isBundledFactoryStage(st) ? "" : "data-no-ui-translation"} style="margin:6px 0 8px; font-size:0.84rem; color:var(--muted);">${escapeHtml(st.desc)}</p>
           <button type="button" class="btn ${st.done ? "" : "primary"}" style="padding:5px 10px; font-size:0.78rem;" data-stage-index="${idx}" data-stage-action="toggle" aria-pressed="${Boolean(st.done)}" aria-describedby="factory-stage-label-${idx}">
-            ${st.done ? "إلغاء التركيب" : "تركيب هذه المحطة فوق السابق"}
+            ${st.done ? "إلغاء تحديد المراجعة" : "تحديد هذه المحطة كمراجَعة"}
           </button>
         </div>
       `).join("");
@@ -485,13 +484,9 @@
       renderFactory();
     }
 
-    function completeAllStages() {
-      factoryData.stages.forEach((s) => { s.done = true; });
-      saveFactoryData();
-      renderFactory();
-    }
-
     function resetStages() {
+      const en = document.documentElement.lang.startsWith("en");
+      if (!confirm(en ? "Reset your local stage checklist?" : "إعادة ضبط قائمتك المحلية للمحطات؟")) return;
       factoryData.stages.forEach((s) => { s.done = false; });
       factoryData.activeId = factoryData.stages[0].id;
       saveFactoryData();

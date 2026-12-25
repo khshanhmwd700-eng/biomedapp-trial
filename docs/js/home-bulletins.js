@@ -16,7 +16,7 @@ window.BiomedHomeBulletins=(()=>{
   const retry=btn(form,tr('تحقق من الحفظ','Check save'),()=>void readback());retry.hidden=true;
   const cancel=btn(form,tr('إلغاء','Cancel'),()=>{if(!busy&&!pending)close()});
   const feedback=add(editorHost,'p');feedback.className='bioNewsTickerFeedback';feedback.setAttribute('role','status');feedback.hidden=true;
-  let generation=0,rows=[],actor=null,owner=false,busy=false,pending=null,draft=null;
+  let generation=0,rows=[],actor=null,owner=false,busy=false,pending=null,draft=null,openRequested=new URLSearchParams(location.search).get("ownerNews")==="1";
   const speak=t=>{feedback.textContent=t;feedback.hidden=!t};
   const sync=()=>{save.disabled=busy||!!pending;title.readOnly=body.readOnly=busy||!!pending;visibility.disabled=cancel.disabled=busy||!!pending;retry.hidden=!pending;retry.disabled=busy};
   const close=()=>{if(busy||pending)return;form.hidden=true;draft=null;speak('')};
@@ -42,13 +42,13 @@ window.BiomedHomeBulletins=(()=>{
    try{
     const [list,allowed]=await Promise.all([getFeed(id),getOwner(id)]);
     if(g!==generation||await user()!==id||g!==generation)return false;
-    rows=list;owner=allowed;render();if(!owner){form.hidden=true;draft=null}
+    rows=list;owner=allowed;render();if(!owner){form.hidden=true;draft=null}else if(openRequested){openRequested=false;const url=new URL(location.href);url.searchParams.delete("ownerNews");try{history.replaceState(null,"",url.pathname+url.search+url.hash)}catch{};void open(null,true)}
     return true;
    }catch{if(g===generation){rows=[];owner=false;addButton.hidden=true;host.replaceChildren();add(host,'p',tr('تعذّر تحميل الأخبار الآن.','Could not load news.'));form.hidden=true;}return false}
   }
-  async function open(item=null){
+  async function open(item=null,alreadyLoaded=false){
    if(busy||pending)return;
-   if(!await load()||!owner)return;
+   if((!alreadyLoaded&&!await load())||!owner)return;
    if(item){item=rows.find(x=>x.id===item.id&&x.revision===item.revision);if(!item){speak(tr('تغيّر الخبر؛ افتحه مرة ثانية.','The news changed. Open it again.'));return}}
    closeTicker?.();
    draft={id:item?.id||crypto.randomUUID(),expected_revision:item?.revision||0};

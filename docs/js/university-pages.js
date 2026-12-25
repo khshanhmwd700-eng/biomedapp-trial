@@ -34,7 +34,7 @@ function image(parent,x,kind){if(!x||!str(x.path)||!str(x.attribution))return;co
  const f=el('figure'),im=el('img');im.className='university-'+kind;im.alt=kind==='logo'?t('شعار معتمد','Approved logo'):t('صورة مبنى معتمدة','Approved building photo');im.src=location.pathname.replace(/\/[^/]*$/,'')+x.path;im.addEventListener('error',()=>f.remove(),{once:true});f.append(im,el('figcaption',x.attribution));parent.append(f)}
 function item(parent,label,value){const p=el('p');p.append(el('strong',label+': '),document.createTextNode(value));parent.append(p)}
 const office=x=>x?.appointed?(str(x.name,80)&&x.name?x.name:t('مكلّف؛ الاسم غير منشور بموافقة','Appointed; name not publicly consented')):t('لا تكليف مثبت','No current appointment');
-function archive(parent){const c=card(parent,t('نتائج الدوري وأرشيف المواسم','League results and archive'));const a=el('a',t('عرض النتائج الرسمية وأرشيف المواسم','View official results and season archive'));a.href='./university-results.html';c.append(a);}
+function archive(parent){const c=card(parent,t('نتائج الدوري وأرشيف المواسم','League results and archive'));const a=el('a',t('عرض النتائج الرسمية وأرشيف المواسم','View official results and season archive'));a.href='./university-results.html?from=directory';c.append(a);}
 async function read(u){const g=++epoch,p=e('up-detail');p.replaceChildren();if(!id(u))return;say(t('جارٍ قراءة صفحة الجامعة…','Loading university page…'));try{
  const x=await rpc('biomedapp_university_pages_v1',{op:'read',university_id:u},g);
  if(x.id!==u||!str(x.name_ar)||!Array.isArray(x.programs)||!Array.isArray(x.projects)||!Array.isArray(x.news)||!Number.isInteger(x.member_count)||!Number.isInteger(x.project_count))throw Error();

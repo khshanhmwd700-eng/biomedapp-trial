@@ -1,5 +1,5 @@
 window.BiomedLabLanguage?.mount([
-  ["افتح سجل نتائج اتزان الحمل (حساب الاختبار)", "Open the load balance result register (test account)"],
+  ["افتح سجل نتائج اتزان الحمل في حسابي", "Open my load balance results"],
   ["أدخل موقعي أ وب يدويًا؛ المختبر لا يرسل القراءات.", "Enter positions A and B manually; this lab does not send readings."],
   [
     "العودة إلى مصنع الأطراف",

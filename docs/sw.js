@@ -1,14 +1,27 @@
 /* BIOMEDAPP v354 public offline education only. No account/session/owner/private caches. */
-const CACHE_NAME='biomed-encyclopedia-v354-public-education';
+const CACHE_NAME='biomed-encyclopedia-v370-public-education';
 const SCOPE=new URL(self.registration.scope);
 const absolute=p=>new URL(p,SCOPE).href;
-const ASSETS={"core":["offline-education.html","offline-education.css","offline-education.js","js/scientific-content-en.js?v=184","js/scientific-assistant-local.js?v=184","js/catalogue-photos.js?v=200","assets/brand/entry-app-192-v70.png","assets/brand/entry-app-512-v70.png","manifest.json"],"groups":{"scientific-assistant.html":["css/section-back.css?v=151","js/atlas-return.js?v=102","js/scientific-assistant-language.js?v=140","js/scientific-assistant-local.js?v=184","js/scientific-assistant.js?v=139","js/scientific-content-en.js?v=184","preview-records.css","scientific-assistant.html"],"beam-bending-lab.html":["beam-bending-lab.html","css/section-back.css?v=151","js/atlas-return.js?v=1","js/beam-bending-core.mjs","js/beam-bending-lab-language.js?v=142","js/beam-bending-lab.mjs?v=reset125","js/biomed-lab-language.js?v=142","vendor/three/three.module.min.js"],"common-mode-noise-lab.html":["common-mode-noise-lab.html","css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/common-mode-noise-lab-language.js?v=142"],"prosthetics-joint-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/prosthetics-joint-lab-language.js?v=208","prosthetics-joint-lab.html"],"prosthetics-load-balance-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/prosthetics-load-balance-lab-language.js?v=216-balance-entry","prosthetics-load-balance-lab.html"],"prosthetics-fixture-check.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=145","js/prosthetics-fixture-check-language.js?v=145","prosthetics-fixture-check.html"],"quantizer-range-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/quantizer-range-lab-language.js?v=142","quantizer-range-lab.html"],"sampling-twins-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/sampling-twins-lab-language.js?v=142","sampling-twins-lab.html"],"sensor-calibration-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/sensor-calibration-lab-language.js?v=142","sensor-calibration-lab.html"],"signal-transients-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/signal-transients-lab-language.js?v=214","signal-transients-lab.html"]},"photos":["assets/photos/review/ankle-foot-orthosis.jpg","assets/photos/review/audiometer.jpg","assets/photos/review/balance.jpg","assets/photos/review/infrared-thermometer.jpg","assets/photos/review/lab-incubator.jpg","assets/photos/review/ph-meter.jpg","assets/photos/review/smart-wheelchair.jpg","assets/photos/review/vernier-caliper.jpg","assets/photos/v188-device-03.webp","assets/photos/v188-device-05.webp","assets/photos/v188-device-06.webp","assets/photos/v188-device-11.webp","assets/photos/v188-device-17.webp","assets/photos/v188-device-20.webp","assets/photos/v188-device-21.webp","assets/photos/v188-device-22.webp","assets/photos/v191-device-19.webp","assets/photos/v192-device-12.webp","assets/photos/v192-device-13.webp","assets/photos/v192-device-23.webp","assets/photos/v200-device-04.webp"]};
+const ASSETS={"core":["offline-education.html","offline-education.css","offline-education.js","js/scientific-content-en.js?v=184","js/scientific-assistant-local.js?v=184","js/catalogue-photos.js?v=200","assets/brand/entry-app-192-v70.png","assets/brand/entry-app-512-v70.png","manifest.json"],"groups":{"scientific-assistant.html":["css/section-back.css?v=151","js/atlas-return.js?v=102","js/scientific-assistant-language.js?v=140","js/scientific-assistant-local.js?v=184","js/scientific-assistant.js?v=139","js/scientific-content-en.js?v=184","preview-records.css","scientific-assistant.html"],"beam-bending-lab.html":["beam-bending-lab.html","css/section-back.css?v=151","js/atlas-return.js?v=1","js/beam-bending-core.mjs","js/beam-bending-lab-language.js?v=142","js/beam-bending-lab.mjs?v=reset125","js/biomed-lab-language.js?v=142","vendor/three/three.module.min.js"],"common-mode-noise-lab.html":["common-mode-noise-lab.html","css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/common-mode-noise-lab-language.js?v=142"],"prosthetics-joint-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/prosthetics-joint-lab-language.js?v=370","prosthetics-joint-lab.html"],"prosthetics-load-balance-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/prosthetics-load-balance-lab-language.js?v=370","prosthetics-load-balance-lab.html"],"prosthetics-fixture-check.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=145","js/prosthetics-fixture-check-language.js?v=145","prosthetics-fixture-check.html"],"quantizer-range-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/quantizer-range-lab-language.js?v=142","quantizer-range-lab.html"],"sampling-twins-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/sampling-twins-lab-language.js?v=142","sampling-twins-lab.html"],"sensor-calibration-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/sensor-calibration-lab-language.js?v=142","sensor-calibration-lab.html"],"signal-transients-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=142","js/signal-transients-lab-language.js?v=370","signal-transients-lab.html"]},"photos":["assets/photos/review/ankle-foot-orthosis.jpg","assets/photos/review/audiometer.jpg","assets/photos/review/balance.jpg","assets/photos/review/infrared-thermometer.jpg","assets/photos/review/lab-incubator.jpg","assets/photos/review/ph-meter.jpg","assets/photos/review/smart-wheelchair.jpg","assets/photos/review/vernier-caliper.jpg","assets/photos/v188-device-03.webp","assets/photos/v188-device-05.webp","assets/photos/v188-device-06.webp","assets/photos/v188-device-11.webp","assets/photos/v188-device-17.webp","assets/photos/v188-device-20.webp","assets/photos/v188-device-21.webp","assets/photos/v188-device-22.webp","assets/photos/v191-device-19.webp","assets/photos/v192-device-12.webp","assets/photos/v192-device-13.webp","assets/photos/v192-device-23.webp","assets/photos/v200-device-04.webp"]};
 
 const roots=new Set([absolute('./'),absolute('index.html')]);
 const groupEntries=Object.entries(ASSETS.groups);
 const pageAliases=new Map();
 for(const p of ['offline-education.html',...Object.keys(ASSETS.groups)]){
  const key=absolute(p);pageAliases.set(key,key);pageAliases.set(absolute(p.replace(/\.html$/,'')),key);
+}
+// Allow benign navigation metadata only on the already approved public reader/simulation routes.
+function publicNavigation(url){
+ if(url.origin!==SCOPE.origin||url.username||url.password)return null;
+ const key=new URL(url.href); key.search='';key.hash='';
+ if(!roots.has(key.href)&&!pageAliases.has(key.href))return null;
+ const rules={rev:/^[A-Za-z0-9._-]{1,40}$/,bioFrom:/^(?:[0-9]|12|13|14)$/,bioPanel:/^reading$/,bioRef:/^[A-Za-z0-9._:/() -]{1,120}$/};
+ const seen=new Set();
+ for(const [name,value] of url.searchParams){
+  if(!Object.prototype.hasOwnProperty.call(rules,name)||seen.has(name)||!rules[name].test(value))return null;
+  seen.add(name);
+ }
+ return key.href;
 }
 const staticURLs=new Set([...ASSETS.core,...ASSETS.photos,...groupEntries.flatMap(([,v])=>v)].map(absolute));
 function responseValid(res,url){
@@ -64,11 +77,12 @@ self.addEventListener('fetch',event=>{
  if(req.method!=='GET'||req.headers.has('authorization')||req.headers.has('range')||req.headers.has('cookie'))return;
  const url=new URL(req.url);
  if(url.origin!==SCOPE.origin)return;
- if(req.mode==='navigate'&&(roots.has(url.href)||pageAliases.has(url.href))){
+ const navigationKey=req.mode==='navigate'?publicNavigation(url):null;
+ if(navigationKey){
   event.respondWith((async()=>{
    try{return await fetch(req);}catch{
     const cache=await caches.open(CACHE_NAME);
-    if(pageAliases.has(url.href)){const page=pageAliases.get(url.href);const saved=await cache.match(page);if(saved)return saved;}
+    if(pageAliases.has(navigationKey)){const page=pageAliases.get(navigationKey);const saved=await cache.match(page);if(saved)return saved;}
     return (await cache.match(absolute('offline-education.html')))||Response.error();
    }
   })());return;
@@ -117,7 +131,7 @@ self.addEventListener("notificationclick", (event) => {
   let targetUrl=self.registration.scope;
   try {
     const target=new URL(rawUrl,self.registration.scope);
-    if(roots.has(target.href)||pageAliases.has(target.href))targetUrl=target.href;
+    if(publicNavigation(target))targetUrl=target.href;
   }catch{}
 
   event.waitUntil(

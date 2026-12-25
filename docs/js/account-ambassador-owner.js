@@ -12,13 +12,13 @@
    epoch++;busy=false;allowed=false;queue=[];e('panel').hidden=true;e('queue').replaceChildren();
    say('');
   }
-  async function rpc(s,g,cmd){
+  async function rpc(s,g,cmd,metadata=false){
    await verify(s);if(!guard(s,g))throw Error();
-   const r=await s.client.rpc('biomedapp_university_network',{cmd});
+   const r=await s.client.rpc(metadata?'biomedapp_owner_university_review_metadata_v1':'biomedapp_university_network',{cmd});
    if(!guard(s,g)||r.error)throw Error();
    return r.data;
   }
-  const queueOK=rows=>Array.isArray(rows)&&rows.length<=100&&new Set(rows.map(x=>x?.id)).size===rows.length&&rows.every(x=>x&&Object.keys(x).sort().join()==='created_at,id,member_id,university'&&id(x.id)&&id(x.member_id)&&id(x.university)&&typeof x.created_at==='string'&&Number.isFinite(Date.parse(x.created_at)));
+  const queueOK=rows=>Array.isArray(rows)&&rows.length<=100&&new Set(rows.map(x=>x?.id)).size===rows.length&&rows.every(x=>x&&Object.keys(x).sort().join()==='created_at,id,member_id,member_name,university,university_name'&&id(x.id)&&id(x.member_id)&&id(x.university)&&typeof x.member_name==='string'&&x.member_name.length<=100&&typeof x.university_name==='string'&&x.university_name.length<=200&&typeof x.created_at==='string'&&Number.isFinite(Date.parse(x.created_at)));
   function deadline(value){
    const t=new Date(value),limit=new Date();
    limit.setFullYear(limit.getFullYear()+1);
@@ -30,7 +30,7 @@
    if(!queue.length)node(list,'li','ماكو ترشيحات بانتظار المراجعة.');
    for(const row of queue){
     const li=node(list,'li');
-    node(li,'p','معرّف الطلب: '+row.id+' · معرّف الجامعة: '+row.university);
+    node(li,'p',row.member_name+' · '+row.university_name);
     const label=node(li,'label','نهاية التكليف (توقيت جهازك)');const ends=node(label,'input');ends.type='datetime-local';
     const appoint=node(li,'button','تعيين السفير');appoint.type='button';
     appoint.onclick=()=>{
@@ -49,7 +49,7 @@
    if(allowed)say('جاري التحقق…');
    try{
     // A prior successful queue read is not standing authority. Reconfirm before each mutation.
-    const before=await rpc(s,g,{op:'review_queue'});
+    const before=(await rpc(s,g,{op:'ambassador'},true))?.pending;
     if(!queueOK(before))throw Error();
     allowed=true;e('panel').hidden=false;
     if(!cmd){paint(before);say('هذه قائمة المراجعة الخاصة بالمالك.');return;}
@@ -57,7 +57,7 @@
     const target=before.find(x=>x.id===cmd.application_id);
     let receipt=null;
     try{receipt=await rpc(s,g,cmd)}catch{}
-    const after=await rpc(s,g,{op:'review_queue'});
+    const after=(await rpc(s,g,{op:'ambassador'},true))?.pending;
     if(!queueOK(after))throw Error();
     paint(after);
     const absent=!after.some(x=>x.id===cmd.application_id);
@@ -72,3 +72,4 @@
   return {clear,load:()=>run()};
  };
 })();
+

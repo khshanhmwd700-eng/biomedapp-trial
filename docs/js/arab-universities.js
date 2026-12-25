@@ -702,42 +702,11 @@
   }
 
   window.openArabUniversitiesSection = async function () {
-    ["accountModal", "drawerBackdrop"].forEach((id) => {
-      if (typeof closeBox === "function") {
-        closeBox(id);
-      } else {
-        const box = document.getElementById(id);
-        if (box) {
-          box.classList.remove("open");
-          if (id === "drawerBackdrop") box.style.display = "";
-        }
-      }
-    });
-
-    const sectionIds = [
-      "homeSection",
-      "devicesTechLimbsSection",
-      "universityChallengesSection",
-      "branchSection",
-      "itemDetailSection",
-      "dictionarySection",
-      "projectsSection",
-      "librarySection",
-      "virtualLabsSection",
-      "overviewSection",
-      "teamHubSection",
-      "arabUniversitiesSection",
-      "supportRightsSection"
-    ];
-    sectionIds.forEach((id) => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.style.display = id === "arabUniversitiesSection" ? "block" : "none";
-    });
-
-    window.prefillFromCurrentUserProfile();
-    await window.loadArabUniversitiesHub(true);
-    document.getElementById("arabUniversitiesSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (typeof closeBox === "function") {
+      closeBox("accountModal");
+      closeBox("drawerBackdrop");
+    }
+    window.location.assign("./index.html#section=6");
   };
 
   window.openUniversitiesHub = window.openArabUniversitiesSection;
@@ -751,20 +720,9 @@
       return;
     }
 
-    const actionEl = ev.target?.closest?.("button, a");
-    if (actionEl) {
-      const btnText = (actionEl.textContent || "").trim();
-      const onClickAttr = actionEl.getAttribute("onclick") || "";
-      if (
-        btnText.includes("ربط الجامعة والدولة") ||
-        btnText.includes("ربط الجامعة") ||
-        onClickAttr.includes("ArabUniversities") ||
-        onClickAttr.includes("UniversitiesHub")
-      ) {
-        ev.preventDefault();
-        window.openArabUniversitiesSection();
-      }
-    }
+    // Canonical links retain their own explicit destinations. Do not hijack
+    // all university-related labels or open the retired local section.
+
   });
 
   // ✅ تم حذف setInterval (كان يعيد رسم الشبكة كل ثانية)
