@@ -300,6 +300,10 @@
  #bioAtlas [data-classroom-access] input[readonly]{direction:ltr;font-variant-numeric:tabular-nums}
  #bioAtlas [data-classroom-access] [role=status]{min-height:1.5em;color:var(--aqua);font-weight:600}
  #bioAtlas [data-classroom-access] small{display:block;margin:8px 0;line-height:1.6}
+ #bioAtlas [data-classroom-access] pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.8;max-width:100%;margin:8px 0}
+ @media screen{#bioClassroomPrint{display:none!important}}
+ @media print{body.bioClassroomPrinting > :not(#bioClassroomPrint){display:none!important}body.bioClassroomPrinting #bioClassroomPrint{display:block!important;color:#111!important;background:white!important;margin:0;padding:20px;font:14pt sans-serif}body.bioClassroomPrinting #bioClassroomPrint pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.7}}
+
 
  #bioWelcome{box-sizing:border-box;width:min(470px,94vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #bfd9df;border-radius:24px;padding:clamp(20px,4vw,34px);margin:auto;background:linear-gradient(150deg,#dcf5f1,transparent 210px),#fff;color:#102b4b;font:inherit;text-align:right;line-height:1.85;box-shadow:0 26px 90px #061a3840;overflow-wrap:anywhere}
  #bioWelcome::backdrop{background:linear-gradient(130deg,#081b38eb,#073e50c9);backdrop-filter:blur(7px)}
@@ -1121,7 +1125,7 @@
  void refreshTicker();void bulletinModule?.load();
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!introHero.hidden){if(!tickerSaving)void refreshTicker({preserveDraft:true});void bulletinModule?.load();}});
  const homeLabels={1:'المدينة الطبية',2:'المختبرات الهندسية',5:'حقيبة الطالب'};
- const shelfNotes={1:'جولة تعليمية في الأقسام',11:'قاعات خاصة بالدعوات والواجبات',5:'ملاحظاتك ومفضّلاتك'};
+ const shelfNotes={1:'جولة تعليمية في الأقسام',11:'قاعات خاصة • محاضرات وملفات وواجبات',5:'ملاحظاتك ومفضّلاتك'};
  const homeDefault=navSets.filter(g=>['knowledge','practice','community'].includes(g.key))
   .map(g=>[g.key,[...g.ids.map(String),...(g.key==='practice'?['lab3d']:[])]]);
  let homeArrangement=null, homeLayoutEditable=false,homeLayoutEpoch=0;
@@ -1872,7 +1876,7 @@
    return !!getRoleMeta(p.role)?.[permission] && !!window[permission]?.();
   }catch{return false}
  }
- descriptions[11]='قاعات خاصة بالدعوات والواجبات والتقييم • تجريبي';
+ descriptions[11]='قاعات خاصة بالدعوات والمحاضرات والواجبات والملفات النصية • تجريبي';
  descriptions[12]='تتبّع مبدأ العمل والمكونات ومهمة المهندس في كل جهاز.';
  descriptions[13]='اختر المكونات واستكشف النماذج التعليمية ضمن المصنع.';
  async function classroom(){
@@ -1991,10 +1995,149 @@
    if(!found||found.grade!==grade||(found.feedback??'')!==comment)throw Error();
    pendingGrades.delete(a.id);await room(x,rows,t.id);return 'تأكد تسجيل الدرجة والملاحظات.';
   }
+  async function materialCall(cmd){
+   const {data,error}=await sbClient.rpc('biomedapp_classroom_materials_v1',{cmd});
+   if(error||data==null||!active())throw Error();return data;
+  }
+  const localDate=v=>{if(!v)return '';const t=new Date(v);return Number.isFinite(t.getTime())?new Date(t.getTime()-t.getTimezoneOffset()*60000).toISOString().slice(0,16):''};
+  const safeFileName=name=>String(name||'lecture').replace(/[^\p{L}\p{N} _.-]/gu,'_').slice(0,80)+'.txt';
+  function downloadText(filename,text){
+   const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');
+   a.href=url;a.download=filename;a.hidden=true;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }
+  function printLecture(lecture){
+   document.getElementById('bioClassroomPrint')?.remove();
+   const print=node(document.body,'article');print.id='bioClassroomPrint';print.dir=document.documentElement.dir||'rtl';
+   node(print,'h1',lecture.title);node(print,'p','BIOMEDAPP • '+(lecture.starts_at?new Date(lecture.starts_at).toLocaleString('ar-IQ'):'محاضرة مكتوبة'));
+   node(print,'pre',lecture.body);document.body.classList.add('bioClassroomPrinting');
+   const cleanup=()=>{print.remove();document.body.classList.remove('bioClassroomPrinting')};
+   window.addEventListener('afterprint',cleanup,{once:true});setTimeout(cleanup,120000);
+   window.print();
+  }
+  async function readTextFile(file,maxBytes=65536){
+   if(!file||!/[.]txt$/i.test(file.name)||file.size<1||file.size>maxBytes||file.name.length>124||!/^[\p{L}\p{N}][\p{L}\p{N} _().-]{0,119}[.]txt$/iu.test(file.name))throw Error('txt-only');
+   const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()).replace(/\r\n?/g,'\n');
+   if(!text||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u.test(text)||new TextEncoder().encode(text).length>maxBytes)throw Error('invalid-text');
+   return text;
+  }
+  async function textHash(text){
+   const bytes=new TextEncoder().encode(text),hash=await crypto.subtle.digest('SHA-256',bytes);
+   return {bytes:bytes.length,sha:Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('')};
+  }
+  const lectureDrafts=new Map();
+  function lectureFields(form,old=null){
+   const title=field(form,'عنوان المحاضرة',old?.title||''),text=field(form,'شرح المحاضرة',old?.body||'','textarea');
+   title.maxLength=180;text.maxLength=12000;
+   const date=field(form,'موعد المحاضرة الاختياري',localDate(old?.starts_at),'datetime-local'),duration=field(form,'المدة بالدقائق',old?.duration??60,'number');duration.min='15';duration.max='240';duration.step='1';
+   return ()=>{
+    const starts=date.value?new Date(date.value):null,minutes=Number(duration.value);
+    if(title.value.trim().length<2||text.value.trim().length<2||text.value.length>12000||starts&&(!Number.isFinite(starts.getTime())||!Number.isInteger(minutes)||minutes<15||minutes>240))return null;
+    return {title:title.value.trim(),body:text.value,starts_at:starts?starts.toISOString():null,duration:starts?minutes:null};
+   };
+  }
+  async function lectureList(x,expected=null){
+   const list=await materialCall({op:'list',room:x.id});
+   if(list.actor!==who||list.room!==x.id||typeof list.teacher!=='boolean'||!Array.isArray(list.items)||expected&&!list.items.some(expected))throw Error();
+   body.replaceChildren();action(body,'العودة إلى القاعة',()=>room(x),backIcon).classList.add('bioAtlasBack');
+   node(body,'h3','المحاضرات والملفات الدراسية');userText(body,'p',x.subject);
+   node(body,'p','المحاضرات المكتوبة ومواعيدها والملفات النصية خاصة بأعضاء هذه القاعة. البث المباشر ورفع PDF الأصلي غير مفعّلين.');
+   if(!list.items.length)node(body,'p','لا توجد محاضرات متاحة بعد.');
+   for(const l of list.items){
+    const card=node(body,'section');userText(card,'h3',l.title);
+    if(l.starts_at)userText(card,'p',new Date(l.starts_at).toLocaleString(document.documentElement.lang==='en'?'en-GB':'ar-IQ')+' • '+l.duration+' دقيقة');
+    else node(card,'p','محاضرة مكتوبة دون موعد محدد');
+    node(card,'p',l.visible?'منشورة للأعضاء':'مسودة مخفية');
+    node(card,'small','عدد الملفات: '+l.file_count);
+    action(card,'فتح المحاضرة',()=>lectureView(x,l.id));
+   }
+   if(list.teacher&&!list.closed){
+    const form=node(body,'details');form.open=true;node(form,'summary','إضافة محاضرة جديدة');
+    const draft=lectureDrafts.get(x.id);const fields=lectureFields(form,draft||null);
+    const save=async visible=>{
+     const values=fields();if(!values)return 'أكمل عنوان المحاضرة وشرحها والموعد إذا حددته.';
+     lectureDrafts.set(x.id,values);const data={op:'create',room:x.id,...values,visible};
+     const key='lecture:'+x.id,res=await materialCall({...data,request:request(key,data)});
+     if(res.ok!==true||!res.id)throw Error();
+     lectureDrafts.delete(x.id);try{await lectureList(x,l=>l.id===res.id&&l.title===values.title&&l.visible===visible)}catch(e){lectureDrafts.set(x.id,values);throw e}
+     requests.delete(key);return 'تم تأكيد حفظ المحاضرة من الخادم.';
+    };
+    action(form,'نشر المحاضرة للأعضاء',()=>save(true));
+    action(form,'حفظ مسودة المحاضرة',()=>save(false));
+   }
+   action(body,'تحديث المحاضرات',()=>lectureList(x));
+  }
+  async function lectureView(x,id,expected=null){
+   const l=await materialCall({op:'read',room:x.id,lecture:id});
+   if(l.id!==id||!Array.isArray(l.files)||expected&&!expected(l))throw Error();
+   body.replaceChildren();action(body,'العودة إلى المحاضرات',()=>lectureList(x),backIcon).classList.add('bioAtlasBack');
+   userText(body,'h3',l.title);
+   if(l.starts_at)userText(body,'p',new Date(l.starts_at).toLocaleString(document.documentElement.lang==='en'?'en-GB':'ar-IQ')+' • '+l.duration+' دقيقة');
+   node(body,'small',l.visible?'منشورة للأعضاء':'مسودة مخفية');
+   const content=node(body,'section');userText(content,'pre',l.body);
+   button(content,'تنزيل نص المحاضرة',()=>downloadText(safeFileName(l.title),l.title+'\n\n'+l.body));
+   button(content,'طباعة المحاضرة أو حفظها PDF محلياً',()=>printLecture(l));
+   if(l.teacher&&!l.closed){
+    const edit=node(body,'details');node(edit,'summary','تعديل المحاضرة');const values=lectureFields(edit,l);
+    action(edit,'حفظ تعديل المحاضرة',async()=>{
+     const fields=values();if(!fields)return 'أكمل بيانات المحاضرة.';
+     const res=await materialCall({op:'edit',room:x.id,lecture:l.id,version:l.version,...fields,visible:l.visible});
+     if(res.ok!==true||res.id!==l.id)throw Error();
+     await lectureView(x,l.id,v=>v.version===res.version&&v.title===fields.title&&v.body===fields.body);
+     return 'تأكد حفظ إصدار المحاضرة.';
+    });
+    action(body,l.visible?'إخفاء المحاضرة عن الطلاب':'نشر المحاضرة للأعضاء',async()=>{
+     if(!confirm(l.visible?'إخفاء المحاضرة وملفاتها عن الطلاب مع إبقاء السجل؟':'نشر المحاضرة وملفاتها المرئية لأعضاء القاعة؟'))return '';
+     const out=await materialCall({op:'visibility',room:x.id,lecture:l.id,version:l.version,visible:!l.visible});
+     if(out.ok!==true)throw Error();await lectureView(x,l.id,v=>v.visible===!l.visible&&v.version===out.version);return 'تم تأكيد حالة المحاضرة.';
+    });
+   }
+   if(l.teacher){
+    const history=node(body,'details');node(history,'summary','سجل إصدارات المحاضرة');const versions=node(history,'div');
+    action(history,'عرض الإصدارات السابقة',async()=>{
+     const rows=validList(await materialCall({op:'versions',room:x.id,lecture:l.id}));
+     versions.replaceChildren();for(const v of rows){const item=node(versions,'details');userText(item,'summary','إصدار '+v.version+' • '+v.title);userText(item,'pre',v.body)}
+    });
+   }
+   const files=node(body,'section');node(files,'h3','ملفات المحاضرة');
+   if(!l.files.length)node(files,'p','لا توجد ملفات مرتبطة بهذه المحاضرة.');
+   for(const f of l.files){
+    const row=node(files,'section');userText(row,'strong',f.filename);node(row,'p',Math.ceil(f.bytes/1024)+' KB • '+(f.visible?'متاح':'مخفي'));
+    const preview=node(row,'div');
+    action(row,'قراءة الملف النصي',async()=>{
+     const file=await materialCall({op:'file_read',room:x.id,lecture:l.id,file:f.id});
+     if(file.id!==f.id||file.type!=='text/plain'||file.filename!==f.filename||typeof file.content!=='string')throw Error();
+     const checked=await textHash(file.content);
+     if(checked.bytes!==file.bytes||checked.sha!==file.sha||file.sha!==f.sha||!active()||!preview.isConnected)throw Error();
+     preview.replaceChildren();userText(preview,'pre',file.content);
+     button(preview,'تنزيل الملف TXT',()=>downloadText(file.filename,file.content));
+     return 'تمت قراءة النص والتحقق من بصمته.';
+    });
+    if(l.teacher&&!l.closed)action(row,f.visible?'إخفاء الملف':'إعادة إظهار الملف',async()=>{
+     if(!confirm(f.visible?'إخفاء الملف عن الطلاب مع الاحتفاظ به؟':'إظهار الملف لأعضاء القاعة؟'))return '';
+     const out=await materialCall({op:'file_visibility',room:x.id,lecture:l.id,file:f.id,visible:!f.visible});
+     if(out.ok!==true)throw Error();await lectureView(x,l.id,v=>v.files.some(k=>k.id===f.id&&k.visible===!f.visible));return 'تأكد تحديث حالة الملف.';
+    });
+   }
+   if(l.teacher&&!l.closed){
+    const form=node(files,'details');form.open=true;node(form,'summary','إضافة ملف نصي للمحاضرة');
+    const input=field(form,'اختر ملف TXT بترميز UTF-8','','file');input.accept='.txt,text/plain';
+    node(form,'small','حتى ٦٤ كيلوبايت للملف، ١٠ ملفات للمحاضرة. يُحفظ النص فقط ببصمة SHA-256. ملفات PDF الأصلية والملفات الثنائية غير مفعّلة لحين ربط الفاحص.');
+    action(form,'حفظ الملف في المحاضرة',async()=>{
+     let text,file=input.files?.[0];try{text=await readTextFile(file)}catch{return 'اختر ملف TXT صالحاً بترميز UTF-8 وحجم لا يتجاوز ٦٤ كيلوبايت.'}
+     const checksum=await textHash(text),data={op:'file_add',room:x.id,lecture:l.id,filename:file.name,content:text},key='lecture-file:'+l.id;
+     const out=await materialCall({...data,request:request(key,data)});
+     if(out.ok!==true||out.bytes!==checksum.bytes||out.sha!==checksum.sha)throw Error();
+     await lectureView(x,l.id,v=>v.files.some(f=>f.id===out.id&&f.sha===out.sha&&f.filename===file.name));requests.delete(key);
+     return 'تأكد حفظ الملف النصي وبصمته في القاعة.';
+    });
+   }
+  }
   async function room(x,loaded=null,answerTask=null){
    const rows=loaded??validList(await call({op:'tasks',id:x.id,...(answerTask?{answer_task:answerTask}:{})}));
    body.replaceChildren();action(body,'العودة إلى قاعاتي',()=>list(),backIcon).classList.add('bioAtlasBack');
    userText(body,'h3',x.subject);userText(body,'p',[x.university,x.department,x.stage].join(' • '));
+   action(body,'المحاضرات والملفات الدراسية',()=>lectureList(x));
+   node(body,'h3','الواجبات والتسليمات');
    const closed=x.closed||!x.teacherAvailable||rows.some(t=>t.closed);
    if(closed)node(body,'p','القاعة مغلقة للتسليم حالياً؛ السجلات السابقة محفوظة.').className='notice';
    if(x.teacher){
@@ -2044,6 +2187,12 @@
     if(!x.teacher&&!closed&&Date.parse(t.due)>Date.now()){
      const input=field(card,'الحل النصي الخاص • حتى خمسة إصدارات',drafts.get(t.id)||'','textarea');
      input.addEventListener('input',()=>drafts.set(t.id,input.value));
+     const importFile=field(card,'استيراد حل من ملف TXT (اختياري)','','file');importFile.accept='.txt,text/plain';
+     action(card,'قراءة نص الحل من الملف',async()=>{
+      try{const text=await readTextFile(importFile.files?.[0],24000);if([...text].length>6000)return 'النص أكثر من ٦٠٠٠ حرف.';input.value=text;drafts.set(t.id,text);return 'تمت قراءة النص فقط. راجع الحل ثم اضغط تسليم الحل.'}
+      catch{return 'اختر ملف TXT UTF-8 صالحاً.'}
+     });
+
      const control=action(card,sendLabel,()=>submit(x,t,input,control));
      node(card,'small','يُؤكد التسليم بعد القراءة من الخادم؛ لا ترفع ملفات أو بيانات حساسة هنا.');
     }
