@@ -3154,6 +3154,7 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
  function sectionEditTools(key){
   sectionContext.replaceChildren();sectionContext.hidden=true;
   const n=Number(key),custom=records.find(x=>x.kind==='section'&&x.id===key&&x.state==='published');
+  if(n===11)return; // Classroom renders its own server-confirmed permissions and availability.
   if(!sbClient||!uid||!rank||(!custom&&!titles[n])||!rights[key]||!has(key,'view'))return;
   const owner=rank==='owner',canManage=has(key,'manage')&&(![0,10].includes(n)||owner),canAdd=has(key,'add')&&n!==10&&n!==0;
   const deviceAdd=n===12&&has('1','view')&&has('1','add');
@@ -3161,7 +3162,6 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
   const roles={student:'طالب',contributor:'مساهم',reviewer:'مراجع علمي',editor:'محرر علمي',content_manager:'مدير المحتوى',super_admin:'المدير الرئيسي',owner:'المالك'};
   node(sectionContext,'h3',n===0?'صلاحياتك في الموسوعة':owner?'إدارة هذا القسم (المالك)':'صلاحياتك في هذا القسم');
   node(sectionContext,'p','رتبتك الحالية: '+(roles[rank]||'عضو')+' • مؤكدة من الخادم');
-  if(n===11){node(sectionContext,'p','القاعات قيد التطوير؛ لا توجد إجراءات متاحة في هذه الصفحة مهما كانت رتبتك.');return;}
   const labels={view:'العرض',add:'إرسال مساهمة للمراجعة',edit:'تعديل محتوى وفق المراجعة',delete:'النقل إلى السلة',publish:'نشر محتوى مستوفٍ للشروط',review:'مراجعة مساهمات الآخرين',approve:'اعتماد مساهمات الآخرين',manage:'إدارة إعدادات القسم'};
   const actual=Object.entries(labels).filter(([op])=>rights[key][op]===true).map(([,label])=>label);
   if(n===0)renderHomePermissionMenu(sectionContext);else node(sectionContext,'p','صلاحيات المحتوى في هذا القسم: '+(actual.join(' • ')||'لا توجد صلاحيات مؤكدة.'));
@@ -3439,7 +3439,7 @@ const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='
   {i:3,title:'المكتبة والقاموس',body:'ابحث عن مرجع أو مصطلح، ونزّل الملفات التعليمية المتاحة من المكتبة.'},
   {i:2,title:'المختبرات الهندسية',body:'غيّر القيم داخل تجربة تعليمية وشوف أثرها على النتيجة.'},
   {i:13,title:'مصنع الأطراف الصناعية',body:'استكشف مكوّنات الطرف وجرّب نماذج تعليمية للحركة وتوزيع الحمل.'},
-  {i:11,title:'القاعات والشبكة الجامعية',body:'القاعات قيد التطوير. من الشبكة الجامعية تقدر تستكشف مسارات التحديات.'},
+  {i:11,title:'القاعات والشبكة الجامعية',body:'القاعات الدراسية خاصة بالدعوة. سجّل الدخول وانضم برمز من التدريسي، أو استكشف التحديات من الشبكة الجامعية.'},
   {i:5,title:'حقيبة الطالب',body:'تجمع ملاحظاتك ومفضّلاتك. تقدر تكمل تصفّح الأقسام التعليمية بدون حساب.'},
   {i:4,title:'الشهادات والإنجازات',body:'تلاقيها داخل «الحساب» والقائمة. شهادات المشاركة المتاحة حالياً تجريبية، مو اعتماد رسمي.'}
  ];
