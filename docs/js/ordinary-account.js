@@ -103,7 +103,7 @@
   e('oa-recheck').disabled=saving;
  }
  function closeTraining(s){if(s&&session!==s)return;if(s){s.trainingCapability=false;s.trainingReads?.clear();}trainingClose();extraTrainingClose();trainingClose=()=>{};extraTrainingClose=()=>{};}
- function wipe(){const old=session;closeTraining(old);epoch++;session=null;entering=saving=false;pending=null;researchUpload?.clear();researchReview?.clear();ownership?.clear();roleClarity?.clear();rankRequest?.clear();ownerUI?.clear();affiliationOwnerUI?.clear();affiliationUI?.clear();overview?.clear();study?.clear();ambassador?.clear();ambassadorOwner?.clear();universitySeason?.clear();teamMembership?.clear();myUniversityTeam?.clear();universityChallenge?.clear();challengeOwner?.clear();universityAwards?.clear();deferredScanner?.clear();universityStaff?.clear();universityPages?.clear();universityProjects?.clear();e('oa-password').value='';e('oa-email').value='';if(e('oa-restore-saved'))e('oa-restore-saved').hidden=true;if(e('oa-other-login'))e('oa-other-login').hidden=true;e('oa-name').value='';e('oa-bio').value='';e('oa-signed').textContent='';resetExtended();saveState();e('oa-enter').disabled=false;e('oa-login').hidden=false;e('oa-profile').hidden=true;if(e('oa-guest-notice'))e('oa-guest-notice').hidden=false;}
+ function wipe(){const old=session;closeTraining(old);epoch++;session=null;entering=saving=false;pending=null;researchUpload?.clear();researchReview?.clear();ownership?.clear();roleClarity?.clear();rankRequest?.clear();ownerUI?.clear();affiliationOwnerUI?.clear();affiliationUI?.clear();overview?.clear();study?.clear();ambassador?.clear();ambassadorOwner?.clear();universitySeason?.clear();teamMembership?.clear();myUniversityTeam?.clear();universityChallenge?.clear();challengeOwner?.clear();universityAwards?.clear();deferredScanner?.clear();universityStaff?.clear();universityPages?.clear();universityProjects?.clear();e('oa-password').value='';e('oa-email').value='';if(e('oa-restore-saved'))e('oa-restore-saved').hidden=true;if(e('oa-other-login'))e('oa-other-login').hidden=true;e('oa-name').value='';e('oa-bio').value='';e('oa-signed').textContent='';resetExtended();saveState();e('oa-enter').disabled=false;e('oa-login').hidden=false;e('oa-profile').hidden=true;if(e('oa-guest-notice'))e('oa-guest-notice').hidden=false;universityRoute();}
  const current=s=>session===s&&s.g===epoch;
  function showRestoreFailure(){
   wipe();e('oa-login').hidden=true;e('oa-restore-saved').hidden=false;e('oa-other-login').hidden=false;
@@ -292,6 +292,16 @@
   for(const module of [rankRequest,affiliationUI,affiliationOwnerUI,ambassador,ambassadorOwner,universitySeason,teamMembership,myUniversityTeam,universityStaff,universityPages,universityChallenge,challengeOwner,universityAwards,universityProjects])if(module?.load)void module.load();
  }
  async function logout(s){try{const r=await s?.client.auth.signOut({scope:'local'});return !r?.error;}catch{return false;}}
+ function universityRoute(){
+  const target=['#university-entry','#university-rank-entry'].includes(location.hash);
+  const guest=e('university-entry-login');if(guest)guest.hidden=!target||!!session;
+ }
+ function enterUniversityOnboarding(user){
+  if(user?.role!=='authenticated'||user.is_anonymous===true||!user.email_confirmed_at||user.user_metadata?.biomed_onboarding!=='university-v1'||!idOK(user.id))return;
+  try{const k='biomed-university-entry-seen-v1:'+user.id;if(localStorage.getItem(k)==='1')return;localStorage.setItem(k,'1');}catch{return;}
+  if(!location.hash)location.hash='university-entry';
+ }
+ universityRoute();window.addEventListener('hashchange',universityRoute);
  async function showSession(s,user){
    if(s.g!==epoch||!idOK(user?.id))throw Error();
    s.id=user.id;session=s;
@@ -299,7 +309,7 @@
    const [verified,p0]=await Promise.all([live(s),s.client.rpc('biomedapp_read_my_profile_v1')]);
    const p=valid(p0,s.id);if(!current(s)||verified.id!==s.id)return;
    e('oa-name').value=p.full_name;e('oa-bio').value=p.bio;e('oa-signed').textContent='جلسة مؤكدة من الخادم';e('oa-login').hidden=true;e('oa-profile').hidden=false;e('oa-restore-saved').hidden=true;e('oa-other-login').hidden=true;if(e('oa-guest-notice'))e('oa-guest-notice').hidden=true;status('قُرئ ملفك من الخادم.');paintMember({...p,avatar_kind:'initials',avatar_value:''},verified.email||'');void loadExtended(s);void ownerUI?.load();
-   if(UNIVERSITY_AB){loadUniversityAB(s);void roleClarity?.load();}void study?.load();
+   if(UNIVERSITY_AB){enterUniversityOnboarding(verified);loadUniversityAB(s);void roleClarity?.load();}universityRoute();void study?.load();
    if(trainingEnabled(s))void mountTraining(s);
  }
  async function restoreSession(){

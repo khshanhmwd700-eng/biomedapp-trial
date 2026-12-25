@@ -2,6 +2,14 @@
 (() => {
  'use strict';
  const pairs = {
+ "جامعتي وفريقي — تسجيل الانتساب":"My university and team — affiliation",
+ "طلب رتبة جامعية":"Request a university rank",
+ "التسجيل بالبريد الجامعي لا يمنح عضوية أو رتبة تلقائياً. اختر جامعتك ووافق على الطلب، ثم انتظر التوثيق من الإدارة.":"University email registration does not automatically grant membership or rank. Choose your university, consent, and await verification by the administration.",
+ "ابدأ أو حدّث انتسابي الجامعي":"Start or refresh university affiliation",
+ "اعرض خيارات فريق جامعتي":"View my university team options",
+ "بعد توثيق انتسابك يمكنك طلب ترشيح السفارة. تعيين قائد الفريق ونائبه من اختصاص السفير بعد اعتماد الفريق.":"After affiliation verification you may apply for ambassador nomination. The ambassador appoints the team leader and deputy after team approval.",
+ "طلب رتبة جامعية (ترشيح السفير)":"Request a university rank (ambassador nomination)",
+ "سجّل دخولك أولاً لتتابع تسجيل انتسابك الجامعي وطلب رتبتك.":"Sign in first to continue university affiliation and rank applications.",
  "مسار البحث الخاص":"Private research workflow",
  "١. التحقق من الأهلية، ٢. موافقة المعالجة والرفع للحجر، ٣. حالة الفحص؛ لكل خطوة إذن مستقل من الخادم.":"1. Check eligibility, 2. Consent and quarantine upload, 3. Scan status; each step has separate server authorization.",
  "سجل العضوية المباشر":"Direct membership record",

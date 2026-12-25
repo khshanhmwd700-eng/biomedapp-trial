@@ -43,7 +43,15 @@
   for(const node of root.querySelectorAll('[data-signup-mode]'))node.addEventListener('click',()=>choose(node.dataset.signupMode));
   render();
  }
- window.BiomedSignup=Object.freeze({choose,selected:()=>selected,validate,feedback,begin,end});
+ // User-editable metadata is a navigation preference only; Account revalidates the
+ // session and all affiliation/team operations on the server. No university ID or rank is trusting it.
+ function routeConfirmedUniversity(user){
+  if(!user?.id||user.is_anonymous===true||user.role!=='authenticated'||!user.email_confirmed_at||user.user_metadata?.biomed_onboarding!=='university-v1'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(user.id))return false;
+  if(location.hash&&!/^#account-registration(?:-university)?$/.test(location.hash))return false;
+  try{const k='biomed-university-entry-seen-v1:'+user.id;if(localStorage.getItem(k)==='1')return false;localStorage.setItem(k,'1');}catch{return false;}
+  location.assign('./account.html#university-entry');return true;
+ }
+ window.BiomedSignup=Object.freeze({choose,selected:()=>selected,validate,feedback,begin,end,routeConfirmedUniversity});
  window.addEventListener('biomed-language-change',render);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

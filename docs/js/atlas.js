@@ -2400,12 +2400,13 @@
    card('دليل وصفحات الجامعات المسجلة (بحساب مؤكد)',()=>openAtlasTool('./universities.html'));
    card('نتائج الدوري الرسمية وأرشيف المواسم',()=>openAtlasTool('./university-results.html'));
    card('التحقق من شهادة جامعية',()=>openAtlasTool('./verify-university-award.html'));
-   // Account page alone knows university affiliation/delegation. Do not infer
-   // university officer powers from the encyclopedia role name.
-   card('الدخول إلى حسابي وأدوات جامعتي حسب الصلاحية',()=>location.assign('./account.html#oa-tabpanel-university'));
+   // The stable Account entry handles guests, pending affiliation and verified roles.
+   // It never infers university powers from an encyclopedia rank or a route.
+   card('جامعتي وفريقي — تسجيل الانتساب',()=>location.assign('./account.html#university-entry'));
+   card('كن سفير جامعتك',()=>location.assign('./account.html#university-rank-entry'));
+   card('طلب رتبة جامعية',()=>location.assign('./account.html#university-rank-entry'));
    if(uid&&rank){
-    card('توثيق انتسابي الجامعي',()=>location.assign('./account.html#asa-panel'));
-    card('طلب رتبة جامعية (السفير)',()=>location.assign('./account.html#amb-panel'));
+    card('توثيق انتسابي الجامعي',()=>location.assign('./account.html#university-entry'));
     card('مواسم الجامعات والفرق',()=>location.assign('./account.html#aus-panel'));
     card('فريقي الجامعي',()=>location.assign('./account.html#university-team'));
     card('تحديات الجامعات والتحكيم',()=>location.assign('./account.html#auc-tools'));

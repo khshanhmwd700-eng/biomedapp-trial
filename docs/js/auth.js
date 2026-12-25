@@ -677,6 +677,7 @@ function onDeferredAuthStateChange(event, session) {
       openResetPasswordScreen();
       return;
     }
+    if (user && window.BiomedSignup?.routeConfirmedUniversity?.(user)) return;
     applyRolePermissions();
     renderProfileTab();
     if (user && typeof renderTeamHub === "function") {
@@ -729,6 +730,8 @@ async function initAuthSession() {
 
     if (recoveryFromUrl) {
       openResetPasswordScreen();
+    } else if (sessionUser && window.BiomedSignup?.routeConfirmedUniversity?.(sessionUser)) {
+      return;
     } else if (!sessionUser) {
       let skipped = false;
       try {
@@ -1037,7 +1040,7 @@ async function registerNewAccount() {
   const { data, error } = await sbClient.auth.signUp({
     email,
     password,
-    options: { data: { full_name: fullName }, emailRedirectTo: `${window.location.origin}${window.location.pathname}` }
+    options: { data: { full_name: fullName, ...(mode.selected()==='university'?{biomed_onboarding:'university-v1'}:{}) }, emailRedirectTo: `${window.location.origin}${window.location.pathname}` }
   });
   if (error) {
     mode.feedback("تعذّر إرسال طلب إنشاء الحساب. راجع المدخلات أو جرّب بعد قليل.","Could not submit registration. Check your details or try again later.");
@@ -1074,8 +1077,9 @@ async function registerNewAccount() {
     }
     if (typeof closeBox === "function") closeBox("accountModal");
     showToast("تم إنشاء الحساب وتسجيل الدخول بنجاح");
+    if(mode.selected()==='university'&&data.user?.email_confirmed_at)window.location.assign('./account.html#university-entry');
   } else {
-    mode.feedback(mode.selected()==="university"?"إذا وصلك رابط التأكيد على بريد الجامعة، افتحه ثم سجّل الدخول وافتح «جامعتي وفريقي» لتقديم طلب توثيق الانتساب.":"إذا وصلك رابط التأكيد على بريدك، افتحه ثم سجّل الدخول إلى حسابك.",mode.selected()==="university"?"If you receive a confirmation link at your university email, open it, sign in, and request affiliation verification under My university and team.":"If you receive a confirmation link at your email address, open it and sign in.");
+    mode.feedback(mode.selected()==="university"?"إذا وصلك رابط التأكيد على بريد الجامعة، افتحه ثم سجّل الدخول؛ يفتح مسار «جامعتي وفريقي» لتقديم طلب توثيق الانتساب.":"إذا وصلك رابط التأكيد على بريدك، افتحه ثم سجّل الدخول إلى حسابك.",mode.selected()==="university"?"If you receive a confirmation link at your university email, open it and sign in; My university and team opens to request affiliation verification.":"If you receive a confirmation link at your email address, open it and sign in.");
     showToast("لم يكتمل تفعيل الحساب بعد. إذا وصلك رابط تأكيد، افتحه ثم سجّل الدخول.");
   }
   } catch {

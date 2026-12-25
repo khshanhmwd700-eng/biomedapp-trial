@@ -48,7 +48,7 @@
    try{
     if(submit)try{await rpc(s,g,{op:'apply',consent:true})}catch{}
     const mine=await rpc(s,g,{op:'mine'});if(!guard(s,g)||recheckRequested)return;
-    const persisted=paint(mine);if(openRequested){openRequested=false;if(mine.affiliation){shortcut()?.click();}else{const notice=document.getElementById('asa-status');if(notice)notice.textContent=tr('لم يؤكد الخادم انتسابك الآن. حدّث حالة الانتساب.','The server did not confirm your affiliation. Refresh your affiliation status.');}}
+    const persisted=paint(mine);if(openRequested){openRequested=false;if(mine.affiliation){const link=shortcut();if(link)link.click();else{location.hash='amb-panel';panel.scrollIntoView?.({block:'start'});}}else{const notice=document.getElementById('asa-status');if(notice)notice.textContent=tr('لم يؤكد الخادم انتسابك الآن. حدّث حالة الانتساب.','The server did not confirm your affiliation. Refresh your affiliation status.');}}
     if(persisted)say(submit?'ظهر الترشيح في سجلك الخاص. الموافقة ليست فورية.':'هذا ترشيحك من سجل الحساب الخاص.');
     else if(submit||readOnly)say('لم يظهر تأكيد للترشيح. زر التحديث يقرأ سجلك فقط ولا يكرر الإرسال.');
     else say(mine.affiliation?'تقدر ترسل ترشيحك الخاص بعد الموافقة.':'ماكو انتساب جامعي مثبّت على حسابك. راجع إدارة الموسوعة لتوثيقه.');

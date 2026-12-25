@@ -2,7 +2,7 @@
  'use strict';
  const back=document.getElementById('oa-back');
  if(!back)return;
- const university=new Set(['#ambassador','#university-season','#university-challenge','#university-team']);
+ const university=new Set(['#ambassador','#university-season','#university-challenge','#university-team','#university-entry','#university-rank-entry','#asa-panel','#amb-panel','#atm-panel','#oa-tabpanel-university','#auc-tools']);
  const update=()=>{
   const shouldReturn=university.has(window.location.hash);
   const study=window.location.hash==='#oas-panel';
