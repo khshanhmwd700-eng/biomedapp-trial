@@ -103,13 +103,25 @@
   e('oa-recheck').disabled=saving;
  }
  function closeTraining(s){if(s&&session!==s)return;if(s){s.trainingCapability=false;s.trainingReads?.clear();}trainingClose();extraTrainingClose();trainingClose=()=>{};extraTrainingClose=()=>{};}
- function wipe(){const old=session;closeTraining(old);epoch++;session=null;entering=saving=false;pending=null;researchUpload?.clear();researchReview?.clear();ownership?.clear();roleClarity?.clear();ownerUI?.clear();affiliationOwnerUI?.clear();affiliationUI?.clear();overview?.clear();study?.clear();ambassador?.clear();ambassadorOwner?.clear();universitySeason?.clear();teamMembership?.clear();myUniversityTeam?.clear();universityChallenge?.clear();challengeOwner?.clear();universityAwards?.clear();deferredScanner?.clear();universityStaff?.clear();universityPages?.clear();universityProjects?.clear();e('oa-password').value='';e('oa-email').value='';if(e('oa-restore-saved'))e('oa-restore-saved').hidden=true;e('oa-name').value='';e('oa-bio').value='';e('oa-signed').textContent='';resetExtended();saveState();e('oa-enter').disabled=false;e('oa-login').hidden=false;e('oa-profile').hidden=true;if(e('oa-guest-notice'))e('oa-guest-notice').hidden=false;}
+ function wipe(){const old=session;closeTraining(old);epoch++;session=null;entering=saving=false;pending=null;researchUpload?.clear();researchReview?.clear();ownership?.clear();roleClarity?.clear();ownerUI?.clear();affiliationOwnerUI?.clear();affiliationUI?.clear();overview?.clear();study?.clear();ambassador?.clear();ambassadorOwner?.clear();universitySeason?.clear();teamMembership?.clear();myUniversityTeam?.clear();universityChallenge?.clear();challengeOwner?.clear();universityAwards?.clear();deferredScanner?.clear();universityStaff?.clear();universityPages?.clear();universityProjects?.clear();e('oa-password').value='';e('oa-email').value='';if(e('oa-restore-saved'))e('oa-restore-saved').hidden=true;if(e('oa-other-login'))e('oa-other-login').hidden=true;e('oa-name').value='';e('oa-bio').value='';e('oa-signed').textContent='';resetExtended();saveState();e('oa-enter').disabled=false;e('oa-login').hidden=false;e('oa-profile').hidden=true;if(e('oa-guest-notice'))e('oa-guest-notice').hidden=false;}
  const current=s=>session===s&&s.g===epoch;
+ function showRestoreFailure(){
+  wipe();e('oa-login').hidden=true;e('oa-restore-saved').hidden=false;e('oa-other-login').hidden=false;
+  status('تعذر تأكيد الجلسة المحفوظة الآن. استعدها دون إعادة إدخال الرمز أو اختر حساباً آخر.');
+ }
  async function live(s){
-  let r;try{r=await s.client.auth.getUser();}catch(err){s.trainingAuthorized=false;closeTraining(s);if(current(s)){wipe();e('oa-restore-saved').hidden=false;status('تعذر الاتصال بالخادم. استعد جلستك المحفوظة قبل تسجيل الدخول من جديد.');}throw err;}
-  if(!current(s)||r.error||r.data?.user?.id!==s.id){s.trainingAuthorized=false;closeTraining(s);if(current(s))wipe();throw Error();}
-  s.trainingAuthorized=r.data.user.role==='authenticated'&&r.data.user.is_anonymous!==true&&typeof r.data.user.email_confirmed_at==='string'&&!!r.data.user.email_confirmed_at;
-  if(!s.trainingAuthorized)closeTraining(s);
+  if(!current(s))throw Error();
+  if(s.liveCheck)return s.liveCheck;
+  // Concurrent panels may verify the same current user together; never reuse a completed check.
+  const check=(async()=>{
+   let r;try{r=await s.client.auth.getUser();}catch(err){s.trainingAuthorized=false;closeTraining(s);if(current(s))showRestoreFailure();throw err;}
+   if(!current(s)||r.error||r.data?.user?.id!==s.id){s.trainingAuthorized=false;closeTraining(s);if(current(s))showRestoreFailure();throw Error();}
+   s.trainingAuthorized=r.data.user.role==='authenticated'&&r.data.user.is_anonymous!==true&&typeof r.data.user.email_confirmed_at==='string'&&!!r.data.user.email_confirmed_at;
+   if(!s.trainingAuthorized)closeTraining(s);
+   return r.data.user;
+  })();
+  s.liveCheck=check;
+  try{return await check;}finally{if(s.liveCheck===check)s.liveCheck=null;}
  }
  // Pin the transport to this private preview's current Account calls. CSP is independent.
  const accountRPCs=new Set(['bio_rank','bio_control','biomedapp_owner_member_directory_v1','biomedapp_owner_member_directory_v2','biomedapp_owner_member_manage_v1', 'biomedapp_home_ticker_v1', 'biomedapp_read_my_profile_v1', 'biomedapp_save_my_profile_v1','biomedapp_read_my_profile_v2','biomedapp_save_my_profile_v2', 'biomedapp_study_snapshot', 'biomedapp_is_current_user_owner', 'biomedapp_training_quantizer_v1', 'biomedapp_training_sampling_v1', 'biomedapp_training_calibration_v1', 'biomedapp_training_common_mode_v1', 'biomedapp_training_city_angle_v1', 'biomedapp_training_fixture_assembly_v1', 'biomedapp_student_affiliation_v1', 'biomedapp_university_affiliation_v1', 'biomedapp_university_network', 'biomedapp_university_season', 'biomedapp_university_membership', 'biomedapp_university_my_team_name', 'biomedapp_university_team_tasks', 'biomedapp_university_task_assignee_names', 'biomedapp_university_staff_v1', 'biomedapp_university_team_dashboard_v1', 'biomedapp_university_pages_v1', 'biomedapp_university_gallery_v1','biomedapp_university_challenge','biomedapp_challenge_draft_catalog','biomedapp_challenge_draft_review','biomedapp_university_results','biomedapp_university_awards','biomedapp_verify_university_award','biomedapp_university_projects_v1','biomedapp_research_eligibility_list_v1','biomedapp_research_eligibility_v1','biomedapp_ordinary_upload_v1','biomedapp_worker_consent_v1','biomedapp_deferred_scan_v1']);
@@ -283,27 +295,30 @@
  async function logout(s){try{const r=await s?.client.auth.signOut({scope:'local'});return !r?.error;}catch{return false;}}
  async function showSession(s,user){
    if(s.g!==epoch||!idOK(user?.id))throw Error();
-   s.id=user.id;session=s;await live(s);
-   const p=valid(await s.client.rpc('biomedapp_read_my_profile_v1'),s.id);if(!current(s))return;
-   e('oa-name').value=p.full_name;e('oa-bio').value=p.bio;e('oa-signed').textContent='جلسة مؤكدة من الخادم';e('oa-login').hidden=true;e('oa-profile').hidden=false;if(e('oa-guest-notice'))e('oa-guest-notice').hidden=true;status('قُرئ ملفك من الخادم.');paintMember({...p,avatar_kind:'initials',avatar_value:''},user.email||'');void loadExtended(s);void ownerUI?.load();
+   s.id=user.id;session=s;
+   // Check identity and read only the matching, scoped profile in parallel; render neither from cache.
+   const [verified,p0]=await Promise.all([live(s),s.client.rpc('biomedapp_read_my_profile_v1')]);
+   const p=valid(p0,s.id);if(!current(s)||verified.id!==s.id)return;
+   e('oa-name').value=p.full_name;e('oa-bio').value=p.bio;e('oa-signed').textContent='جلسة مؤكدة من الخادم';e('oa-login').hidden=true;e('oa-profile').hidden=false;e('oa-restore-saved').hidden=true;e('oa-other-login').hidden=true;if(e('oa-guest-notice'))e('oa-guest-notice').hidden=true;status('قُرئ ملفك من الخادم.');paintMember({...p,avatar_kind:'initials',avatar_value:''},verified.email||'');void loadExtended(s);void ownerUI?.load();
    if(UNIVERSITY_AB){loadUniversityAB(s);void roleClarity?.load();}
    if(trainingEnabled(s))void mountTraining(s);
  }
  async function restoreSession(){
-  if(entering||session)return;entering=true;const g=++epoch;e('oa-enter').disabled=true;const s={client:client(),id:null,g};
-  try{const cached=await s.client.auth.getSession();if(g!==epoch)return;if(cached.error)throw Error();if(!idOK(cached.data?.session?.user?.id)){e('oa-restore-saved').hidden=true;return;}
-   // Cached SDK session is only a hint. Before rendering anything, read the current authenticated user and profile from the server.
-   const u=await s.client.auth.getUser();if(g!==epoch||u.error||u.data?.user?.id!==cached.data.session.user.id)throw Error();
-   await showSession(s,u.data.user);
-  }catch{if(g===epoch){wipe();e('oa-restore-saved').hidden=false;status('تعذر تأكيد الجلسة المحفوظة. جرّب استعادتها أولاً حتى لا تحتاج رمزاً جديداً.');}}
-  finally{if(g===epoch){entering=false;e('oa-enter').disabled=false;}}
+  if(entering||session)return;entering=true;const g=++epoch;e('oa-enter').disabled=true;e('oa-login').hidden=true;e('oa-restore-saved').hidden=true;e('oa-other-login').hidden=true;status('جارٍ فتح حسابك المحفوظ…');const s={client:client(),id:null,g};
+  const slow=setTimeout(()=>{if(g===epoch&&entering&&e('oa-profile').hidden)status('الاتصال بطيء. جارٍ التحقق من جلستك، لا حاجة لإدخال البريد من جديد.');},5000);
+  try{const cached=await s.client.auth.getSession();if(g!==epoch)return;if(cached.error)throw Error();if(!idOK(cached.data?.session?.user?.id)){e('oa-login').hidden=false;status('سجّل الدخول حتى تعرض ملفك.');return;}
+   // The SDK session is only a hint. showSession authenticates the user once and checks the matching server row.
+   await showSession(s,cached.data.session.user);
+  }catch{if(g===epoch)showRestoreFailure();}
+  finally{clearTimeout(slow);if(g===epoch){entering=false;e('oa-enter').disabled=false;}}
  }
  e('oa-restore-saved').addEventListener('click',()=>{if(!entering&&!session)void restoreSession();});
+ e('oa-other-login').addEventListener('click',()=>{if(entering||session)return;e('oa-login').hidden=false;e('oa-other-login').hidden=true;status('سجّل الدخول حتى تعرض ملفك.');});
  e('oa-login').addEventListener('submit',async ev=>{
   ev.preventDefault();if(entering||session)return;entering=true;const g=++epoch;e('oa-enter').disabled=true;
-  const email=e('oa-email').value.trim(),password=e('oa-password').value;e('oa-password').value='';const s={client:client(),id:null,g};
-  try{const a=await s.client.auth.signInWithPassword({email,password});if(g!==epoch||a.error||!idOK(a.data?.user?.id)||!a.data?.session?.access_token)throw Error();await showSession(s,a.data.user);}
-  catch{if(g===epoch){wipe();status('تعذّر تسجيل الدخول أو تأكيد ملف الحساب.');}/* No automatic cross-tab sign-out on failed verification; old private UI is already wiped. */}
+  const email=e('oa-email').value.trim(),password=e('oa-password').value;e('oa-password').value='';const s={client:client(),id:null,g};let signedIn=false;
+  try{const a=await s.client.auth.signInWithPassword({email,password});if(g!==epoch||a.error||!idOK(a.data?.user?.id)||!a.data?.session?.access_token)throw Error();signedIn=true;e('oa-login').hidden=true;status('جارٍ فتح حسابك المحفوظ…');await showSession(s,a.data.user);}
+  catch{if(g===epoch){if(signedIn)showRestoreFailure();else{wipe();status('تعذّر تسجيل الدخول أو تأكيد ملف الحساب.');}}/* No automatic cross-tab sign-out on failed verification; old private UI is already wiped. */}
   finally{if(g===epoch){entering=false;e('oa-enter').disabled=false;}}
  });
  e('oa-save').addEventListener('submit',async ev=>{
@@ -347,7 +362,7 @@
  sharedClient.auth.onAuthStateChange((event,next)=>{
   if(event==='SIGNED_OUT'||(session&&next?.user?.id!==session.id)){wipe();status('انتهت الجلسة أو تغير الحساب. سجّل الدخول للمتابعة.');}
  });
- window.addEventListener('pagehide',()=>{wipe();status('سجّل الدخول حتى تعرض ملفك.');});
+ window.addEventListener('pagehide',()=>{wipe();e('oa-login').hidden=true;status('جارٍ فتح حسابك المحفوظ…');});
  window.addEventListener('pageshow',event=>{if(event.persisted)void restoreSession();});
  saveState();e('oa-enter').disabled=false;void restoreSession();
 })();

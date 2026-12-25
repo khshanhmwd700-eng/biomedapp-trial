@@ -955,7 +955,7 @@ function handleAvatarPick(e, mode) {
 }
 
 function openAccountModal(defaultTab) {
-  if(defaultTab==="login"){openVerifiedAccountLogin();return;}
+  if(defaultTab==="login"||defaultTab==="profile"){openVerifiedAccountLogin();return;}
   if (typeof closeBox === "function") closeBox("drawerBackdrop");
   const { sessionUser, profile } = resolveEffectiveProfileData();
   const { isAuthenticated: active, isOwner, meta } = getEffectiveUserState();
@@ -974,7 +974,7 @@ function openAccountModal(defaultTab) {
   const targetTab = defaultTab === "profile" && !showSessionRole
     ? "login"
     : (defaultTab || (showSessionRole ? "profile" : "login"));
-  if(targetTab==="login"){openVerifiedAccountLogin();return;}
+  if(targetTab==="login"||targetTab==="profile"){openVerifiedAccountLogin();return;}
   switchAccountTab(targetTab);
   document.getElementById("accountModal")?.classList.add("open");
   showRedAlertBanner("");
@@ -982,7 +982,7 @@ function openAccountModal(defaultTab) {
 }
 
 function switchAccountTab(tab) {
-  if(tab==="login"){openVerifiedAccountLogin();return;}
+  if(tab==="login"||tab==="profile"){openVerifiedAccountLogin();return;}
   ["login", "register", "recover", "profile"].forEach((t) => {
     const div = document.getElementById("accTab" + t.charAt(0).toUpperCase() + t.slice(1));
     const btn = document.getElementById("tabBtn" + t.charAt(0).toUpperCase() + t.slice(1));

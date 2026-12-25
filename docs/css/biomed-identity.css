@@ -241,3 +241,14 @@ html body .modal-backdrop:is(#rankRequestModal,#manageDeptsModal,#addDeptModal,#
   max-inline-size: 100%;
   border-radius: 10px;
 }
+
+/* Keep the brand readable when authenticated account/owner controls expand. */
+@media (max-width:680px){
+ html body header.top-header .header-inner{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:6px!important;padding-block:8px!important;}
+ html body header.top-header .header-right{grid-column:1/-1;width:100%!important;max-width:100%!important;min-width:0!important;gap:8px!important;}
+ html body header.top-header .header-right>div{flex:1 1 0;min-width:0;max-width:100%;}
+ html body header.top-header .brand-title{font-size:clamp(.95rem,4.2vw,1.12rem);line-height:1.35;overflow-wrap:normal;word-break:normal;white-space:normal;}
+ html body header.top-header .header-left{grid-column:1/-1;width:100%!important;max-width:100%!important;min-width:0!important;justify-self:stretch;justify-content:flex-start!important;flex-wrap:wrap!important;gap:6px!important;}
+ html body header.top-header .header-left>*{max-width:100%;flex:0 0 auto;}
+ html body header.top-header #owner-member-shortcut:not([hidden]){white-space:normal;text-align:center;overflow-wrap:normal;}
+}

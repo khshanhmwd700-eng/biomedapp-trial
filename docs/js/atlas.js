@@ -178,6 +178,16 @@
  #bioAtlas .tiles button small{padding:2px 7px;background:#08645f;color:white;border-radius:14px}
  #bioAtlas .tiles button[hidden],#bioAtlas .bioAtlasBack[hidden]{display:none!important}
  #bioAtlas .bioSectionEdit{margin-block:.4rem .75rem;max-inline-size:100%}
+ #bioAtlas .bioHomePermissionMenu{background:var(--surface);color:var(--ink);border:1px solid #86aab8;border-radius:16px;padding:12px;margin-block:8px 14px}
+ #bioAtlas .bioHomePermissionMenu>h3{margin:0 0 10px}
+ #bioAtlas .bioHomePermissionMenu .permissionButtons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px}
+ #bioAtlas .bioHomePermissionMenu :is(button,a){min-width:0;min-height:44px;box-sizing:border-box;border:1px solid #42647f;border-radius:11px;padding:10px;display:flex;align-items:center;justify-content:center;gap:5px;text-align:center;white-space:normal;overflow-wrap:anywhere;font:inherit;font-weight:700;background:#102d50;color:#fff;text-decoration:none;cursor:pointer;line-height:1.4}
+ #bioAtlas .bioHomePermissionMenu button[aria-expanded=true]{background:#d5b56b;color:#102d50}
+ #bioAtlas .bioHomePermissionMenu :is(button,a):focus-visible{outline:3px solid #087e76;outline-offset:2px}
+ #bioAtlas .bioHomePermissionMenu .permissionDestinations:not([hidden]){padding:10px;border:1px solid #86aab8;border-radius:12px;margin-top:10px}
+ #bioAtlas .bioHomePermissionMenu .permissionDestinations[hidden]{display:none!important}
+ #bioAtlas .bioHomePermissionMenu .permissionDestinations>h4{margin:0 0 8px}
+
  #bioAtlas .bioSectionEditPane:not(:empty){margin-block:.6rem 1rem;padding:1rem;border-radius:12px;background:var(--surface);color:var(--ink)}
  #bioAtlas article .bioAtlasBack,#bioArchiveReturn{
   min-block-size:48px;min-inline-size:48px;width:max-content;max-width:100%;
@@ -2465,7 +2475,7 @@
   if(row.meta.availability&&row.meta.availability!=='متاح'&&rank!=='owner'){area.replaceChildren();node(area,'p',row.meta.availability)}
  }
  async function refresh(){
-  const id=++generation;renderHomeNews([],false,!sbClient);
+  const id=++generation;sectionContext.querySelector('#bioHomePermissionMenu')?.remove();renderHomeNews([],false,!sbClient);
   let user;
   try{
    user=(await sbClient.auth.getUser()).data?.user;
@@ -2873,6 +2883,57 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
   const live=async()=>{if(!same())return false;try{const [u,r,access]=await Promise.all([sbClient.auth.getUser(),sbClient.rpc('bio_rank'),sbClient.rpc('bio_rights',{sections:['1','12']})]);return same()&&!u.error&&u.data?.user?.id===actor&&!r.error&&r.data===role&&!access.error&&access.data?.['1']?.view===true&&access.data?.['1']?.add===true&&access.data?.['12']?.view===true;}catch{return false;}};
   const b=button(bar,has('1','edit')?deviceText('تعديل المادة للمراجعة','Edit item for review'):deviceText('اقتراح تعديل هذه المادة','Suggest an edit to this item'),async()=>{if(b.disabled)return;b.disabled=true;p.replaceChildren();try{if(!await live())throw Error();compose(p,'1','مراجعة أرشيفية',null,{ref,title,body,...(source?{source}:{})},live);node(p,'p','تبقى المادة الأصلية محفوظة حتى يراجع المختص اقتراحك.');}catch{if(bar.isConnected)node(p,'output','تعذّر تأكيد صلاحية الاقتراح. افتح المادة من جديد.');}finally{if(b.isConnected)b.disabled=false;}});
  };
+ // Home shortcuts dispatch the very same contextual, server-revalidated actions.
+ // A role name by itself never grants the shortcut or the underlying mutation.
+ function renderHomePermissionMenu(host){
+  if(!uid||!rank||!rights['0']||!has('0','view'))return;
+  const who=uid,g=generation,role=rank;
+  const menu=node(host,'section');menu.className='bioHomePermissionMenu';menu.id='bioHomePermissionMenu';
+  const tr=(ar,en)=>document.documentElement.lang?.startsWith('en')?en:ar;
+  node(menu,'h3',tr('أدواتك حسب الصلاحيات','Your authorized tools'));
+  const top=node(menu,'div');top.className='permissionButtons';
+  const destination=node(menu,'div');destination.className='permissionDestinations';destination.id='bioPermissionDestinations';destination.hidden=true;
+  const active=()=>who===uid&&g===generation&&role===rank&&view==='0'&&menu.isConnected;
+  const labelFor=i=>copyTitle(i,titles[i]);
+  const linksFor=(allowed)=>mainOrder.filter(i=>i!==0&&i!==10&&i!==11&&readable(i)&&allowed(String(i),i)).map(i=>({key:String(i),label:labelFor(i),open:()=>navigateSection(i)}))
+    .concat(records.filter(r=>r.kind==='section'&&r.state==='published'&&has(r.id,'view')&&(!r.meta?.availability||r.meta.availability==='متاح'||role==='owner')&&allowed(r.id,NaN,r)).map(r=>({key:r.id,label:r.title,open:()=>custom(r)})));
+  const direct=(label,url)=>{const a=node(top,'a',label);a.href=url;a.addEventListener('click',e=>{if(!active())e.preventDefault()});return a};
+  direct(tr('ملفي الشخصي','My profile'),'./account.html#oa-tabpanel-profile');
+  direct(tr('أدوات حسابي وجامعتي','My account and university tools'),'./account.html');
+  if(role==='owner')direct(tr('إدارة أعضاء الموسوعة','Manage encyclopedia members'),'./account.html?members=1#owner-tools');
+  if(adminReadable())button(top,tr('مركز الإدارة والمراجعة','Administration and review'),()=>{if(active())void navigateSection(10)});
+  function clearSelection(){for(const b of top.querySelectorAll('[aria-expanded]'))b.setAttribute('aria-expanded','false');destination.hidden=true;destination.replaceChildren();}
+  function group(ar,en,kind,list){
+   if(!list.length)return;
+   const title=tr(ar,en),btn=button(top,title,()=>{
+    if(!active())return;
+    const was=btn.getAttribute('aria-expanded')==='true';clearSelection();if(was)return;
+    btn.setAttribute('aria-expanded','true');destination.hidden=false;
+    node(destination,'h4',tr('اختر القسم: ','Select a section: ')+title);
+    const buttons=node(destination,'div');buttons.className='permissionButtons';
+    for(const item of list)button(buttons,item.label,async()=>{
+     if(!active())return;
+     await item.open();
+     if(who!==uid||g!==generation||role!==rank||view!==item.key)return;
+     const target=sectionContext.querySelector('[data-home-permission-action="'+kind+'"]');
+     if(target&&!target.disabled&&!target.hidden){target.scrollIntoView({block:'center'});target.click();}
+    });
+   });
+   btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-controls',destination.id);
+  }
+  group('إضافة محتوى للمراجعة','Submit content for review','add',linksFor(key=>has(key,'add')));
+  group('اقتراح تعديل علمي','Suggest a scientific edit','suggest',linksFor((key,i)=>[1,2,3,7,9].includes(i)&&has(key,'add')));
+  group('مراجعة المساهمات','Review contributions','review',linksFor(key=>has(key,'review')));
+  group('اعتماد المساهمات','Approve contributions','review',linksFor(key=>has(key,'review')&&has(key,'approve')));
+  group('تعديل المحتوى المسجّل','Edit published records','edit',linksFor(key=>has(key,'edit')));
+  group('إدارة نشر المحتوى','Manage content publishing','edit',linksFor(key=>has(key,'publish')));
+  group('إدارة سلة المحتوى','Manage content trash','edit',linksFor(key=>has(key,'edit')&&has(key,'delete')));
+  group('تعديل إعدادات الأقسام','Edit section settings','manage',linksFor((key,i,row)=>has(key,'manage')&&(!row||has(row.section,'view')&&has(row.section,'manage'))));
+  if(readable(12)&&has('1','view')&&has('1','add'))button(top,tr('إضافة جهاز للمراجعة','Add device for review'),async()=>{
+   if(!active())return;await navigateSection(12);
+   if(who===uid&&g===generation&&role===rank&&view==='12')sectionContext.querySelector('[data-home-permission-action="device"]')?.click();
+  });
+ }
  function sectionEditTools(key){
   sectionContext.replaceChildren();sectionContext.hidden=true;
   const n=Number(key),custom=records.find(x=>x.kind==='section'&&x.id===key&&x.state==='published');
@@ -2881,16 +2942,16 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
   const deviceAdd=n===12&&has('1','view')&&has('1','add');
   sectionContext.hidden=false;
   const roles={student:'طالب',contributor:'مساهم',reviewer:'مراجع علمي',editor:'محرر علمي',content_manager:'مدير المحتوى',super_admin:'المدير الرئيسي',owner:'المالك'};
-  node(sectionContext,'h3',owner?'إدارة هذا القسم (المالك)':'صلاحياتك في هذا القسم');
+  node(sectionContext,'h3',n===0?'صلاحياتك في الموسوعة':owner?'إدارة هذا القسم (المالك)':'صلاحياتك في هذا القسم');
   node(sectionContext,'p','رتبتك الحالية: '+(roles[rank]||'عضو')+' • مؤكدة من الخادم');
   if(n===11){node(sectionContext,'p','القاعات قيد التطوير؛ لا توجد إجراءات متاحة في هذه الصفحة مهما كانت رتبتك.');return;}
   const labels={view:'العرض',add:'إرسال مساهمة للمراجعة',edit:'تعديل محتوى وفق المراجعة',delete:'النقل إلى السلة',publish:'نشر محتوى مستوفٍ للشروط',review:'مراجعة مساهمات الآخرين',approve:'اعتماد مساهمات الآخرين',manage:'إدارة إعدادات القسم'};
   const actual=Object.entries(labels).filter(([op])=>rights[key][op]===true).map(([,label])=>label);
-  node(sectionContext,'p','صلاحيات المحتوى في هذا القسم: '+(actual.join(' • ')||'لا توجد صلاحيات مؤكدة.'));
+  if(n===0)renderHomePermissionMenu(sectionContext);else node(sectionContext,'p','صلاحيات المحتوى في هذا القسم: '+(actual.join(' • ')||'لا توجد صلاحيات مؤكدة.'));
   node(sectionContext,'small','الشروط الفعلية لكل سجل والمراجعة المستقلة تبقى سارية؛ الصلاحيات الجامعية منفصلة عن رتبة الموسوعة.');
   const bar=node(sectionContext,'div');bar.className='tiles';
   const pane=node(sectionContext,'div');pane.className='bioSectionEditPane';pane.hidden=true;
-  function action(label,scope,permission,run,requireOwner=false){
+  function action(label,scope,permission,run,requireOwner=false,homeKind=''){
    const b=button(bar,label,async()=>{
     if(b.disabled)return;b.disabled=true;
     const who=uid,role=rank,g=generation,here=revision;
@@ -2907,12 +2968,13 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
     }catch{if(same()){sectionContext.replaceChildren();node(sectionContext,'p','لم تُؤكد الصلاحيات الحالية. جارٍ تحديثها…');void refresh();}}
     finally{if(b.isConnected)b.disabled=false;}
    });
+   if(homeKind)b.dataset.homePermissionAction=homeKind;
   }
   if(canManage&&n!==10){
    action('تعديل إعدادات هذا القسم',custom?custom.section:key,'manage',p=>{
     if(custom)compose(p,custom.section,'section',custom);
     else compose(p,key,'settings',records.find(x=>x.section===key&&x.kind==='settings'&&x.state!=='trash'),{title:titles[n],body:descriptions[n]||q('.intro').textContent||titles[n]});
-   });
+   },false,'manage');
    if(n!==0)action('إضافة قسم فرعي',key,'manage',p=>compose(p,key,'section'));
   }
   if(owner&&n===0)action('إضافة خبر عام',key,'manage',p=>{p.hidden=true;return openVerifiedTicker()},true);
@@ -2920,26 +2982,26 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
    action('فتح مركز تحكم المالك',key,'manage',p=>{p.hidden=true;area.querySelector('.ownerPanel')?.scrollIntoView({block:'start'});},true);
    action('إضافة قسم رئيسي','root','manage',p=>compose(p,'root','section'),true);
   }
-  if(deviceAdd)action('إضافة جهاز للموسوعة (للمراجعة)','1','add',p=>compose(p,'1','جهاز'));
+  if(deviceAdd)action('إضافة جهاز للموسوعة (للمراجعة)','1','add',p=>compose(p,'1','جهاز'),false,'device');
   if(canAdd){
    action(n===14?'إضافة مادة تكميلية للمراجعة':'إضافة محتوى للمراجعة',key,'add',p=>{
     const options=(groups[n]||'مقال|مرجع|درس').split('|');
     const pick=field(p,'التصنيف',options[0],options),form=node(p,'div');
     pick.onchange=()=>compose(form,key,pick.value);pick.onchange();
-   });
+   },false,'add');
   }
   if(has(key,'review'))action('مساهمات القسم بانتظار المراجعة',key,'review',p=>{
    const pending=records.filter(r=>r.section===key&&r.state==='pending'&&r.author!==uid);
    if(!pending.length)node(p,'p','لا توجد مساهمات أخرى بانتظار المراجعة.');
    pending.forEach(r=>entry(p,r));
-  });
+  },false,'review');
   const editRight=['edit','publish','delete'].find(op=>has(key,op));
   if(editRight)action('إدارة المحتوى المسجّل',key,editRight,p=>{
    const items=records.filter(r=>r.section===key&&r.state!=='private'&&r.kind!=='settings'&&['published','hidden','trash'].includes(r.state));
    if(!items.length)node(p,'p','لا توجد مواد إضافية مسجلة في هذا القسم حالياً.');
    items.forEach(r=>entry(p,r));
-  });
-  if([1,2,3,7,9].includes(n)&&has(key,'add'))action('اقتراح تعديل مادة علمية',key,'add',p=>archive(p,key));
+  },false,'edit');
+  if([1,2,3,7,9].includes(n)&&has(key,'add'))action('اقتراح تعديل مادة علمية',key,'add',p=>archive(p,key),false,'suggest');
   if([1,2,12,13,14].includes(n))node(sectionContext,'small','الإعدادات والمحتوى الإضافي يحفظان حسب الصلاحيات؛ النماذج التفاعلية والأرشيف العلمي الأصلي ليست محررات في هذه الصفحة.');
  }
  function renderClassroomAccess(host){
