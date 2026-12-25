@@ -13,9 +13,9 @@
   <script defer src="./js/branch-practice.js?v=195"></script>
   <script defer src="./js/research-library.js?v=185"></script>
   <script defer src="./js/calculator-history.js?v=55"></script>
-  <script defer src="./js/biomed-language.js?v=361welcome"></script>
+  <script defer src="./js/biomed-language.js?v=365-rank"></script>
   <script defer src="./js/atlas-device-content-en.js?v=164"></script>
-  <script defer id="atlasMainScript" src="./js/atlas.js?v=364-home-permissions"></script>
+  <script defer id="atlasMainScript" src="./js/atlas.js?v=365-ranked-home"></script>
   <style id="biomed-skip-content-css">
     #biomedSkipLink:not(:focus){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
     #biomedSkipLink:focus{position:fixed;inset-block-start:.5rem;inset-inline-start:.5rem;z-index:45;display:flex;align-items:center;justify-content:center;gap:.45rem;flex-wrap:wrap;max-width:calc(100vw - 1rem);min-height:44px;padding:.4rem .75rem;border-radius:.5rem;background:#10243a;color:#fff;outline:3px solid #f3c777;text-decoration:underline}
@@ -266,6 +266,7 @@
 <link rel="stylesheet" href="./css/biomed-identity.css?v=364-header">
 <link rel="stylesheet" href="./css/biomed-drawer-unified.css?v=153">
 <link rel="stylesheet" href="./css/home-news.css?v=75">
+<link rel="stylesheet" href="./css/signup-options.css?v=365">
 <style>
 .biomed-language{display:inline-flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--mast-rule,#6c879d);border-radius:12px}
 .biomed-language button{min-height:42px;min-width:44px;border:0;border-radius:9px;padding:.25rem .45rem;background:transparent;color:inherit;font:inherit;font-size:.8rem;cursor:pointer}
@@ -1174,11 +1175,11 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
         </section>
         <section class="drawer-group" data-drawer-group="account" aria-labelledby="drawerGroup-account">
           <h2 class="drawer-group-title" id="drawerGroup-account">الحساب والدعم</h2>
-          <a class="themed-btn" href="./account.html">ملفي الشخصي</a>
+          <a class="themed-btn" href="./account.html">ملفي الشخصي</a><a class="themed-btn" href="./account.html#brrank-mine">طلب رتبة بالموسوعة</a>
           <button type="button" class="themed-btn" onclick="openAccountModal('login');">الحساب (<span id="drawerRoleName">زائر</span>)</button>
           <a class="themed-btn" href="./account.html#ownership">الشهادات والإنجازات</a>
-          <button type="button" id="requestRankBtn" class="themed-btn" style="display:none;" onclick="openRankRequestModal()">طلب رتبة جامعية</button>
-          <button type="button" id="drawerRequestRankBtn" class="themed-btn" style="display:none;" onclick="openRankRequestModal()">طلب رتبة جامعية</button>
+          <button type="button" id="requestRankBtn" hidden class="themed-btn" style="display:none;" onclick="openRankRequestModal()">طلب رتبة جامعية</button>
+          <button type="button" id="drawerRequestRankBtn" hidden class="themed-btn" style="display:none;" onclick="openRankRequestModal()">طلب رتبة جامعية</button>
           <button type="button" class="themed-btn" onclick="openAccountModal('recover')">استعادة كلمة المرور</button>
           <button type="button" class="themed-btn" onclick="openSupportRightsSection()">الدعم والتواصل والحقوق</button>
           <button type="button" class="themed-btn perm-item auth-logged-in" onclick="logoutCurrentUser()">تسجيل الخروج من الحساب</button>
@@ -1265,18 +1266,28 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
         </div>
       </div>
 
-      <div id="accTabRegister" style="display:none;"><h4 class="account-subtitle">إنشاء حساب</h4>
-        <div class="field"><label for="regFullNameInput">الاسم الكامل *</label><input type="text" id="regFullNameInput" placeholder="الاسم الكامل..." /></div>
-        <div class="field"><label for="regUsernameInput">البريد الإلكتروني *</label><input type="email" id="regUsernameInput" placeholder="student@utq.edu.iq أو example@gmail.com" /></div>
-        <div class="field"><label for="regStageInput">التخصص والمرحلة الدراسية</label><input type="text" id="regStageInput" disabled placeholder="هندسة الطب الحياتي — المرحلة الثانية" /></div>
-        <div class="field"><label for="regPasswordInput">كلمة المرور (6 أحرف فأكثر) *</label><input type="password" id="regPasswordInput" placeholder="اختر كلمة مرور..." /></div>
-        <div class="field"><label for="regBioInput">نبذة قصيرة</label><input type="text" id="regBioInput" disabled placeholder="اهتماماتك العلمية أو دورك..." /></div>
-        <div class="field">
-          <label for="regAvatarInput">صورة شخصية (اختياري)</label>
-          <input type="file" id="regAvatarInput" disabled accept="image/*" onchange="handleAvatarPick(event, 'reg')" />
-          <div id="regAvatarPreview" style="margin-top:6px; font-size:0.78rem; color:var(--accent-dark);"></div>
+      <div id="accTabRegister" style="display:none;">
+        <h4 class="account-subtitle" data-reg-ar="اختر نوع حسابك" data-reg-en="Choose an account type">اختر نوع حسابك</h4>
+        <div class="signup-choices" role="group" aria-label="نوع الحساب / Account type">
+          <button type="button" class="themed-btn signup-choice" data-signup-mode="personal" aria-pressed="false"><span data-reg-ar="حساب المشاركة بالموسوعة" data-reg-en="Encyclopedia participation account">حساب المشاركة بالموسوعة</span><span data-reg-ar="بدون حاجة إلى بريد جامعي" data-reg-en="No university email required">بدون حاجة إلى بريد جامعي</span></button>
+          <button type="button" class="themed-btn signup-choice" data-signup-mode="university" aria-pressed="false"><span data-reg-ar="حساب جامعي للمشاركة بالفريق" data-reg-en="University account for team participation">حساب جامعي للمشاركة بالفريق</span><span data-reg-ar="بالبريد الجامعي الرسمي" data-reg-en="Use your official university email">بالبريد الجامعي الرسمي</span></button>
         </div>
-        <button type="button" class="themed-btn" onclick="registerNewAccount()">إنشاء الحساب والدخول</button>
+        <div id="regAccountFields" hidden>
+          <h4 id="regSelectedHeading"></h4>
+          <p id="regModeHelp"></p>
+          <div class="field"><label for="regFullNameInput" data-reg-ar="الاسم الكامل *" data-reg-en="Full name *">الاسم الكامل *</label><input type="text" id="regFullNameInput" autocomplete="name" maxlength="100" data-reg-placeholder-ar="الاسم الكامل" data-reg-placeholder-en="Full name" placeholder="الاسم الكامل" /></div>
+          <div class="field"><label for="regUsernameInput" id="regEmailLabel"></label><input type="email" dir="ltr" autocomplete="email" maxlength="254" autocapitalize="none" id="regUsernameInput" /></div>
+          <div class="field"><label for="regPasswordInput" data-reg-ar="كلمة المرور (6 أحرف فأكثر) *" data-reg-en="Password (6 characters or more) *">كلمة المرور (6 أحرف فأكثر) *</label><input type="password" id="regPasswordInput" autocomplete="new-password" maxlength="1024" data-reg-placeholder-ar="اختر كلمة مرور" data-reg-placeholder-en="Choose a password" placeholder="اختر كلمة مرور" /></div>
+          <div id="regLegacyExtra" hidden>
+            <input type="text" id="regStageInput" disabled />
+            <input type="text" id="regBioInput" disabled />
+            <input type="file" id="regAvatarInput" disabled accept="image/*" onchange="handleAvatarPick(event, 'reg')" />
+            <div id="regAvatarPreview"></div>
+          </div>
+          <button type="button" class="themed-btn" id="regSubmitAccountBtn" onclick="registerNewAccount()" data-reg-ar="إنشاء الحساب وإرسال تأكيد البريد" data-reg-en="Create account and send email confirmation">إنشاء الحساب وإرسال تأكيد البريد</button>
+        </div>
+        <p id="regSignupStatus" role="status" aria-live="polite" data-reg-ar="" data-reg-en=""></p>
+        <button type="button" class="chip-btn" onclick="openVerifiedAccountLogin()" data-reg-ar="عندي حساب سابق — تسجيل الدخول" data-reg-en="I already have an account — Sign in">عندي حساب سابق — تسجيل الدخول</button>
       </div>
 
       <div id="accTabRecover" style="display:none;"><h4 class="account-subtitle">استعادة الوصول</h4>
@@ -1317,14 +1328,14 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
         <div class="account-actions">
           <button type="button" id="saveProfileSubmitBtn" class="themed-btn" onclick="handleDirectProfileSaveClick()">حفظ الملف الشخصي</button>
           <button type="button" class="chip-btn" onclick="openArabUniversitiesSection()">ربط الجامعة والدولة</button>
-          <button type="button" id="profileRequestRankBtn" class="themed-btn" style="display:none;" onclick="openRankRequestModal()">طلب رتبة جامعية</button>
+          <button type="button" id="profileRequestRankBtn" hidden class="themed-btn" style="display:none;" onclick="openRankRequestModal()">طلب رتبة جامعية</button>
           <button type="button" class="danger-btn perm-item auth-logged-in" onclick="logoutCurrentUser()">تسجيل الخروج</button>
         </div>
       </div>
 
       <div class="spec-item" style="margin-top:14px;">
         <strong>مصفوفة صلاحيات الحسابات وطلب الرتب الجامعية</strong>
-        <p>• أصحاب الإيميلات الجامعية المعتمدة يمكنهم إرسال «طلب رتبة جامعية» ليتم النظر فيه من قِبل المدير الرئيسي.
+        <p>• العضو المؤكد يستطيع إرسال طلب رتبة بالموسوعة للمراجعة من المالك. الرتبة الجامعية منفصلة وتتطلب توثيق الانتساب.
 • المدير الرئيسي (Owner): التحكم الكامل، مراجعة طلبات الرتب، توزيع الصلاحيات، إيقاف الحسابات، وإدارة المحتوى.
 • مدير المحتوى (Admin): إدارة الأقسام والأجهزة والمراجعة ومتابعة نشاط الفريق.
 • المحرر العلمي (Editor): إضافة وتعديل المحتوى العلمي والمصادر.
@@ -1388,7 +1399,7 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
         </div>
         <div class="spec-item">
           <strong>الحسابات، المساهمة، وطلب الرتب</strong>
-          <p>يمكنك التصفح مباشرة كطالب، أو تسجيل الدخول للمساهمة بإرسال مقترحات للمراجعة، وإذا كان لديك إيميل جامعي معتمد يمكنك إرسال طلب رتبة جامعية لمراجعته من الإدارة.</p>
+          <p>يمكنك تصفح الموسوعة أو إنشاء حساب عادي للمساهمة وطلب رتبة بالموسوعة. وللمشاركة في الفريق الجامعي سجّل ببريد الجامعة وقدّم طلب توثيق الانتساب؛ تظهر الرتبة الجامعية بعد اعتماده.</p>
         </div>
       </div>
     </div>
@@ -1525,7 +1536,8 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
   <script src="./js/release-config.js"></script>
   <script src="./js/config.js?v=20261216b"></script>
   <script src="./js/database.js?v=36"></script>
-  <script src="./js/auth.js?v=20261225-direct-account"></script>
+  <script src="./js/registration-modes.js?v=365"></script>
+  <script src="./js/auth.js?v=365-registration-ranks"></script>
   <script src="./js/arab-universities.js?v=101"></script>
   <script src="./js/sections.js?v=193-context-actions"></script>
   <script src="./js/student-trash.js?v=41"></script>
@@ -1536,7 +1548,7 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
   <script src="./js/lab-extensions.js?v=109"></script>
   <script src="./js/learning-hub.js?v=20261216b"></script>
   <script src="./js/analytics-univ.js?v=20261216b"></script>
-  <script src="./js/biomed-platform-upgrade.js?v=109"></script>
+  <script src="./js/biomed-platform-upgrade.js?v=365-rank-route"></script>
   <script>
     if (typeof window.skipGuestTeamPrompt !== "function") {
       window.skipGuestTeamPrompt = function () {
@@ -1823,7 +1835,7 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
       });
     })();
   </script>
-<script src="./js/release-recovery-route.js" defer></script>
+<script src="./js/release-recovery-route.js?v=365" defer></script>
 <script src="./js/atlas-role-entry.js?v=356" defer></script>
 <script src="./js/release-pwa.js" defer></script>
 

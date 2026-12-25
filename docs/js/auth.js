@@ -839,7 +839,7 @@ function applyRolePermissions() {
 
     ["requestRankBtn", "drawerRequestRankBtn", "profileRequestRankBtn"].forEach((btnId) => {
       const b = document.getElementById(btnId);
-      if (b) b.style.display = isUniUser ? "inline-flex" : "none";
+      if (b) { b.hidden = true; b.style.display = "none"; } // superseded by the guarded rank links in the account
     });
 
     document.querySelectorAll(".owner-only-team-edit").forEach((el) => {
@@ -955,6 +955,7 @@ function handleAvatarPick(e, mode) {
 }
 
 function openAccountModal(defaultTab) {
+  if(defaultTab==="register"&&getSessionUserSafe()?.id){openVerifiedAccountLogin();return;}
   if(defaultTab==="login"||defaultTab==="profile"){openVerifiedAccountLogin();return;}
   if (typeof closeBox === "function") closeBox("drawerBackdrop");
   const { sessionUser, profile } = resolveEffectiveProfileData();
@@ -982,7 +983,9 @@ function openAccountModal(defaultTab) {
 }
 
 function switchAccountTab(tab) {
+  if(tab==="register"&&getSessionUserSafe()?.id){openVerifiedAccountLogin();return;}
   if(tab==="login"||tab==="profile"){openVerifiedAccountLogin();return;}
+  if(tab==="register")window.BiomedSignup?.choose("");
   ["login", "register", "recover", "profile"].forEach((t) => {
     const div = document.getElementById("accTab" + t.charAt(0).toUpperCase() + t.slice(1));
     const btn = document.getElementById("tabBtn" + t.charAt(0).toUpperCase() + t.slice(1));
@@ -1005,31 +1008,39 @@ async function loginWithAccount() {
 }
 
 async function registerNewAccount() {
+  if(getSessionUserSafe()?.id){openVerifiedAccountLogin();return;}
+  const mode=window.BiomedSignup;
+  if(!mode?.selected()){mode?.feedback("اختر نوع الحساب أولاً.","Choose an account type first.");return;}
   const fullName = (document.getElementById("regFullNameInput")?.value || "").trim();
   const email = (document.getElementById("regUsernameInput")?.value || "").trim();
   const stage = (document.getElementById("regStageInput")?.value || "").trim();
   const password = document.getElementById("regPasswordInput")?.value || "";
   const bio = (document.getElementById("regBioInput")?.value || "").trim();
 
-  if (!fullName || fullName.length < 2 || !isValidEmail(email) || password.length < 6) {
-    showRedAlertBanner("يرجى تعبئة الاسم الكامل، بريد إلكتروني صحيح، وكلمة مرور لا تقل عن 6 أحرف.");
-    alert("يرجى تعبئة الاسم الكامل، بريد إلكتروني صحيح، وكلمة مرور لا تقل عن 6 أحرف.");
-    return;
+  if (fullName.length < 2 || fullName.length > 100 || !isValidEmail(email) || email.length > 254 || password.length < 6 || password.length > 1024) {
+    mode.feedback("أدخل اسماً وبريداً صحيحين وكلمة مرور لا تقل عن 6 أحرف.","Enter a valid name, email, and password of at least six characters.");return;
   }
+  if(!mode.validate(email))return;
   if (typeof sbClient === "undefined" || !sbClient) {
     showRedAlertBanner("خدمة قاعدة البيانات السحابية غير متاحة.");
     alert("خدمة قاعدة البيانات السحابية غير متاحة.");
     return;
   }
 
+  if(!mode.begin())return;
+  try {
+  // Do not create a second account while an existing stored session is active.
+  const saved=await sbClient.auth.getSession();
+  if(saved.error)throw Error("Session status unavailable");
+  if(saved.data?.session?.user?.id||getSessionUserSafe()?.id){openVerifiedAccountLogin();return;}
+  mode.feedback("جارٍ إرسال طلب إنشاء الحساب…","Submitting account registration…");
   const { data, error } = await sbClient.auth.signUp({
     email,
     password,
     options: { data: { full_name: fullName }, emailRedirectTo: `${window.location.origin}${window.location.pathname}` }
   });
   if (error) {
-    showRedAlertBanner("تعذر إنشاء الحساب: " + error.message);
-    alert("تعذر إنشاء الحساب: " + error.message);
+    mode.feedback("تعذّر إرسال طلب إنشاء الحساب. راجع المدخلات أو جرّب بعد قليل.","Could not submit registration. Check your details or try again later.");
     return;
   }
 
@@ -1064,7 +1075,13 @@ async function registerNewAccount() {
     if (typeof closeBox === "function") closeBox("accountModal");
     showToast("تم إنشاء الحساب وتسجيل الدخول بنجاح");
   } else {
+    mode.feedback(mode.selected()==="university"?"إذا وصلك رابط التأكيد على بريد الجامعة، افتحه ثم سجّل الدخول وافتح «جامعتي وفريقي» لتقديم طلب توثيق الانتساب.":"إذا وصلك رابط التأكيد على بريدك، افتحه ثم سجّل الدخول إلى حسابك.",mode.selected()==="university"?"If you receive a confirmation link at your university email, open it, sign in, and request affiliation verification under My university and team.":"If you receive a confirmation link at your email address, open it and sign in.");
     showToast("لم يكتمل تفعيل الحساب بعد. إذا وصلك رابط تأكيد، افتحه ثم سجّل الدخول.");
+  }
+  } catch {
+    mode.feedback("تعذّر تأكيد الاتصال بخدمة الحساب الآن. أعد المحاولة لاحقاً ولا تعِد التسجيل إن وصلك بريد تأكيد.","Could not verify the account service. Try again later, and do not register again if you already received a confirmation email.");
+  } finally {
+    const input=document.getElementById("regPasswordInput");if(input)input.value="";mode.end();
   }
 }
 

@@ -94,7 +94,7 @@
     "إدارة فريق الموسوعة":"Manage the Encyclopedia Team","أدوات الطالب":"Student Tools",
     "اختبار سريع للطلبة":"Student Quick Quiz","ملاحظاتي الدراسية":"My Study Notes","قائمة المفضلة":"Favorite Items",
     "الدليل السريع للطلبة":"Student Quick Guide","المسارات التعليمية":"Learning Paths","الحساب والدعم":"Account and Support",
-    "ملفي الشخصي":"My Profile","حساب المعاينة (":"Preview account (","زائر":"Guest","طالب":"Student",
+    "ملفي الشخصي":"My Profile","طلب رتبة بالموسوعة":"Request encyclopedia rank","حساب المعاينة (":"Preview account (","زائر":"Guest","طالب":"Student",
     "الشهادات والإنجازات":"Certificates and Achievements","طلب رتبة جامعية":"Request a University Role",
     "استعادة كلمة المرور":"Reset Password","الدعم والتواصل والحقوق":"Support, Contact and Rights","تسجيل الخروج من الحساب":"Sign Out",
     "التفضيلات والمزامنة":"Preferences and Sync","تبديل الوضع الليلي / النهاري":"Switch Light / Dark Mode",

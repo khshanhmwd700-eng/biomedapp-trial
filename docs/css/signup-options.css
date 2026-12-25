@@ -1,0 +1,13 @@
+/* Mobile-first registration choices; independent of role or affiliation. */
+.signup-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin:12px 0}
+.signup-choice{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px!important;min-height:84px;border:1px solid #58768d!important;border-radius:13px!important;background:#102d50!important;color:#fff!important;white-space:normal;text-align:center;line-height:1.4;text-decoration:none!important;overflow-wrap:anywhere;box-sizing:border-box}
+.signup-choice[aria-pressed="true"]{background:#d9ba70!important;color:#102d50!important;border-color:#d9ba70!important}
+.signup-choice:focus-visible{outline:3px solid #b68429;outline-offset:3px}
+.signup-choice span:first-child{font-weight:700;font-size:1.02em}
+.signup-choice span+span{font-size:.88em;font-weight:400}
+#regAccountFields[hidden],#regLegacyExtra[hidden]{display:none!important}
+#regSignupStatus{min-height:1.5em;overflow-wrap:anywhere}
+#regAccountFields{padding-top:10px;margin-top:10px;border-top:1px solid #9cb2c2}
+#regModeHelp{margin:8px 0 14px;line-height:1.6}
+#regSubmitAccountBtn{width:100%;min-height:46px}
+#regSubmitAccountBtn:disabled{opacity:.65}

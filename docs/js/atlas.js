@@ -523,7 +523,7 @@
  </style><nav aria-label="أقسام الموسوعة"></nav><article><h2 tabindex="-1"></h2><p class="intro"></p><div class="tiles"></div><div class="lesson"></div></article>`;
  home.prepend(root);
  for(const p of document.querySelectorAll('#accountModal .spec-item p')){
-  if(p.textContent.includes('المدير الرئيسي (Owner)'))p.textContent='يمكن لأصحاب البريد الجامعي المعتمد طلب رتبة للمراجعة. الرتب المعتمدة هي الطالب والمساهم والمراجع العلمي والمحرر العلمي ومدير المحتوى والمدير الرئيسي والمالك. تخضع الإجراءات لصلاحيات الحساب على الخادم.';
+  if(p.textContent.includes('المدير الرئيسي (Owner)'))p.textContent='يمكن للعضو المؤكد إرسال طلب رتبة بالموسوعة عبر الملف الشخصي، ولا تتغير الرتبة إلا باعتماد المالك. أما الرتبة الجامعية فتتطلب توثيق الانتساب الجامعي. تخضع الإجراءات لصلاحيات الحساب الفعلية على الخادم.';
  }
  for(const b of home.querySelectorAll('.info-box strong'))if(b.textContent.includes('قيد الإنشاء'))b.textContent='شارك في تطوير الموسوعة مع الفريق الطلابي.';
  const q=s=>root.querySelector(s),nav=q('nav'),tiles=q('.tiles'),lesson=q('.lesson');

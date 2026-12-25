@@ -103,7 +103,7 @@
   e('oa-recheck').disabled=saving;
  }
  function closeTraining(s){if(s&&session!==s)return;if(s){s.trainingCapability=false;s.trainingReads?.clear();}trainingClose();extraTrainingClose();trainingClose=()=>{};extraTrainingClose=()=>{};}
- function wipe(){const old=session;closeTraining(old);epoch++;session=null;entering=saving=false;pending=null;researchUpload?.clear();researchReview?.clear();ownership?.clear();roleClarity?.clear();ownerUI?.clear();affiliationOwnerUI?.clear();affiliationUI?.clear();overview?.clear();study?.clear();ambassador?.clear();ambassadorOwner?.clear();universitySeason?.clear();teamMembership?.clear();myUniversityTeam?.clear();universityChallenge?.clear();challengeOwner?.clear();universityAwards?.clear();deferredScanner?.clear();universityStaff?.clear();universityPages?.clear();universityProjects?.clear();e('oa-password').value='';e('oa-email').value='';if(e('oa-restore-saved'))e('oa-restore-saved').hidden=true;if(e('oa-other-login'))e('oa-other-login').hidden=true;e('oa-name').value='';e('oa-bio').value='';e('oa-signed').textContent='';resetExtended();saveState();e('oa-enter').disabled=false;e('oa-login').hidden=false;e('oa-profile').hidden=true;if(e('oa-guest-notice'))e('oa-guest-notice').hidden=false;}
+ function wipe(){const old=session;closeTraining(old);epoch++;session=null;entering=saving=false;pending=null;researchUpload?.clear();researchReview?.clear();ownership?.clear();roleClarity?.clear();rankRequest?.clear();ownerUI?.clear();affiliationOwnerUI?.clear();affiliationUI?.clear();overview?.clear();study?.clear();ambassador?.clear();ambassadorOwner?.clear();universitySeason?.clear();teamMembership?.clear();myUniversityTeam?.clear();universityChallenge?.clear();challengeOwner?.clear();universityAwards?.clear();deferredScanner?.clear();universityStaff?.clear();universityPages?.clear();universityProjects?.clear();e('oa-password').value='';e('oa-email').value='';if(e('oa-restore-saved'))e('oa-restore-saved').hidden=true;if(e('oa-other-login'))e('oa-other-login').hidden=true;e('oa-name').value='';e('oa-bio').value='';e('oa-signed').textContent='';resetExtended();saveState();e('oa-enter').disabled=false;e('oa-login').hidden=false;e('oa-profile').hidden=true;if(e('oa-guest-notice'))e('oa-guest-notice').hidden=false;}
  const current=s=>session===s&&s.g===epoch;
  function showRestoreFailure(){
   wipe();e('oa-login').hidden=true;e('oa-restore-saved').hidden=false;e('oa-other-login').hidden=false;
@@ -124,7 +124,7 @@
   try{return await check;}finally{if(s.liveCheck===check)s.liveCheck=null;}
  }
  // Pin the transport to this private preview's current Account calls. CSP is independent.
- const accountRPCs=new Set(['bio_rank','bio_control','biomedapp_owner_member_directory_v1','biomedapp_owner_member_directory_v2','biomedapp_owner_member_manage_v1', 'biomedapp_home_ticker_v1', 'biomedapp_read_my_profile_v1', 'biomedapp_save_my_profile_v1','biomedapp_read_my_profile_v2','biomedapp_save_my_profile_v2', 'biomedapp_study_snapshot', 'biomedapp_is_current_user_owner', 'biomedapp_training_quantizer_v1', 'biomedapp_training_sampling_v1', 'biomedapp_training_calibration_v1', 'biomedapp_training_common_mode_v1', 'biomedapp_training_city_angle_v1', 'biomedapp_training_fixture_assembly_v1', 'biomedapp_student_affiliation_v1', 'biomedapp_university_affiliation_v1', 'biomedapp_university_network', 'biomedapp_university_season', 'biomedapp_university_membership', 'biomedapp_university_my_team_name', 'biomedapp_university_team_tasks', 'biomedapp_university_task_assignee_names', 'biomedapp_university_staff_v1', 'biomedapp_university_team_dashboard_v1', 'biomedapp_university_pages_v1', 'biomedapp_university_gallery_v1','biomedapp_university_challenge','biomedapp_challenge_draft_catalog','biomedapp_challenge_draft_review','biomedapp_university_results','biomedapp_university_awards','biomedapp_verify_university_award','biomedapp_university_projects_v1','biomedapp_research_eligibility_list_v1','biomedapp_research_eligibility_v1','biomedapp_ordinary_upload_v1','biomedapp_worker_consent_v1','biomedapp_deferred_scan_v1']);
+ const accountRPCs=new Set(['biomedapp_rank_request_v2','bio_rank','bio_control','biomedapp_owner_member_directory_v1','biomedapp_owner_member_directory_v2','biomedapp_owner_member_manage_v1', 'biomedapp_home_ticker_v1', 'biomedapp_read_my_profile_v1', 'biomedapp_save_my_profile_v1','biomedapp_read_my_profile_v2','biomedapp_save_my_profile_v2', 'biomedapp_study_snapshot', 'biomedapp_is_current_user_owner', 'biomedapp_training_quantizer_v1', 'biomedapp_training_sampling_v1', 'biomedapp_training_calibration_v1', 'biomedapp_training_common_mode_v1', 'biomedapp_training_city_angle_v1', 'biomedapp_training_fixture_assembly_v1', 'biomedapp_student_affiliation_v1', 'biomedapp_university_affiliation_v1', 'biomedapp_university_network', 'biomedapp_university_season', 'biomedapp_university_membership', 'biomedapp_university_my_team_name', 'biomedapp_university_team_tasks', 'biomedapp_university_task_assignee_names', 'biomedapp_university_staff_v1', 'biomedapp_university_team_dashboard_v1', 'biomedapp_university_pages_v1', 'biomedapp_university_gallery_v1','biomedapp_university_challenge','biomedapp_challenge_draft_catalog','biomedapp_challenge_draft_review','biomedapp_university_results','biomedapp_university_awards','biomedapp_verify_university_award','biomedapp_university_projects_v1','biomedapp_research_eligibility_list_v1','biomedapp_research_eligibility_v1','biomedapp_ordinary_upload_v1','biomedapp_worker_consent_v1','biomedapp_deferred_scan_v1']);
  function hostedPreviewFetch(input,options){
   const unavailable=()=>Promise.reject(Error('Preview transport unavailable'));
   let url;
@@ -163,6 +163,7 @@
    let cmd;try{cmd=JSON.parse(options?.body).cmd;}catch{return unavailable();}
    if(!['options','list','create','agree','withdraw'].includes(cmd?.op))return unavailable();
   }
+  if(url.pathname===rpcPrefix+'biomedapp_rank_request_v2'){let body,cmd;try{body=JSON.parse(options?.body);cmd=body.cmd;}catch{return unavailable();}if(!session||!current(session)||Object.keys(body).join()!=='cmd'||!cmd||typeof cmd!=='object'||Array.isArray(cmd))return unavailable();const fields=Object.keys(cmd).sort().join();if(cmd.op==='mine'||cmd.op==='queue'){if(fields!=='op')return unavailable();}else if(cmd.op==='submit'){if(fields!=='note,op,requested_role'||!['contributor','reviewer','editor','content_manager'].includes(cmd.requested_role)||typeof cmd.note!=='string'||![...cmd.note.trim()].length||[...cmd.note].length>600)return unavailable();}else if(cmd.op==='approve'||cmd.op==='reject'){if(fields!=='id,op'||!idOK(cmd.id))return unavailable();}else return unavailable();}
   if(url.pathname===rpcPrefix+'bio_rank'){
    let body;try{body=JSON.parse(options?.body||'{}')}catch{return unavailable();}
    if(!session||!current(session)||!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==0)return unavailable();
@@ -268,6 +269,7 @@
 
  });
  const roleClarity=window.createBiomedRoleClarity?.({getSession:()=>session,isCurrent:current,verify:live});
+ const rankRequest=window.createBiomedRankRequest?.({getSession:()=>session,isCurrent:current,verify:live});
  const ownerUI=window.createBiomedOwnerTools?.({getSession:()=>session,isCurrent:current,verify:live,ownerFactorStatus,verifyOwnerFactor});
  const researchReview=window.createBiomedResearchReview?.({getSession:()=>session,isCurrent:current,verify:live});
  const researchUpload=window.createBiomedResearchUpload?.({getSession:()=>session,isCurrent:current,verify:live});
@@ -290,7 +292,7 @@
  function loadUniversityAB(s){
   if(!UNIVERSITY_AB||!current(s))return;
   researchReview?.load(); researchUpload?.load(); deferredScanner?.load();
-  for(const module of [affiliationUI,affiliationOwnerUI,ambassador,ambassadorOwner,universitySeason,teamMembership,myUniversityTeam,universityStaff,universityPages,universityChallenge,challengeOwner,universityAwards,universityProjects])if(module?.load)void module.load();
+  for(const module of [rankRequest,affiliationUI,affiliationOwnerUI,ambassador,ambassadorOwner,universitySeason,teamMembership,myUniversityTeam,universityStaff,universityPages,universityChallenge,challengeOwner,universityAwards,universityProjects])if(module?.load)void module.load();
  }
  async function logout(s){try{const r=await s?.client.auth.signOut({scope:'local'});return !r?.error;}catch{return false;}}
  async function showSession(s,user){

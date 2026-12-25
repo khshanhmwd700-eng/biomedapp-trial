@@ -7,56 +7,15 @@
   /* ============================================================================
      طلب رتبة جامعية (openRankRequestModal + submitRankRequest)
      ============================================================================ */
+  // Legacy scientific-rank entry points now open the verified account application.
+  // University appointments are separate and require current verified affiliation.
   window.openRankRequestModal = function () {
     if (typeof closeBox === "function") closeBox("drawerBackdrop");
-    const modal = document.getElementById("rankRequestModal");
-    if (!modal) return;
-
-    // استخراج الجامعة من الإيميل الجامعي
-    const state = typeof getEffectiveUserState === "function" ? getEffectiveUserState() : null;
-    const email = state?.user?.email || state?.profile?.email || "";
-    const uniDisplay = document.getElementById("rankRequestUniDisplay");
-    if (uniDisplay) {
-      const uniName = typeof extractUniversityFromEmail === "function"
-        ? extractUniversityFromEmail(email)
-        : "";
-      uniDisplay.textContent = uniName
-        ? `الجامعة المستخرجة: ${uniName}`
-        : "الجامعة المستخرجة: — (أدخل إيميلك الجامعي أولاً)";
-    }
-
-    modal.classList.add("open");
+    location.assign("./account.html#brrank-mine");
   };
-
   window.submitRankRequest = async function () {
-    const roleSelect = document.getElementById("rankRoleSelect");
-    const noteInput = document.getElementById("rankNoteInput");
-    const requestedRole = String(roleSelect?.value || "contributor").toLowerCase();
-    const note = (noteInput?.value || "").trim().slice(0, 600);
-    const allowedRoles = ["contributor", "reviewer", "editor", "content_manager"];
-    if (!allowedRoles.includes(requestedRole)) { if (typeof showToast === "function") showToast("الرتبة المختارة غير صالحة."); return false; }
-    if (!note) { if (typeof showToast === "function") showToast("يرجى كتابة سبب الطلب أو التخصص الأكاديمي"); return false; }
-    if (typeof sbClient === "undefined" || !sbClient) { if (typeof showToast === "function") showToast("الخادم غير متاح؛ لم يُرسل الطلب."); return false; }
-    try {
-      const { data: authData, error: authError } = await sbClient.auth.getUser();
-      const user = authData?.user;
-      if (authError || !user?.id) { if (typeof showToast === "function") showToast("يرجى تسجيل الدخول مجدداً قبل إرسال الطلب."); return false; }
-      const { data: inserted, error: insertError } = await sbClient.rpc("biomedapp_submit_rank_request", {
-        p_requested_role: requestedRole,
-        p_note: note
-      });
-      if (insertError) throw insertError;
-      if (!inserted?.id || inserted.status !== "pending") throw new Error("لم يؤكد الخادم تسجيل الطلب.");
-      if (typeof recordCloudActivity === "function") { try { await recordCloudActivity("طلب رتبة جامعية: " + requestedRole); } catch (logError) { console.warn("Rank request activity log failed:", logError); } }
-      if (typeof closeBox === "function") closeBox("rankRequestModal");
-      if (noteInput) noteInput.value = "";
-      if (typeof showToast === "function") showToast("تم إرسال طلب الرتبة للمراجعة من قِبل المالك");
-      return true;
-    } catch (error) {
-      console.error("Rank request insert failed:", error);
-      if (typeof showToast === "function") showToast("تعذر إرسال طلب الرتبة: " + (error?.message || "خطأ غير معروف."));
-      return false;
-    }
+    window.openRankRequestModal();
+    return false;
   };
 
   async function requireVerifiedOwner() {
