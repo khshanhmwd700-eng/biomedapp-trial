@@ -68,7 +68,7 @@
   const pageSize=25;
   async function manage(m,op,role=m.role){
    if(actionBusy||dirBusy||busy||!m.manageable||!live(s,g)||!directory.isConnected)return;
-   const label=tr(...actionLabels[op]);const desc=op==='archive'?tr('سيمنع دخول الحساب ويحفظ كل بياناته، وتستطيع استرجاعه.','Access will be blocked and all data retained for restoration.'):op==='rank'?tr('الرتبة الجديدة: ','New rank: ')+(rankLabels[role]||role)+(m.role==='student'&&role!=='student'?tr('\nتنبيه: بعض أدوات البحوث وملفات المشاريع لا تزال تتطلب رتبة الطالب. تحقق من حاجته إليها قبل تغيير الرتبة.','\nWarning: some research and project-file tools still require the student rank. Check eligibility before changing it.'): ''):'';
+   const label=tr(...actionLabels[op]);const desc=op==='archive'?tr('سيمنع دخول الحساب ويحفظ كل بياناته، وتستطيع استرجاعه.','Access will be blocked and all data retained for restoration.'):op==='rank'?tr('الرتبة الجديدة: ','New rank: ')+(rankLabels[role]||role)+(m.role==='student'&&role!=='student'?tr('\nتنبيه: مسار رفع البحث قد يبقى متاحاً للطالب المرقّى إلى مساهم أو مراجع أو محرر أو مدير محتوى، بعد تحقق انتسابه وأثر ترقيته من الخادم؛ بعض أدوات ملكية المشاريع لا تزال مقيدة برتبة الطالب.','\nWarning: research eligibility may be retained for verified, auditable students promoted to contributor, reviewer, editor or content manager; some project ownership tools remain restricted to the student rank.'): ''):'';
    if(!window.confirm(label+'\n'+(m.name||m.email)+'\n'+m.email+'\n'+desc))return;
    actionBusy=true;directoryStatus.textContent=tr('جارٍ تأكيد القرار المحدد…','Confirming the selected action…');
    try{

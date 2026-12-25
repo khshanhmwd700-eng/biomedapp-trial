@@ -22,9 +22,9 @@
    closeForm();const m=e('member').value;if(!safe(s,g)||!members.some(x=>x.id===m))return;
    const c=await ask(s,g,{op:'mine',membership:m});if(!safe(s,g)||e('member').value!==m)return;
    if(c===null){
-    const eligibility=await rpc(s,g,'biomedapp_research_eligibility_list_v1',{op:'list'});
+    const eligibility=await rpc(s,g,'biomedapp_research_eligibility_list_v1',{op:'mine_list'});
     if(!safe(s,g)||e('member').value!==m)return;
-    if(eligibility?.actor!==s.id||eligibility.mode!=='student'||!Array.isArray(eligibility.items))throw Error('eligibility');
+    if(!validMembershipList(eligibility,s))throw Error('eligibility');
     const own=eligibility.items.find(x=>x.membership===m);
     const reasons={
      consent_required:['طلب موافقة الأهلية أولاً في «أهلية تقديم البحث».','Request eligibility consent first in Research eligibility.'],
@@ -42,20 +42,24 @@
    if(c.state==='withdrawn'&&uuid(c.id)){stage='withdrawn';e('status').textContent=tr('موافقتك مسحوبة. المعالجة اللاحقة متوقفة ولا تتجدد الموافقة تلقائياً.','Your consent is withdrawn. Further processing is blocked and consent is not renewed automatically.');return;}
    throw Error('consent state');
   }
-  async function loadMembership(s,g){
-    const opts=await rpc(s,g,'biomedapp_university_membership',{op:'options'});if(!opts||!Array.isArray(opts.mine_seasons)||opts.mine_seasons.length>100)throw Error('membership');
-    members=[];for(const t of opts.mine_seasons){if(!uuid(t.season_id)||typeof t.title!=='string')throw Error('membership');const m=await rpc(s,g,'biomedapp_university_membership',{op:'mine',season_id:t.season_id});if(m&&m.state==='member'&&uuid(m.id)&&m.season_id===t.season_id)members.push({id:m.id,title:t.title});}
+  function validMembershipList(v,s){
+    return v?.actor===s.id&&v.mode==='student'&&Array.isArray(v.items)&&v.items.length<=40&&new Set(v.items.map(x=>x.membership)).size===v.items.length&&v.items.every(x=>uuid(x.membership)&&typeof x.team==='string'&&x.team.length<=200&&typeof x.season==='string'&&x.season.length<=200);
+  }
+  async function loadMembership(s,g,eligibility){
+    if(eligibility===undefined)eligibility=await rpc(s,g,'biomedapp_research_eligibility_list_v1',{op:'mine_list'});
+    if(!safe(s,g)||!validMembershipList(eligibility,s))throw Error('membership');
+    members=eligibility.items.map(x=>({id:x.membership,title:x.team+' / '+x.season}));
     if(!safe(s,g))return;e('member').replaceChildren();for(const m of members){const n=node('option',m.title);n.value=m.id;e('member').append(n);}if(!members.length){e('status').textContent=tr('لا توجد عضوية جامعية مؤكدة وقابلة للرفع.','No verified university membership is available.');return;}
     e('member').hidden=members.length===1;e('membership').hidden=false;if(members.length===1)e('member').value=members[0].id;labels();await providerStatus(s,g);
   }
   async function load(){
    const s=getSession(),g=generation;if(!s||busy||!safe(s,g))return;current=s;panel.hidden=true;labels();busy=true;accessAvailable=false;e('manage').hidden=true;e('refresh').disabled=true;closeForm();e('membership').hidden=true;e('member').hidden=false;
    try{
-    await verify(s);const rank=await s.client.rpc('bio_rank');if(!safe(s,g)||rank.error||rank.data!=='student')return;
+    await verify(s);const eligibility=await rpc(s,g,'biomedapp_research_eligibility_list_v1',{op:'mine_list'});if(!safe(s,g)||!validMembershipList(eligibility,s))return;
     panel.hidden=false;e('manage').hidden=false;e('status').textContent=tr('جارٍ تحقق الخادم من الإتاحة…','Checking availability on the server…');
     const c=await call(s,g,{op:'compatibility'});if(!safe(s,g))return;
     accessAvailable=verified(c);if(!accessAvailable){stage='closed';e('status').textContent=tr('رفع الأبحاث للمستخدمين غير مفتوح حالياً.','Research uploads are currently closed.');}
-    await loadMembership(s,g);if(safe(s,g))e('manage').hidden=true;
+    await loadMembership(s,g,eligibility);if(safe(s,g))e('manage').hidden=true;
    }catch{if(safe(s,g)){stage='closed';e('status').textContent=tr('تعذّر تأكيد إتاحة الرفع.','Upload availability could not be confirmed.');}}
    finally{if(safe(s,g)){busy=false;e('refresh').disabled=false;}}
   }

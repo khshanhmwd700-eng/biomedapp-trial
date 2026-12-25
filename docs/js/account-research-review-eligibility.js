@@ -21,8 +21,9 @@ window.createBiomedResearchReview=({getSession,isCurrent,verify})=>{
  catch{if(valid(s,g))say(tr('لم يتأكد الإجراء. أعد عرض السجلات قبل المحاولة مجدداً.','Not confirmed. Refresh records before retrying.'));}
  finally{if(valid(s,g))busy=false;}}
  const elist='biomedapp_research_eligibility_list_v1',erpc='biomedapp_research_eligibility_v1';
- async function eligibility(root,s,g){
-  const v=await rpc(s,g,elist,{op:'list'});if(v.actor!==s.id||!['student','reviewer','owner'].includes(v.mode)||!Array.isArray(v.items)||v.items.length>40||!Array.isArray(v.reviewers)||v.reviewers.length>40||v.items.some(x=>!uuid(x.membership)))throw Error();
+ async function eligibility(root,s,g,op='list'){
+  const v=await rpc(s,g,elist,{op});if(v.actor!==s.id||!['student','reviewer','owner'].includes(v.mode)||(op==='mine_list'&&v.mode!=='student')||!Array.isArray(v.items)||v.items.length>40||!Array.isArray(v.reviewers)||v.reviewers.length>40||v.items.some(x=>!uuid(x.membership)))throw Error();
+  node(root,'h3',v.mode==='student'?tr('أهلية بحثي الشخصي','My research eligibility'):v.mode==='reviewer'?tr('طلبات الأهلية المسندة إليّ كمراجع','Assigned research eligibility reviews'):tr('إدارة أهلية تقديم البحث','Manage research eligibility'));
   if(!v.items.length)node(root,'p',v.mode==='student'?tr('لا توجد عضوية جامعية مؤكدة تستوفي شروط الأهلية حالياً. سجّل انتسابك وانضم إلى فريق إن أمكن.','No confirmed university membership currently meets eligibility conditions. Verify affiliation and join a team if available.'):tr('لا توجد سجلات أهلية متاحة للمراجعة حالياً.','No eligibility records are currently available for review.'));
   for(const x of v.items){
    const item=node(root,'fieldset');node(item,'legend',v.mode==='student'?String(x.team)+' / '+String(x.season):String(x.name));node(item,'p',label(x.state));
@@ -46,8 +47,10 @@ window.createBiomedResearchReview=({getSession,isCurrent,verify})=>{
   }return v.mode;
  }
  async function load(){const s=getSession();if(!s||busy)return;const g=++gen;busy=true;clearUrls();panel.hidden=true;labels();e('rows').replaceChildren();say(tr('جارٍ قراءة السجلات…','Reading records…'));
- const root=document.createElement('div');let mode;
- try{mode=await eligibility(root,s,g);}catch{if(valid(s,g)){panel.hidden=true;say(tr('لم تتأكد صلاحيات الأهلية.','Eligibility authorization was not confirmed.'));busy=false;}return;}
+ const root=document.createElement('div');let mode,confirmed=false;
+ try{mode=await eligibility(root,s,g,'list');confirmed=true;}catch{}
+ if(valid(s,g)&&mode!=='student'&&mode!=='owner'){try{await eligibility(root,s,g,'mine_list');confirmed=true;}catch{}}
+ if(!confirmed){if(valid(s,g)){panel.hidden=true;say(tr('لم تتأكد صلاحيات الأهلية.','Eligibility authorization was not confirmed.'));busy=false;}return;}
  if(valid(s,g))node(root,'p',tr('هذه أهلية تقديم البحث فقط. تحقق من شروط الرفع والموافقة على المعالجة في قسم رفع البحث الخاص.','Eligibility only. Check upload conditions and processing consent in Private research upload.'));
  if(valid(s,g)){panel.hidden=false;e('rows').replaceChildren(root);say(tr('قُرئت الأهلية من الخادم.','Eligibility read from server.'));busy=false;}
  }

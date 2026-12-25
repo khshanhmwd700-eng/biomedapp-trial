@@ -33,10 +33,10 @@
    busy=true;refresh.disabled=true;list.replaceChildren();notice.textContent=tr('جارٍ قراءة حالة الفحص من الخادم…','Reading scan status from the server…');refresh.textContent=tr('تحديث الحالة','Refresh status');
    try{
     await verify(s);const rank=await s.client.rpc('bio_rank');
-    if(!safe(s,g))return;if(rank.error||!['student','owner'].includes(rank.data)){panel.hidden=true;return;}
+    if(!safe(s,g))return;if(rank.error||!['student','contributor','reviewer','editor','content_manager','owner'].includes(rank.data)){panel.hidden=true;return;}
     const owner=await s.client.rpc('biomedapp_is_current_user_owner');
     if(!safe(s,g)||owner.error||typeof owner.data!=='boolean'||owner.data!==(rank.data==='owner'))throw Error('owner');
-    const d=await call(s,g,{op:owner.data?'owner_queue':'mine'});if(!safe(s,g))return;
+    const d=await call(s,g,{op:owner.data?'owner_queue':'mine'});if(!safe(s,g))return;if(!owner.data&&d===null){panel.hidden=true;return;}
     panel.hidden=false;
     title.textContent=owner.data?tr('طابور الفحص الخاص للمالك','Owner private scan queue'):tr('حالات الفحص وإشعاراتي','My scan status and notifications');
     list.replaceChildren();

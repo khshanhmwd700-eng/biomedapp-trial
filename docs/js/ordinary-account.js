@@ -174,7 +174,7 @@
    let body,cmd;try{body=JSON.parse(options?.body);cmd=body.cmd;}catch{return unavailable();}
    if(!session||!current(session)||Object.keys(body).join()!=='cmd'||!cmd||typeof cmd!=='object'||Array.isArray(cmd))return unavailable();
    if(url.pathname===rpcPrefix+'biomedapp_research_eligibility_list_v1'){
-    if(Object.keys(cmd).join()!=='op'||cmd.op!=='list')return unavailable();
+    if(Object.keys(cmd).join()!=='op'||!['list','mine_list'].includes(cmd.op))return unavailable();
    }else if(!['mine','consent','withdraw','assign','review','approve','revoke'].includes(cmd.op))return unavailable();
   }
   if(['biomedapp_ordinary_upload_v1','biomedapp_worker_consent_v1','biomedapp_deferred_scan_v1'].includes(url.pathname.slice(rpcPrefix.length))&&url.pathname.startsWith(rpcPrefix)){
