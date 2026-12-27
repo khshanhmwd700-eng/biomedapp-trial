@@ -2311,11 +2311,11 @@
     card('طلب رتبة بالموسوعة',()=>location.assign('./account.html#brrank-mine'));
    }
    if(i===12&&readable(12)){
-    const simulationVideos=button(tiles,'فيديوهات المحاكاة',()=>openAtlasTool('./device-simulation-videos.html'),'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3Z" fill="currentColor" stroke="none"/></svg>');
+    const simulationVideos=button(tiles,'فيديوهات المحاكاة',()=>openAtlasTool('./device-simulation-videos.html?rev=379'),'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3Z" fill="currentColor" stroke="none"/></svg>');
     simulationVideos.classList.add('bioSimulationVideosEntry');
     simulationVideos.dataset.search=normalize('فيديوهات المحاكاة فيديوهات شرح الأجهزة ECG ultrasound sonography X-ray pulse oximeter dialysis فيديو');
-    const videoHint=node(simulationVideos,'small','٥ مقاطع تعليمية متحركة');
-    bindDeviceLanguage(simulationVideos,()=>{syncDeviceButton(simulationVideos,deviceText('فيديوهات المحاكاة','Simulation Videos'));videoHint.textContent=deviceText('٥ مقاطع تعليمية متحركة','5 animated educational videos');});
+    const videoHint=node(simulationVideos,'small','٣٠ مقطعاً تعليمياً متحركاً');
+    bindDeviceLanguage(simulationVideos,()=>{syncDeviceButton(simulationVideos,deviceText('فيديوهات المحاكاة','Simulation Videos'));videoHint.textContent=deviceText('٣٠ مقطعاً تعليمياً متحركاً','30 animated educational videos');});
    q('.intro').textContent='عدد بطاقات الأجهزة المتاحة '+catalogue().length+' • الصور الموثّقة فوتوغرافية ومرجعية، والرسوم المؤقتة موسومة. ابحث بالاسم أو القسم أو المكوّن.';
    for(const {d,row} of catalogue()){
     const b=button(tiles,d[1],()=>device(d,row,b));b.className='bioDeviceCard';
