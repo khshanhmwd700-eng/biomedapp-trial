@@ -370,6 +370,7 @@
  #bioAtlas .bioSectionArt img{display:block;width:100%;height:auto;border-radius:9px}
  #bioAtlas .bioSectionArt .intro{margin:0}
  #bioAtlas .tiles.bioIllustratedCatalogue{grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr))}
+ #bioAtlas .tiles.bioIllustratedCatalogue>.bioSimulationVideosEntry{grid-column:1/-1;display:flex;align-items:center;gap:12px;min-height:70px;padding:14px 16px;text-align:start;border:2px solid #b8954d;border-radius:16px;background:linear-gradient(110deg,#102c47,#15565c);color:#fff9e7;box-shadow:0 5px 16px #0d274629} #bioAtlas .bioSimulationVideosEntry>svg{flex:none;width:30px;height:30px;color:#f0cb79} #bioAtlas .bioSimulationVideosEntry>span{font-weight:800;font-size:1.05rem} #bioAtlas .bioSimulationVideosEntry>small{color:#e4eee9;margin-inline-start:auto;font-size:.78rem} @media(max-width:480px){#bioAtlas .bioSimulationVideosEntry>small{font-size:.68rem}}
  #bioAtlas article>.tiles .bioDeviceCard{display:grid;gap:8px;overflow:hidden;padding:0 0 12px;min-width:0;align-content:start;justify-content:stretch}
  #bioAtlas article>.tiles .bioDeviceCard:after{content:none}
  #bioAtlas .bioDeviceCard>span,#bioAtlas .bioDeviceCard>small,#bioAtlas .bioDeviceCard>p{margin:0 12px}
@@ -2310,6 +2311,11 @@
     card('طلب رتبة بالموسوعة',()=>location.assign('./account.html#brrank-mine'));
    }
    if(i===12&&readable(12)){
+    const simulationVideos=button(tiles,'فيديوهات المحاكاة',()=>openAtlasTool('./device-simulation-videos.html'),'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3Z" fill="currentColor" stroke="none"/></svg>');
+    simulationVideos.classList.add('bioSimulationVideosEntry');
+    simulationVideos.dataset.search=normalize('فيديوهات المحاكاة فيديوهات شرح الأجهزة ECG ultrasound sonography X-ray pulse oximeter dialysis فيديو');
+    const videoHint=node(simulationVideos,'small','٥ مقاطع تعليمية متحركة');
+    bindDeviceLanguage(simulationVideos,()=>{syncDeviceButton(simulationVideos,deviceText('فيديوهات المحاكاة','Simulation Videos'));videoHint.textContent=deviceText('٥ مقاطع تعليمية متحركة','5 animated educational videos');});
    q('.intro').textContent='عدد بطاقات الأجهزة المتاحة '+catalogue().length+' • الصور الموثّقة فوتوغرافية ومرجعية، والرسوم المؤقتة موسومة. ابحث بالاسم أو القسم أو المكوّن.';
    for(const {d,row} of catalogue()){
     const b=button(tiles,d[1],()=>device(d,row,b));b.className='bioDeviceCard';
