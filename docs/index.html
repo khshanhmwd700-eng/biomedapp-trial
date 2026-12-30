@@ -1289,6 +1289,13 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
           </div>
           <button type="button" class="themed-btn" id="regSubmitAccountBtn" onclick="registerNewAccount()" data-reg-ar="إنشاء الحساب وإرسال تأكيد البريد" data-reg-en="Create account and send email confirmation">إنشاء الحساب وإرسال تأكيد البريد</button>
         </div>
+        <section id="regPendingConfirmation" hidden>
+          <h3 data-reg-ar="بانتظار تأكيد البريد" data-reg-en="Awaiting email confirmation">بانتظار تأكيد البريد</h3>
+          <p data-reg-ar="وصل طلب التسجيل إلى الخادم. هذا لا يثبت وصول الرسالة. افحص صندوق البريد والبريد غير المرغوب فيه وافتح أحدث رابط صالح. لا تنشئ الحساب نفسه مرة أخرى." data-reg-en="The registration request reached the server. This does not prove email delivery. Check your inbox and spam folder for the latest valid link. Do not register the same account again.">وصل طلب التسجيل إلى الخادم. هذا لا يثبت وصول الرسالة. افحص صندوق البريد والبريد غير المرغوب فيه وافتح أحدث رابط صالح. لا تنشئ الحساب نفسه مرة أخرى.</p>
+          <a class="themed-btn" href="./account.html" data-reg-ar="تسجيل الدخول أو إعادة إرسال رابط التفعيل" data-reg-en="Sign in or resend activation link">تسجيل الدخول أو إعادة إرسال رابط التفعيل</a>
+          <button type="button" class="ghost-btn" id="regDifferentEmail" data-reg-ar="استخدام بريد مختلف أو تصحيح خطأ بالبريد" data-reg-en="Use another email or correct an email mistake">استخدام بريد مختلف أو تصحيح خطأ بالبريد</button>
+        </section>
+        <p id="regSignupCooldown" hidden data-reg-ar="انتظر دقيقة ونصف على الأقل بعد آخر طلب بريد من هذا المتصفح. إذا بقي حد الخادم، انتظر فترة أطول. لا تعِد طلب التسجيل تلقائياً." data-reg-en="Wait at least 90 seconds after the last email request from this browser. If the server limit persists, wait longer. Do not automatically resubmit registration.">انتظر دقيقة ونصف على الأقل بعد آخر طلب بريد من هذا المتصفح. إذا بقي حد الخادم، انتظر فترة أطول. لا تعِد طلب التسجيل تلقائياً.</p>
         <p id="regSignupStatus" role="status" aria-live="polite" data-reg-ar="" data-reg-en=""></p>
         <button type="button" class="chip-btn" onclick="openVerifiedAccountLogin()" data-reg-ar="عندي حساب سابق — تسجيل الدخول" data-reg-en="I already have an account — Sign in">عندي حساب سابق — تسجيل الدخول</button>
       </div>
@@ -1297,7 +1304,9 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
         <div id="recoverEmailRequestBox">
           <div class="field"><label for="recUsernameInput">البريد الإلكتروني المسجل *</label><input type="email" id="recUsernameInput" placeholder="أدخل بريدك المسجل..." /></div>
           <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 10px;">سيتم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني عبر Supabase.</p>
-          <button type="button" class="themed-btn" onclick="recoverAccountPassword()">إرسال رابط الاستعادة</button>
+          <button type="button" class="themed-btn" id="recSendRequest" onclick="recoverAccountPassword()">إرسال رابط الاستعادة</button>
+          <p id="recRequestCooldown" hidden>انتظر دقيقة ونصف على الأقل بعد آخر طلب استعادة.</p>
+          <p id="recRequestStatus" role="status" aria-live="polite"></p>
         </div>
 
         <div id="resetPasswordBox" style="display:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--card-border);">
@@ -1522,8 +1531,9 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
   <script src="./js/release-config.js"></script>
   <script src="./js/config.js?v=20261216b"></script>
   <script src="./js/database.js?v=36"></script>
-  <script src="./js/registration-modes.js?v=375-university-entry"></script>
-  <script src="./js/auth.js?v=380-activation"></script>
+  <script src="./js/auth-mail-guard.js?v=381-mail-guard"></script>
+  <script src="./js/registration-modes.js?v=381-mail-guard"></script>
+  <script src="./js/auth.js?v=381-mail-guard"></script>
   <script src="./js/arab-universities.js?v=370-audit"></script>
   <script src="./js/sections.js?v=370-audit"></script>
   <script src="./js/student-trash.js?v=41"></script>

@@ -10,11 +10,12 @@
  const profileOK=(r,id)=>r&&Object.keys(r).sort().join()==='bio,full_name,id'&&r.id===id&&typeof r.full_name==='string'&&[...r.full_name].length<=100&&typeof r.bio==='string'&&[...r.bio].length<=500;
  const valid=(r,id)=>{if(r.error||!profileOK(r.data,id))throw Error();return r.data};
  let epoch=0,session=null,entering=false,saving=false,pending=null;
- let resending=false,resendUntil=0,resendTimer=0;
+ let resending=false;
+ const mailGuard=window.BiomedMailGuard;
  const confirmRedirect=new URL('./',window.location.href).href;
  const emailOK=v=>typeof v==='string'&&v.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
- function resendState(){const b=e('oa-resend-confirmation');if(b)b.disabled=entering||!!session||resending||Date.now()<resendUntil;}
- function startResendCooldown(){resendUntil=Date.now()+90000;clearTimeout(resendTimer);resendTimer=setTimeout(resendState,90100);resendState();}
+ function resendState(){const b=e('oa-resend-confirmation'),note=e('oa-resend-cooldown'),wait=mailGuard?.remaining('confirmation')||0;if(b)b.disabled=entering||!!session||resending||wait>0||!mailGuard;if(note)note.hidden=!wait;}
+ mailGuard?.subscribe(resendState);
  let extended=null,profileLoading=false,photoBusy=false,photoEpoch=0,avatarDraft={avatar_kind:'initials',avatar_value:''};
  // This trial has only profile, training, scoped owner controls and Atlas.
  const OPTIONAL_RESEARCH_UNIVERSITY=false; // Research uploads, deposit ownership linkage and scanner stay CLOSED.
@@ -337,14 +338,15 @@
   const email=e('oa-email').value.trim(),password=e('oa-password').value;e('oa-password').value='';const s={client:client(),id:null,g};let signedIn=false;
   let failure='';resendState();
   try{const a=await s.client.auth.signInWithPassword({email,password});if(g!==epoch)return;if(a.error){failure=a.error.code||'';throw Error();}if(!idOK(a.data?.user?.id)||!a.data?.session?.access_token)throw Error();signedIn=true;e('oa-login').hidden=true;status('جارٍ فتح حسابك المحفوظ…');await showSession(s,a.data.user);}
-  catch{if(g===epoch){if(signedIn)showRestoreFailure();else{wipe();e('oa-email').value=email;status(failure==='email_not_confirmed'?'البريد لم يُؤكَّد بعد. افتح آخر رسالة تفعيل أو اضغط إعادة إرسال الرابط.':failure==='over_request_rate_limit'||failure==='over_email_send_rate_limit'?'محاولات كثيرة. انتظر قليلاً ثم جرّب مرة أخرى.':'تعذّر تسجيل الدخول أو تأكيد ملف الحساب.');}}/* No automatic cross-tab sign-out on failed verification; old private UI is already wiped. */}
+  catch{if(g===epoch){if(signedIn)showRestoreFailure();else{wipe();e('oa-email').value=email;status(failure==='email_not_confirmed'?'البريد لم يُؤكَّد بعد. افتح آخر رسالة تفعيل أو اضغط إعادة إرسال الرابط.':failure==='over_request_rate_limit'||failure==='over_email_send_rate_limit'?'محاولات كثيرة. انتظر قليلاً ثم جرّب مرة أخرى.':failure==='invalid_credentials'?'البريد أو كلمة المرور غير صحيحة، أو لم يُنشأ الحساب بعد. إذا لم تسجّل سابقاً، اختر إنشاء حساب.':'تعذّر تسجيل الدخول أو تأكيد ملف الحساب.');}}/* No automatic cross-tab sign-out on failed verification; old private UI is already wiped. */}
   finally{if(g===epoch){entering=false;e('oa-enter').disabled=false;resendState();}}
  });
  e('oa-resend-confirmation').addEventListener('click',async()=>{
-  if(entering||session||resending||Date.now()<resendUntil)return;
+  if(entering||session||resending||!mailGuard||mailGuard.remaining('confirmation')>0)return;
   const email=e('oa-email').value.trim();
   if(!emailOK(email)){status('أدخل بريد الحساب أولاً ثم اطلب إعادة الإرسال.');e('oa-email').focus();return;}
-  entering=resending=true;const g=++epoch;e('oa-enter').disabled=true;startResendCooldown();status('جارٍ طلب إعادة إرسال رابط التفعيل…');
+  if(!mailGuard.begin('confirmation')){resendState();return;}
+  entering=resending=true;const g=++epoch;e('oa-enter').disabled=true;resendState();status('جارٍ طلب إعادة إرسال رابط التفعيل…');
   try{
    const a=await client().auth.resend({type:'signup',email,options:{emailRedirectTo:confirmRedirect}});
    if(g!==epoch||session)return;

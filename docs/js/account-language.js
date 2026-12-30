@@ -2,6 +2,8 @@
 (() => {
  'use strict';
  const pairs = {
+"انتظر دقيقة ونصف على الأقل بعد آخر طلب تأكيد. إذا بقي حد الخادم، انتظر فترة أطول.":"Wait at least 90 seconds after the last confirmation request. If the server limit persists, wait longer.",
+"البريد أو كلمة المرور غير صحيحة، أو لم يُنشأ الحساب بعد. إذا لم تسجّل سابقاً، اختر إنشاء حساب.":"Email or password is incorrect, or the account has not been created yet. If you have never registered, choose create account.",
 "إعادة إرسال رابط تفعيل البريد":"Resend email activation link",
 "إذا أنشأت حساباً جديداً، افتح آخر رسالة تأكيد في بريدك أو في البريد غير المرغوب فيه. لا تنشئ الحساب مرة أخرى.":"If you created an account, open the latest confirmation email, including your spam folder. Do not register again.",
 "البريد لم يُؤكَّد بعد. افتح آخر رسالة تفعيل أو اضغط إعادة إرسال الرابط.":"Email is not confirmed yet. Open the latest activation email or press resend.",

@@ -1036,6 +1036,7 @@ async function registerNewAccount() {
   const saved=await sbClient.auth.getSession();
   if(saved.error)throw Error("Session status unavailable");
   if(saved.data?.session?.user?.id||getSessionUserSafe()?.id){openVerifiedAccountLogin();return;}
+  if(!mode.reserve()){mode.feedback("انتظر قبل إرسال طلب بريد آخر.","Wait before requesting another email.");return;}
   mode.feedback("جارٍ إرسال طلب إنشاء الحساب…","Submitting account registration…");
   const { data, error } = await sbClient.auth.signUp({
     email,
@@ -1043,7 +1044,7 @@ async function registerNewAccount() {
     options: { data: { full_name: fullName, ...(mode.selected()==='university'?{biomed_onboarding:'university-v1'}:{}) }, emailRedirectTo: `${window.location.origin}${window.location.pathname}` }
   });
   if (error) {
-    if(error.status===429||["over_email_send_rate_limit","over_request_rate_limit"].includes(error.code)){mode.feedback("وصلت حد طلبات البريد. افحص آخر رسالة تأكيد، وانتظر قبل إعادة الإرسال من صفحة تسجيل الدخول.","Email request limit reached. Check the latest confirmation message and wait before resending from the sign-in page.");return;}
+    if(error.status===429||["over_email_send_rate_limit","over_request_rate_limit"].includes(error.code)){mode.feedback("بلغت حد طلبات البريد. افحص أحدث رسالة، وانتظر دقيقة ونصف على الأقل أو مدة أطول إذا بقي الحد. استخدم إعادة إرسال رابط التفعيل من صفحة تسجيل الدخول، ولا تُنشئ الحساب نفسه مرة أخرى.","Email request limit reached. Check the latest message and wait at least 90 seconds or longer if the limit persists. Use resend on the sign-in page instead of registering the same account again.");return;}
     mode.feedback("تعذّر إرسال طلب إنشاء الحساب. راجع المدخلات أو جرّب بعد قليل.","Could not submit registration. Check your details or try again later.");
     return;
   }
@@ -1080,6 +1081,7 @@ async function registerNewAccount() {
     showToast("تم إنشاء الحساب وتسجيل الدخول بنجاح");
     if(mode.selected()==='university'&&data.user?.email_confirmed_at)window.location.assign('./account.html#university-entry');
   } else {
+    mode.markPending();
     mode.feedback(mode.selected()==="university"?"إذا وصلك رابط التأكيد على بريد الجامعة، افتحه ثم سجّل الدخول؛ يفتح مسار «جامعتي وفريقي» لتقديم طلب توثيق الانتساب.":"إذا وصلك رابط التأكيد على بريدك، افتحه ثم سجّل الدخول إلى حسابك.",mode.selected()==="university"?"If you receive a confirmation link at your university email, open it and sign in; My university and team opens to request affiliation verification.":"If you receive a confirmation link at your email address, open it and sign in.");
     showToast("بانتظار تأكيد البريد. افتح أحدث رسالة تأكيد (أو افحص البريد غير المرغوب فيه). إذا لم تصلك، افتح تسجيل الدخول واضغط إعادة إرسال رابط التفعيل.");
   }
@@ -1095,25 +1097,35 @@ function passwordRecoveryFeedback(message) {
   alert(message);
 }
 
+let recoveryEmailBusy=false;
+const recoveryMailGuard=window.BiomedMailGuard;
+function updateRecoveryMailUi(){
+  const b=document.getElementById("recSendRequest"), wait=recoveryMailGuard?.remaining("recovery")||0, note=document.getElementById("recRequestCooldown");
+  if(b)b.disabled=recoveryEmailBusy||wait>0||!recoveryMailGuard;
+  if(note){note.hidden=!wait;note.textContent=document.documentElement.lang?.startsWith("en")?"Wait at least 90 seconds after the last password recovery request.":"انتظر دقيقة ونصف على الأقل بعد آخر طلب استعادة.";}
+}
+function recoveryRequestFeedback(ar,en){
+  const out=document.getElementById("recRequestStatus");if(!out)return;
+  out.dataset.ar=ar;out.dataset.en=en;out.textContent=document.documentElement.lang?.startsWith("en")?en:ar;
+}
+recoveryMailGuard?.subscribe(updateRecoveryMailUi);
+window.addEventListener("biomed-language-change",()=>{updateRecoveryMailUi();const out=document.getElementById("recRequestStatus");if(out?.dataset.ar)recoveryRequestFeedback(out.dataset.ar,out.dataset.en);});
+updateRecoveryMailUi();
 async function recoverAccountPassword() {
-  const email = (document.getElementById("recUsernameInput")?.value || "").trim();
-  if (!isValidEmail(email)) {
-    passwordRecoveryFeedback("يرجى إدخال بريد إلكتروني صحيح.");
-    return;
-  }
-  if (typeof sbClient === "undefined" || !sbClient) {
-    passwordRecoveryFeedback("استعادة كلمة المرور غير متاحة في المعاينة غير المتصلة.");
-    return;
-  }
-  const cleanRedirectUrl = `${window.location.origin}${window.location.pathname}`;
-  try {
-    const { error } = await sbClient.auth.resetPasswordForEmail(email, { redirectTo: cleanRedirectUrl });
-    if (error) throw Error();
-    showRedAlertBanner("");
-    showToast("إذا كان البريد مسجلاً، ستصلك رسالة استعادة كلمة المرور.");
-  } catch {
-    passwordRecoveryFeedback("تعذّر إكمال طلب الاستعادة الآن. حاول مرة أخرى لاحقاً.");
-  }
+  const email=(document.getElementById("recUsernameInput")?.value||"").trim();
+  if(recoveryEmailBusy)return;
+  if(!isValidEmail(email)||email.length>254){recoveryRequestFeedback("يرجى إدخال بريد إلكتروني صحيح.","Enter a valid email address.");return;}
+  if(typeof sbClient==="undefined"||!sbClient||!recoveryMailGuard){recoveryRequestFeedback("استعادة كلمة المرور غير متاحة الآن.","Password recovery is unavailable now.");return;}
+  if(!recoveryMailGuard.begin("recovery")){recoveryRequestFeedback("انتظر قبل إعادة طلب الاستعادة.","Wait before requesting password recovery again.");return;}
+  recoveryEmailBusy=true;updateRecoveryMailUi();
+  recoveryRequestFeedback("جارٍ طلب إرسال رابط الاستعادة…","Requesting a password reset link…");
+  const cleanRedirectUrl=window.location.origin+window.location.pathname;
+  try{
+    const {error}=await sbClient.auth.resetPasswordForEmail(email,{redirectTo:cleanRedirectUrl});
+    if(error){if(error.status===429||["over_email_send_rate_limit","over_request_rate_limit"].includes(error.code)){recoveryRequestFeedback("بلغت حد طلبات البريد. انتظر دقيقة ونصف على الأقل أو مدة أطول إذا بقي الحد.","Email request limit reached. Wait at least 90 seconds or longer if the limit persists.");return;}throw error;}
+    recoveryRequestFeedback("استُلم الطلب. إذا كان البريد مسجلاً، افحص أحدث رسالة استعادة والبريد غير المرغوب فيه. قبول الطلب لا يثبت وصول الرسالة.","Request accepted. If the email is registered, check the latest reset email and spam folder. Acceptance does not prove delivery.");
+  }catch{recoveryRequestFeedback("تعذر تأكيد طلب الاستعادة الآن. افحص بريدك ثم جرّب لاحقاً؛ لا تكرر الطلب مباشرة.","Could not confirm the recovery request. Check your email and try later; do not immediately repeat the request.");}
+  finally{recoveryEmailBusy=false;updateRecoveryMailUi();}
 }
 
 async function updateRecoveredPassword() {
