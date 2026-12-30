@@ -1043,6 +1043,7 @@ async function registerNewAccount() {
     options: { data: { full_name: fullName, ...(mode.selected()==='university'?{biomed_onboarding:'university-v1'}:{}) }, emailRedirectTo: `${window.location.origin}${window.location.pathname}` }
   });
   if (error) {
+    if(error.status===429||["over_email_send_rate_limit","over_request_rate_limit"].includes(error.code)){mode.feedback("وصلت حد طلبات البريد. افحص آخر رسالة تأكيد، وانتظر قبل إعادة الإرسال من صفحة تسجيل الدخول.","Email request limit reached. Check the latest confirmation message and wait before resending from the sign-in page.");return;}
     mode.feedback("تعذّر إرسال طلب إنشاء الحساب. راجع المدخلات أو جرّب بعد قليل.","Could not submit registration. Check your details or try again later.");
     return;
   }
@@ -1080,7 +1081,7 @@ async function registerNewAccount() {
     if(mode.selected()==='university'&&data.user?.email_confirmed_at)window.location.assign('./account.html#university-entry');
   } else {
     mode.feedback(mode.selected()==="university"?"إذا وصلك رابط التأكيد على بريد الجامعة، افتحه ثم سجّل الدخول؛ يفتح مسار «جامعتي وفريقي» لتقديم طلب توثيق الانتساب.":"إذا وصلك رابط التأكيد على بريدك، افتحه ثم سجّل الدخول إلى حسابك.",mode.selected()==="university"?"If you receive a confirmation link at your university email, open it and sign in; My university and team opens to request affiliation verification.":"If you receive a confirmation link at your email address, open it and sign in.");
-    showToast("لم يكتمل تفعيل الحساب بعد. إذا وصلك رابط تأكيد، افتحه ثم سجّل الدخول.");
+    showToast("بانتظار تأكيد البريد. افتح أحدث رسالة تأكيد (أو افحص البريد غير المرغوب فيه). إذا لم تصلك، افتح تسجيل الدخول واضغط إعادة إرسال رابط التفعيل.");
   }
   } catch {
     mode.feedback("تعذّر تأكيد الاتصال بخدمة الحساب الآن. أعد المحاولة لاحقاً ولا تعِد التسجيل إن وصلك بريد تأكيد.","Could not verify the account service. Try again later, and do not register again if you already received a confirmation email.");

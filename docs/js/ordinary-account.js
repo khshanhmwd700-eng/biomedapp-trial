@@ -10,6 +10,11 @@
  const profileOK=(r,id)=>r&&Object.keys(r).sort().join()==='bio,full_name,id'&&r.id===id&&typeof r.full_name==='string'&&[...r.full_name].length<=100&&typeof r.bio==='string'&&[...r.bio].length<=500;
  const valid=(r,id)=>{if(r.error||!profileOK(r.data,id))throw Error();return r.data};
  let epoch=0,session=null,entering=false,saving=false,pending=null;
+ let resending=false,resendUntil=0,resendTimer=0;
+ const confirmRedirect=new URL('./',window.location.href).href;
+ const emailOK=v=>typeof v==='string'&&v.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+ function resendState(){const b=e('oa-resend-confirmation');if(b)b.disabled=entering||!!session||resending||Date.now()<resendUntil;}
+ function startResendCooldown(){resendUntil=Date.now()+90000;clearTimeout(resendTimer);resendTimer=setTimeout(resendState,90100);resendState();}
  let extended=null,profileLoading=false,photoBusy=false,photoEpoch=0,avatarDraft={avatar_kind:'initials',avatar_value:''};
  // This trial has only profile, training, scoped owner controls and Atlas.
  const OPTIONAL_RESEARCH_UNIVERSITY=false; // Research uploads, deposit ownership linkage and scanner stay CLOSED.
@@ -103,7 +108,7 @@
   e('oa-recheck').disabled=saving;
  }
  function closeTraining(s){if(s&&session!==s)return;if(s){s.trainingCapability=false;s.trainingReads?.clear();}trainingClose();extraTrainingClose();trainingClose=()=>{};extraTrainingClose=()=>{};}
- function wipe(){const old=session;closeTraining(old);epoch++;session=null;entering=saving=false;pending=null;researchUpload?.clear();researchReview?.clear();ownership?.clear();roleClarity?.clear();rankRequest?.clear();ownerUI?.clear();affiliationOwnerUI?.clear();affiliationUI?.clear();overview?.clear();study?.clear();ambassador?.clear();ambassadorOwner?.clear();universitySeason?.clear();teamMembership?.clear();myUniversityTeam?.clear();universityChallenge?.clear();challengeOwner?.clear();universityAwards?.clear();deferredScanner?.clear();universityStaff?.clear();universityPages?.clear();universityProjects?.clear();e('oa-password').value='';e('oa-email').value='';if(e('oa-restore-saved'))e('oa-restore-saved').hidden=true;if(e('oa-other-login'))e('oa-other-login').hidden=true;e('oa-name').value='';e('oa-bio').value='';e('oa-signed').textContent='';resetExtended();saveState();e('oa-enter').disabled=false;e('oa-login').hidden=false;e('oa-profile').hidden=true;if(e('oa-guest-notice'))e('oa-guest-notice').hidden=false;universityRoute();}
+ function wipe(){const old=session;closeTraining(old);epoch++;session=null;entering=saving=false;pending=null;researchUpload?.clear();researchReview?.clear();ownership?.clear();roleClarity?.clear();rankRequest?.clear();ownerUI?.clear();affiliationOwnerUI?.clear();affiliationUI?.clear();overview?.clear();study?.clear();ambassador?.clear();ambassadorOwner?.clear();universitySeason?.clear();teamMembership?.clear();myUniversityTeam?.clear();universityChallenge?.clear();challengeOwner?.clear();universityAwards?.clear();deferredScanner?.clear();universityStaff?.clear();universityPages?.clear();universityProjects?.clear();e('oa-password').value='';e('oa-email').value='';if(e('oa-restore-saved'))e('oa-restore-saved').hidden=true;if(e('oa-other-login'))e('oa-other-login').hidden=true;e('oa-name').value='';e('oa-bio').value='';e('oa-signed').textContent='';resetExtended();saveState();e('oa-enter').disabled=false;e('oa-login').hidden=false;e('oa-profile').hidden=true;resendState();if(e('oa-guest-notice'))e('oa-guest-notice').hidden=false;universityRoute();}
  const current=s=>session===s&&s.g===epoch;
  function showRestoreFailure(){
   wipe();e('oa-login').hidden=true;e('oa-restore-saved').hidden=false;e('oa-other-login').hidden=false;
@@ -145,7 +150,11 @@
   const factorRoot=method==='POST'&&!url.search&&url.pathname==='/auth/v1/factors'&&session&&current(session)&&session.mfaEnroll===true;
   const cancelPath=url.pathname.match(/^\/auth\/v1\/factors\/([a-f0-9-]{36})$/i);
   const factorCancel=method==='DELETE'&&!url.search&&cancelPath&&session&&current(session)&&session.mfaCancel===cancelPath[1];
-  const allowed=trainingCall||factorCall||factorRoot||factorCancel||(method==='POST'&&url.pathname==='/auth/v1/token'
+  let resendCall=false;
+  if(method==='POST'&&url.pathname==='/auth/v1/resend'&&url.searchParams.size===1&&url.searchParams.get('redirect_to')===confirmRedirect&&resending&&entering&&!session){
+   try{const b=JSON.parse(options?.body);resendCall=Object.keys(b).sort().join()==='code_challenge,code_challenge_method,email,gotrue_meta_security,type'&&b.type==='signup'&&emailOK(b.email)&&b.code_challenge===null&&b.code_challenge_method===null&&b.gotrue_meta_security&&Object.keys(b.gotrue_meta_security).length===0;}catch{}
+  }
+  const allowed=resendCall||trainingCall||factorCall||factorRoot||factorCancel||(method==='POST'&&url.pathname==='/auth/v1/token'
     &&(url.search==='?grant_type=password'||url.search==='?grant_type=refresh_token'))
    || (method==='GET'&&url.pathname==='/auth/v1/user'&&!url.search)
    || (method==='POST'&&url.pathname==='/auth/v1/logout'&&url.search==='?scope=local')
@@ -319,16 +328,30 @@
    // The SDK session is only a hint. showSession authenticates the user once and checks the matching server row.
    await showSession(s,cached.data.session.user);
   }catch{if(g===epoch)showRestoreFailure();}
-  finally{clearTimeout(slow);if(g===epoch){entering=false;e('oa-enter').disabled=false;}}
+  finally{clearTimeout(slow);if(g===epoch){entering=false;e('oa-enter').disabled=false;resendState();}}
  }
  e('oa-restore-saved').addEventListener('click',()=>{if(!entering&&!session)void restoreSession();});
  e('oa-other-login').addEventListener('click',()=>{if(entering||session)return;e('oa-login').hidden=false;e('oa-other-login').hidden=true;status('سجّل الدخول حتى تعرض ملفك.');});
  e('oa-login').addEventListener('submit',async ev=>{
   ev.preventDefault();if(entering||session)return;entering=true;const g=++epoch;e('oa-enter').disabled=true;
   const email=e('oa-email').value.trim(),password=e('oa-password').value;e('oa-password').value='';const s={client:client(),id:null,g};let signedIn=false;
-  try{const a=await s.client.auth.signInWithPassword({email,password});if(g!==epoch||a.error||!idOK(a.data?.user?.id)||!a.data?.session?.access_token)throw Error();signedIn=true;e('oa-login').hidden=true;status('جارٍ فتح حسابك المحفوظ…');await showSession(s,a.data.user);}
-  catch{if(g===epoch){if(signedIn)showRestoreFailure();else{wipe();status('تعذّر تسجيل الدخول أو تأكيد ملف الحساب.');}}/* No automatic cross-tab sign-out on failed verification; old private UI is already wiped. */}
-  finally{if(g===epoch){entering=false;e('oa-enter').disabled=false;}}
+  let failure='';resendState();
+  try{const a=await s.client.auth.signInWithPassword({email,password});if(g!==epoch)return;if(a.error){failure=a.error.code||'';throw Error();}if(!idOK(a.data?.user?.id)||!a.data?.session?.access_token)throw Error();signedIn=true;e('oa-login').hidden=true;status('جارٍ فتح حسابك المحفوظ…');await showSession(s,a.data.user);}
+  catch{if(g===epoch){if(signedIn)showRestoreFailure();else{wipe();e('oa-email').value=email;status(failure==='email_not_confirmed'?'البريد لم يُؤكَّد بعد. افتح آخر رسالة تفعيل أو اضغط إعادة إرسال الرابط.':failure==='over_request_rate_limit'||failure==='over_email_send_rate_limit'?'محاولات كثيرة. انتظر قليلاً ثم جرّب مرة أخرى.':'تعذّر تسجيل الدخول أو تأكيد ملف الحساب.');}}/* No automatic cross-tab sign-out on failed verification; old private UI is already wiped. */}
+  finally{if(g===epoch){entering=false;e('oa-enter').disabled=false;resendState();}}
+ });
+ e('oa-resend-confirmation').addEventListener('click',async()=>{
+  if(entering||session||resending||Date.now()<resendUntil)return;
+  const email=e('oa-email').value.trim();
+  if(!emailOK(email)){status('أدخل بريد الحساب أولاً ثم اطلب إعادة الإرسال.');e('oa-email').focus();return;}
+  entering=resending=true;const g=++epoch;e('oa-enter').disabled=true;startResendCooldown();status('جارٍ طلب إعادة إرسال رابط التفعيل…');
+  try{
+   const a=await client().auth.resend({type:'signup',email,options:{emailRedirectTo:confirmRedirect}});
+   if(g!==epoch||session)return;
+   if(a.error){status(a.error.status===429||['over_email_send_rate_limit','over_request_rate_limit'].includes(a.error.code)?'بلغت حد طلبات البريد. انتظر دقيقة ونصف أو أكثر قبل المحاولة.':'تعذّر طلب إعادة الإرسال الآن. راجع البريد أو جرّب لاحقاً.');return;}
+   status('استُلم طلب إعادة الإرسال. إذا كان الحساب بانتظار التأكيد، افحص أحدث رسالة في بريدك والبريد غير المرغوب فيه.');
+  }catch{if(g===epoch&&!session)status('تعذّر طلب إعادة الإرسال الآن. راجع البريد أو جرّب لاحقاً.');}
+  finally{resending=false;if(g===epoch){entering=false;e('oa-enter').disabled=false;}resendState();}
  });
  e('oa-save').addEventListener('submit',async ev=>{
   ev.preventDefault();const s=session;if(!s||saving||pending||profileLoading||photoBusy)return;

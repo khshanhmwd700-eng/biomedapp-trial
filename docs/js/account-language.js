@@ -2,6 +2,15 @@
 (() => {
  'use strict';
  const pairs = {
+"إعادة إرسال رابط تفعيل البريد":"Resend email activation link",
+"إذا أنشأت حساباً جديداً، افتح آخر رسالة تأكيد في بريدك أو في البريد غير المرغوب فيه. لا تنشئ الحساب مرة أخرى.":"If you created an account, open the latest confirmation email, including your spam folder. Do not register again.",
+"البريد لم يُؤكَّد بعد. افتح آخر رسالة تفعيل أو اضغط إعادة إرسال الرابط.":"Email is not confirmed yet. Open the latest activation email or press resend.",
+"محاولات كثيرة. انتظر قليلاً ثم جرّب مرة أخرى.":"Too many attempts. Wait a little and try again.",
+"أدخل بريد الحساب أولاً ثم اطلب إعادة الإرسال.":"Enter your account email first, then request a new link.",
+"جارٍ طلب إعادة إرسال رابط التفعيل…":"Requesting another activation link…",
+"بلغت حد طلبات البريد. انتظر دقيقة ونصف أو أكثر قبل المحاولة.":"Email request limit reached. Wait at least 90 seconds before trying again.",
+"تعذّر طلب إعادة الإرسال الآن. راجع البريد أو جرّب لاحقاً.":"Could not request another link. Check your email or try later.",
+"استُلم طلب إعادة الإرسال. إذا كان الحساب بانتظار التأكيد، افحص أحدث رسالة في بريدك والبريد غير المرغوب فيه.":"Request accepted. If your account is awaiting confirmation, check your latest email and spam folder.",
  "جامعتي وفريقي — تسجيل الانتساب":"My university and team — affiliation",
  "طلب رتبة جامعية":"Request a university rank",
  "التسجيل بالبريد الجامعي لا يمنح عضوية أو رتبة تلقائياً. اختر جامعتك ووافق على الطلب، ثم انتظر التوثيق من الإدارة.":"University email registration does not automatically grant membership or rank. Choose your university, consent, and await verification by the administration.",
