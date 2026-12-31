@@ -435,7 +435,8 @@
  #mainRoutes .bioDrawerBody :is(button,a).atlas-routed{display:none!important}
  #mainRoutes .bioDrawerBody button[aria-current=true]{background:#08645f;color:white}
  #mainRoutes .bioDrawerBody svg{flex:none}
- #mainRoutes .bioDrawerBody button span{min-width:0}
+ #mainRoutes .bioDrawerBody button span{min-width:0;overflow-wrap:anywhere}
+ @media(max-width:480px){#bioAtlas article>.tiles:not(.bioDashboard)>button{min-height:52px;line-height:1.5;overflow-wrap:anywhere;white-space:normal}#bioAtlas article>.tiles:not(.bioDashboard)>button>span{min-width:0;overflow-wrap:anywhere}#mainRoutes .bioDrawerBody{padding-inline:5px}}
 
  #drawerBackdrop .drawer{width:min(340px,91vw);gap:11px}
  #drawerBackdrop .drawer-items .themed-btn{min-height:44px;border:1px solid #819eae4a;border-radius:9px}
@@ -703,7 +704,7 @@
  const tickerFeedback=node(introHero,'p');tickerFeedback.className='bioNewsTickerFeedback';tickerFeedback.hidden=true;tickerFeedback.setAttribute('role','status');
  let tickerCanEdit=false,tickerRow=null,tickerBase=null,tickerSaving=false,tickerEpoch=0,tickerPending=null;
  let publicTickerKnown=false,publicTickerText=null;
- let tickerFallback='',tickerFallbackMotion=false;
+ let tickerStatus='loading';
  home.prepend(introHero);
  const welcomeMessage={
   title:'مرحباً بك في موسوعة الطب الحياتي | BIOMEDAPP',
@@ -733,11 +734,7 @@
  const welcomeChannel=node(homeWelcomeActions,'a','قناة المطورين');welcomeChannel.href='https://t.me/Biomedapp';welcomeChannel.target='_blank';welcomeChannel.rel='noopener noreferrer';
  const welcomeUniversities=button(homeWelcomeActions,'جامعات الوطن العربي',()=>navigateSection(6));welcomeUniversities.type='button';
  home.prepend(homeWelcome);
- const previewReleaseNews=[
-  {title:'تفاصيل أوسع لـ٧٠ بطاقة تعليمية',body:'كل بطاقة صارت تعرض مبدأ العمل وأجزاء تفاعلية ومحددات وسؤال مراجعة، مع إصلاح عرض التاريخ الناقص.',date:'2026-12-20'},
-  {title:'شريط المستجدات وترتيب القائمة',body:'الأخبار تتحرك بعرض البانر مع زر إيقاف. التذييل والأدوات صاروا بنفس تنسيق القائمة.',date:'2026-12-20'},
-  {title:'توسيع القاموس والمكتبة',body:'القاموس صار يضم ١٦٠ مصطلحاً. أضيفت للمكتبة مراجع وملفّان تعليميان قابلان للتنزيل.',date:'2026-12-20'}
- ];
+ // News is shown only from its real feed. No synthetic fallback announcements.
  function renderHomeNews(feed=[],owner=false,previewFallback=false,authenticated=false){
   legacyNewsHost.replaceChildren();
   const now=Date.now();
@@ -745,13 +742,6 @@
    &&typeof r.title==='string'&&r.title.trim()&&typeof r.updated==='string'
    &&Number.isFinite(Date.parse(r.updated))&&Date.parse(r.updated)<=now);
   const latest=dated.sort((a,b)=>Date.parse(b.updated)-Date.parse(a.updated)).slice(0,3);
-  if(!latest.length&&previewFallback){
-   for(const release of previewReleaseNews){
-    const item=node(legacyNewsHost,'article');item.className='bioHomeNewsItem';
-    const date=node(item,'time',new Intl.DateTimeFormat('ar-IQ',{dateStyle:'medium',timeZone:'Asia/Baghdad'}).format(new Date(release.date+'T12:00:00Z')));
-    date.dateTime=release.date;node(item,'h4',release.title);node(item,'p',release.body);
-   }
-  }
   for(const record of latest){
    const item=node(legacyNewsHost,'article');item.className='bioHomeNewsItem';
    const when=new Date(record.updated);
@@ -764,17 +754,22 @@
    if(uid&&rank&&has('0','view')&&authoritative)entry(item,authoritative,true);
   }
   // The news list does not write to, mirror, or derive the moving strip.
-  tickerFallback='لا توجد مستجدات منشورة حالياً.';
-  tickerFallbackMotion=false;
   displayTicker();
  }
  function displayTicker(){
   const active=tickerRow?.revision>0;
-  const text=active?tickerRow.text:publicTickerKnown?(publicTickerText||'لا توجد تحديثات منشورة حالياً.'):tickerFallback;
-  tickerA.setAttribute('data-no-ui-translation','');tickerB.setAttribute('data-no-ui-translation','');tickerSpoken.setAttribute('data-no-ui-translation','');
-  tickerA.textContent=tickerB.textContent=text;
-  if(tickerSpoken.textContent!==text)tickerSpoken.textContent=text;
-  ticker.dataset.motion=String(active||(publicTickerKnown?Boolean(publicTickerText):tickerFallbackMotion));tickerPause.hidden=ticker.dataset.motion!=='true';
+  const known=Boolean(tickerRow)||publicTickerKnown;
+  const published=active?tickerRow.text:publicTickerKnown?publicTickerText:null;
+  const text=published|| (known
+   ?deviceText('لا توجد مستجدات منشورة حالياً.','No ticker updates have been published.')
+   :tickerStatus==='loading'
+    ?deviceText('جارٍ تحميل المستجدات…','Loading ticker updates…')
+    :deviceText('تعذّر تحميل المستجدات الآن.','Could not load ticker updates.'));
+  for(const part of [tickerA,tickerB,tickerSpoken]){
+   part.setAttribute('data-no-ui-translation','');part.dir=published?'auto':deviceEnglish()?'ltr':'rtl';
+   if(part.textContent!==text)part.textContent=text;
+  }
+  ticker.dataset.motion=String(Boolean(published));tickerPause.hidden=ticker.dataset.motion!=='true';
   tickerCreate.hidden=!sbClient||!tickerCanEdit||!tickerRow;
  }
  const tickerAPI='/api/home-ticker';
@@ -804,19 +799,26 @@
  }
  async function refreshTicker({preserveDraft=false}={}){
   const turn=++tickerEpoch;
+  tickerStatus='loading';
   // Guest reads ONLY the dedicated no-argument public projection, never the authenticated multi-op ticker.
   let who;try{who=await sbClient?.auth?.getUser();}catch{}
   if(turn!==tickerEpoch)return false;
   if(who?.error||!who?.data?.user?.id){
    tickerRow=null;tickerCanEdit=false;tickerEditor.hidden=true;tickerBase=null;tickerText.value='';tickerPending=null;publicTickerKnown=false;publicTickerText=null;
    try{const r=await sbClient?.rpc('biomedapp_public_home_news_v1');if(turn!==tickerEpoch)return false;if(!r?.error&&r?.data&&Object.keys(r.data).length===1&&Object.hasOwn(r.data,'text')&&(r.data.text===null||(typeof r.data.text==='string'&&[...r.data.text].length>=2&&[...r.data.text].length<=460&&!/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(r.data.text)))){publicTickerKnown=true;publicTickerText=r.data.text;}}catch{}
-   if(turn!==tickerEpoch)return false;displayTicker();refreshOwnerConsole();return publicTickerKnown;
+   if(turn!==tickerEpoch)return false;tickerStatus=publicTickerKnown?'ready':'failed';displayTicker();refreshOwnerConsole();return publicTickerKnown;
   }
   publicTickerKnown=false;publicTickerText=null;
   const [data,owner]=await Promise.allSettled([tickerRequest(tickerAPI),tickerRequest(tickerAPI+'/owner')]);
   if(turn!==tickerEpoch)return false;
   tickerRow=data.status==='fulfilled'&&tickerDTO(data.value)?data.value:null;
   tickerCanEdit=Boolean(tickerRow&&owner.status==='fulfilled'&&owner.value?.owner===true);
+  // The dedicated public projection is also the safe read-only fallback when the signed-in read is unavailable.
+  if(!tickerRow){
+   try{const r=await sbClient?.rpc('biomedapp_public_home_news_v1');if(turn!==tickerEpoch)return false;if(!r?.error&&r?.data&&Object.keys(r.data).length===1&&Object.hasOwn(r.data,'text')&&(r.data.text===null||(typeof r.data.text==='string'&&[...r.data.text].length>=2&&[...r.data.text].length<=460&&!/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(r.data.text)))){publicTickerKnown=true;publicTickerText=r.data.text;}}catch{}
+  }
+  if(turn!==tickerEpoch)return false;
+  tickerStatus=(tickerRow||publicTickerKnown)?'ready':'failed';
   const denied=owner.status==='rejected'&&owner.reason?.status===403 || owner.status==='fulfilled'&&owner.value?.owner!==true;
   if(denied||!tickerCanEdit&&!preserveDraft){tickerEditor.hidden=true;tickerBase=null;tickerText.value='';tickerPending=null}
   displayTicker();
@@ -1122,6 +1124,7 @@
   }finally{tickerSaving=false;syncTickerControls();}
   if(tickerPending===attempt)await verifyTicker();
  });
+ window.addEventListener('biomed-language-change',displayTicker);
  renderHomeNews([],false,!sbClient);
  void refreshTicker();void bulletinModule?.load();
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!introHero.hidden){if(!tickerSaving)void refreshTicker({preserveDraft:true});void bulletinModule?.load();}});
@@ -1454,14 +1457,14 @@
    ['science','الموسوعة العلمية'],['training','التدريب والمحاكاة'],
    ['universities','شبكة الجامعات'],['student','حقيبة الطالب'],
    ['account','الحساب والإعدادات'],['admin','إدارة الموسوعة'],
-   ['preview','أدوات المعاينة المحلية']
+   ['preview','القراءة والأدوات المحلية']
   ];
   const routeGroup=i=>[1,2,13].includes(i)?'training':[6,7,11].includes(i)?'universities':[5,4,8].includes(i)?'student':i===10?'admin':'science';
   const legacyGroup=(el,source)=>{
    const action=el.getAttribute('onclick')||'',href=el.getAttribute('href')||'';
    
    if(source==='management')return 'admin';
-   if(source==='prefs'||source==='account')return action.includes('RankRequest')?'universities': 'account';
+   if(source==='prefs'||source==='account')return action.includes('university-entry')||action.includes('university-rank-entry')?'universities': 'account';
    if(source==='student')return 'student';
    if(action.includes('Universit')||action.includes('Projects'))return 'universities';
    if(action.includes('VirtualLabs')||href.includes('lab3d')||href.includes('prosthetics'))return 'training';
@@ -1486,6 +1489,10 @@
     }
    }
   };
+  // One canonical JSON import tool, with the same section selector for every subject.
+  const localTools=drawerGroups.get('preview').body;
+  button(localTools,'استيراد حزمة علمية محلية (JSON) — أداة متقدمة',()=>{window.closeBox('drawerBackdrop');openAtlasTool('./science-preview.html')});
+  button(localTools,'القراءة التعليمية دون إنترنت',()=>{window.closeBox('drawerBackdrop');location.assign('./offline-education.html?bioLang='+(document.documentElement.lang==='en'?'en':'ar'))});
   const oldOpen=window.openDrawer;
   const rebuild=()=>{
    moveLegacy();
@@ -2347,13 +2354,7 @@
    scope.id='bio-account-study-scope';
    cloudCard.setAttribute('aria-describedby',scope.id);
   }
-  const scienceTopics={1:'hospital',2:'labs',3:'library',4:'tracks',7:'projects',12:'catalog',13:'catalog&area=prosthetics'};
-  if(scienceTopics[i]&&(i!==1||document.documentElement.dataset.privateHospitalWing!=='ready')){
-   const resourceLabels={1:'استيراد الحزمة العلمية (JSON): دليل المدينة الطبية',2:'استيراد الحزمة العلمية (JSON): المختبرات',3:'استيراد الحزمة العلمية (JSON): مواد المكتبة',4:'استيراد الحزمة العلمية (JSON): المسارات التعليمية',5:'استيراد الحزمة العلمية (JSON): الاختبارات',7:'استيراد الحزمة العلمية (JSON): المشاريع',12:'استيراد الحزمة العلمية (JSON): الأجهزة',13:'استيراد الحزمة العلمية (JSON): الأطراف الصناعية'};
-    const resource=card(resourceLabels[i],()=>openAtlasTool('./science-preview.html#section='+scienceTopics[i]));
-   if(i===1)resource.dataset.cityGroup='references';
-  }
-  if(i===4)card('استيراد الحزمة العلمية (JSON): الاختبارات المحلية',()=>openAtlasTool('./science-preview.html#section=quiz'));
+  // JSON imports are consolidated under the drawer's advanced local tools, not repeated as ordinary lessons.
   if(i===3)card('بحوث ومراجع علمية',()=>openBibliography());
   if(i===2&&bibliography()?.knows('JCGM 200:2012')&&readable(3))card('مرجع المعايرة في المكتبة',()=>openBibliography('JCGM 200:2012'));
   if(i===13&&bibliography()?.knows('10.1038/sdata.2014.53')&&readable(3))card('مرجع NinaPro في المكتبة',()=>openBibliography('10.1038/sdata.2014.53'));
@@ -2410,11 +2411,9 @@
    card('التحقق من شهادة جامعية',()=>openAtlasTool('./verify-university-award.html'));
    // The stable Account entry handles guests, pending affiliation and verified roles.
    // It never infers university powers from an encyclopedia rank or a route.
-   card('جامعتي وفريقي — تسجيل الانتساب',()=>location.assign('./account.html#university-entry'));
-   card('كن سفير جامعتك',()=>location.assign('./account.html#university-rank-entry'));
-   card('طلب رتبة جامعية',()=>location.assign('./account.html#university-rank-entry'));
+   card('جامعتي وفريقي — الانتساب والتوثيق',()=>location.assign('./account.html#university-entry'));
+   card('طلب رتبة جامعية أو ترشيح سفير',()=>location.assign('./account.html#university-rank-entry'));
    if(uid&&rank){
-    card('توثيق انتسابي الجامعي',()=>location.assign('./account.html#university-entry'));
     card('مواسم الجامعات والفرق',()=>location.assign('./account.html#aus-panel'));
     card('فريقي الجامعي',()=>location.assign('./account.html#university-team'));
     card('تحديات الجامعات والتحكيم',()=>location.assign('./account.html#auc-tools'));
@@ -2426,7 +2425,7 @@
      card('الرتب الإدارية للجامعة',()=>location.assign('./account.html#university-staff-v1'));
     }
    }
-   node(lesson,'p',deviceText('تُعرض النتائج الرسمية المؤكدة فقط. رفع البحث للحجر الخاص للطالب المستوفي للأهلية والموافقة؛ ربط الإيداعات وإقرارات الملكية والنشر متوقفة.','Only verified official results are shown. Eligible consenting students may use private quarantine uploads; deposit links, ownership and publication remain closed.')).className='notice bioSectionNotice';
+   node(lesson,'p','تُعرض النتائج الرسمية المؤكدة فقط. رفع البحث للحجر الخاص للطالب المستوفي للأهلية والموافقة؛ ربط الإيداعات وإقرارات الملكية والنشر متوقفة.').className='notice bioSectionNotice';
   }
   if(i===2){
    card('الميكانيكا الحيوية',()=>slider('عزم قوة عمودية مقدارها 10 نيوتن','طول الذراع بالسنتيمتر',x=>x+' cm → '+(x/10).toFixed(1)+' N·m'));
@@ -3663,7 +3662,7 @@ const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='
   await refresh();
   if(sbClient?.auth?.onAuthStateChange){
    sbClient.auth.onAuthStateChange(event=>{
-    if(['SIGNED_OUT','SIGNED_IN','USER_UPDATED','MFA_CHALLENGE_VERIFIED'].includes(event)){bulletinModule?.wipe();tickerRow=null;publicTickerKnown=false;publicTickerText=null;}
+    if(['SIGNED_OUT','SIGNED_IN','USER_UPDATED','MFA_CHALLENGE_VERIFIED'].includes(event)){bulletinModule?.wipe();tickerRow=null;publicTickerKnown=false;publicTickerText=null;tickerStatus='loading';}
     copyEpoch++;homeLayoutEpoch++;tickerEpoch++;
     resetCopyCapability();homeLayoutEditable=false;refreshLayoutControl();tickerCanEdit=false;tickerPending=null;tickerBase=null;
     tickerEditor.hidden=true;tickerText.value='';displayTicker();refreshOwnerConsole();

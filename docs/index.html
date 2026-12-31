@@ -13,7 +13,7 @@
   <script defer src="./js/branch-practice.js?v=195"></script>
   <script defer src="./js/research-library.js?v=185"></script>
   <script defer src="./js/calculator-history.js?v=55"></script>
-  <script defer src="./js/biomed-language.js?v=377-registry"></script>
+  <script defer src="./js/biomed-language.js?v=382-nav"></script>
   <script defer src="./js/atlas-device-content-en.js?v=164"></script>
   <script defer src="./js/home-bulletins.js?v=370-audit"></script>
   <script defer id="atlasMainScript" src="./js/atlas.js?v=379-simulation-videos"></script>
@@ -266,7 +266,7 @@
   </style>
 <link rel="stylesheet" href="./css/biomed-identity.css?v=364-header">
 <link rel="stylesheet" href="./css/biomed-drawer-unified.css?v=153">
-<link rel="stylesheet" href="./css/home-news.css?v=366">
+<link rel="stylesheet" href="./css/home-news.css?v=382-nav">
 <link rel="stylesheet" href="./css/home-card-glow.css?v=367">
 <link rel="stylesheet" href="./css/secondary-button-fade.css?v=369-wave">
 <link rel="stylesheet" href="./css/signup-options.css?v=365">
@@ -370,7 +370,7 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
           <a id="atlasBootRetry" href="./index.html" hidden>حاول فتح الواجهة مرة ثانية</a>
           <nav class="atlasBoot-nav" aria-label="أقسام متاحة بدون انتظار">
             <a href="./quick-guide.html">دليل الاستخدام</a>
-            <a href="./science-preview.html#section=library">المراجع العلمية</a>
+            <a href="./offline-education.html">القراءة التعليمية دون إنترنت</a>
             <a href="./beam-bending-lab.html">مختبر انحناء العارضة</a>
             <a href="./account.html#ownership">الشهادات والإنجازات</a>
           </nav>
@@ -1181,8 +1181,8 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
           <a class="themed-btn" href="./account.html">الحساب والملف الشخصي</a><a class="themed-btn" href="./account.html#brrank-mine">طلب رتبة بالموسوعة</a>
           <span hidden id="drawerRoleName">زائر</span>
           <a class="themed-btn" href="./account.html#ownership">الشهادات والإنجازات</a>
-          <button type="button" id="requestRankBtn" hidden class="themed-btn" style="display:none;" onclick="openRankRequestModal()">طلب رتبة جامعية</button>
-          <button type="button" id="drawerRequestRankBtn" hidden class="themed-btn" style="display:none;" onclick="openRankRequestModal()">طلب رتبة جامعية</button>
+          <button type="button" id="requestRankBtn" hidden class="themed-btn" style="display:none;" onclick="location.assign('./account.html#brrank-mine')">طلب رتبة بالموسوعة</button>
+          <button type="button" id="drawerRequestRankBtn" hidden class="themed-btn" style="display:none;" onclick="location.assign('./account.html#brrank-mine')">طلب رتبة بالموسوعة</button>
           <button type="button" class="themed-btn" onclick="openAccountModal('recover')">استعادة كلمة المرور</button>
           <button type="button" class="themed-btn" onclick="openSupportRightsSection()">الدعم والتواصل والحقوق</button>
           <button type="button" class="themed-btn perm-item auth-logged-in" onclick="logoutCurrentUser()">تسجيل الخروج من الحساب</button>
