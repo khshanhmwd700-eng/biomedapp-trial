@@ -1779,7 +1779,7 @@
     }
    }
    if(back)syncDeviceButton(back,deviceText('العودة إلى قائمة الأجهزة','Back to the device list'));
-   if(modelLink)modelLink.textContent=deviceText('افتح نموذج هذا الجهاز ثلاثي الأبعاد','Open this device’s 3D model');
+   if(modelLink){modelLink.textContent=deviceText('افتح نموذج هذا الجهاز ثلاثي الأبعاد','Open this device’s 3D model');modelLink.href='./lab3d.html?bioLang='+deviceText('ar','en')+'#'+new URLSearchParams({model:modelId,from:view==='1'?'hospital':'catalog'});}
    if(editButton)syncDeviceButton(editButton,deviceText('تحرير بطاقة الجهاز للمراجعة','Review device card edit'));if(suggestButton)syncDeviceButton(suggestButton,deviceText('اقتراح تعديل','Suggest an edit'));
    if(reportButton)syncDeviceButton(reportButton,deviceText('تقرير فحص خاص','Private Inspection Report'));
    choices.forEach((choice,i)=>{buttons[i].setAttribute('data-no-ui-translation','');syncDeviceButton(buttons[i],display[choice])});
