@@ -1,4 +1,4 @@
-(()=>{'use strict';const e=id=>document.getElementById(id),el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=String(text);return n};let en=new URLSearchParams(location.search).get('bioLang')==='en';let offlineStatus=null,checking=false,statusRequest=0;
+(()=>{'use strict';const e=id=>document.getElementById(id),el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=String(text);return n};let en=new URLSearchParams(location.search).get('bioLang')==='en';let offlineStatus=null,checking=false,statusRequest=0,retrying=false,retryNotice=null;
 const names={devices:['الأجهزة الطبية','Medical devices'],imaging:['التصوير الطبي','Medical imaging'],prosthetics:['الأطراف الصناعية والمساند','Prosthetics'],electronics:['الإلكترونيات الطبية','Medical electronics'],biosignals:['الإشارات الحيوية','Biosignals'],imgproc:['معالجة الصور','Image processing'],labequip:['معدات المختبرات','Laboratory equipment'],clinical:['الهندسة السريرية','Clinical engineering'],biomaterials:['المواد الحيوية','Biomaterials'],biomechanics:['الميكانيك الحيوي','Biomechanics'],informatics:['المعلوماتية الطبية','Medical informatics'],robotics:['الروبوتات الطبية','Medical robotics'],orthotics:['الأجهزة التقويمية','Orthotics'],rehab:['هندسة التأهيل','Rehabilitation engineering'],dictionary:['القاموس','Glossary']};
 const labs=[['scientific-assistant.html','المساعد العلمي المحلي','Local scientific assistant'],['beam-bending-lab.html','انحناء العارضة','Beam bending'],['common-mode-noise-lab.html','الضوضاء المشتركة','Common-mode noise'],['prosthetics-joint-lab.html','المفصل الصناعي','Prosthetic joint'],['prosthetics-load-balance-lab.html','توزيع الحمل','Load balance'],['prosthetics-fixture-check.html','التحقق من التركيب','Fixture check'],['quantizer-range-lab.html','الكمّ والمدى','Quantization'],['sampling-twins-lab.html','أخذ العينات','Sampling'],['sensor-calibration-lab.html','معايرة الحساسات','Calibration'],['signal-transients-lab.html','الإشارات العابرة','Signal transients']];
 const t=(a,b)=>en?b:a,clean=x=>typeof x==='string'?x:'',key=s=>clean(s).normalize('NFKC').toLowerCase().replace(/[ـ\u064b-\u065f]/g,'');
@@ -11,6 +11,13 @@ function labels(){const previous=e('category').value;document.documentElement.la
 function renderLabStatus(){
  const status=e('offline-status'),links=e('lab-links');links.replaceChildren();
  const groups=offlineStatus?.groups;
+ const retry=e('retry-download');
+ const incomplete=!offlineStatus?.reader||!labs.every(([url])=>groups?.[url]===true)||offlineStatus.photos!==offlineStatus.totalPhotos;
+ if(!retrying&&!checking&&retryNotice==='complete'&&incomplete)retryNotice='error';
+ retry.hidden=!(retrying||(!checking&&incomplete&&navigator.serviceWorker?.controller));
+ retry.disabled=retrying||checking||navigator.onLine===false;
+ retry.textContent=retrying?t('جارٍ إكمال التنزيل…','Completing downloads…'):t('إكمال تنزيل المختبرات','Complete lab downloads');
+ e('retry-status').textContent=retrying?t('يُعاد تنزيل الملفات العامة الناقصة فقط. قد يحتاج ذلك بعض الوقت.','Downloading only missing public files. This may take a moment.'):retryNotice==='complete'?t('اكتمل حفظ الملفات التعليمية.','Educational files are saved.'):retryNotice==='partial'?t('ما زالت بعض الملفات ناقصة. حاول مجدداً عندما يكون الاتصال أفضل.','Some files are still missing. Retry when your connection improves.'):retryNotice==='error'?t('تعذّر تأكيد إكمال التنزيل. تحقق من الاتصال ثم حاول مجدداً.','Could not confirm download completion. Check your connection and retry.'):'';
  if(checking)status.textContent=t('جارٍ التحقق من الملفات المحفوظة…','Checking downloaded files…');
  else if(!offlineStatus)status.textContent=t('لم يتأكد اكتمال الحفظ على هذا المتصفح. افتح الموسوعة باتصال ثم أعد التحقق.','Offline download has not been verified in this browser. Open the encyclopedia online and check again.');
  else{
@@ -27,21 +34,37 @@ function renderLabStatus(){
   links.append(link);
  }
 }
+function validReport(report,type){return report?.type===type&&typeof report.reader==='boolean'&&report.groups&&labs.every(([url])=>typeof report.groups[url]==='boolean')&&Number.isInteger(report.photos)&&Number.isInteger(report.totalPhotos)&&report.photos>=0&&report.photos<=report.totalPhotos;}
+function workerRequest(controller,type,timeout){return new Promise((resolve,reject)=>{
+ const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();reject(Error('No cache reply'));},timeout);
+ channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve(event.data)};
+ try{controller.postMessage({type},[channel.port2]);}catch(err){clearTimeout(timer);channel.port1.close();reject(err);}
+});}
+async function retryDownloads(){
+ const controller=navigator.serviceWorker?.controller;
+ if(retrying||checking||!controller||navigator.onLine===false)return;
+ retrying=true;retryNotice=null;++statusRequest;renderLabStatus();
+ try{
+  const report=await workerRequest(controller,'PUBLIC_OFFLINE_RETRY_V1',240000);
+  if(controller!==navigator.serviceWorker?.controller||!validReport(report,'PUBLIC_OFFLINE_RETRY_V1'))throw Error('Unverified download status');
+  offlineStatus=report;
+  retryNotice=report.reader&&labs.every(([url])=>report.groups[url])&&report.photos===report.totalPhotos?'complete':'partial';
+ }catch{retryNotice='error';}
+ finally{retrying=false;await checkOfflineStatus();}
+}
 async function checkOfflineStatus(){
+ if(retrying){renderLabStatus();return;}
  const generation=++statusRequest,controller=navigator.serviceWorker?.controller;
  offlineStatus=null;checking=true;renderLabStatus();
  if(!controller){checking=false;renderLabStatus();return;}
  try{
-  const report=await new Promise((resolve,reject)=>{
-   const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();reject(Error('No cache status'));},3000);
-   channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve(event.data)};
-   controller.postMessage({type:'PUBLIC_OFFLINE_STATUS_V1'},[channel.port2]);
-  });
-  if(generation!==statusRequest)return;
-  if(report?.type==='PUBLIC_OFFLINE_STATUS_V1'&&typeof report.reader==='boolean'&&report.groups&&labs.every(([url])=>typeof report.groups[url]==='boolean')&&Number.isInteger(report.photos)&&Number.isInteger(report.totalPhotos)&&report.photos>=0&&report.photos<=report.totalPhotos)offlineStatus=report;
+  const report=await workerRequest(controller,'PUBLIC_OFFLINE_STATUS_V1',3000);
+  if(generation!==statusRequest||controller!==navigator.serviceWorker?.controller)return;
+  if(validReport(report,'PUBLIC_OFFLINE_STATUS_V1'))offlineStatus=report;
  }catch{}
  finally{if(generation===statusRequest){checking=false;renderLabStatus();}}
 }
+e('retry-download').addEventListener('click',retryDownloads);
 e('lang').addEventListener('click',()=>{en=!en;labels()});e('search').addEventListener('input',render);e('category').addEventListener('change',render);
 window.addEventListener('online',checkOfflineStatus);window.addEventListener('offline',renderLabStatus);navigator.serviceWorker?.addEventListener('controllerchange',checkOfflineStatus);
 labels();void checkOfflineStatus();})();

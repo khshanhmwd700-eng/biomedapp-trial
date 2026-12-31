@@ -1,8 +1,8 @@
 /* BIOMEDAPP v354 public offline education only. No account/session/owner/private caches. */
-const CACHE_NAME='biomed-encyclopedia-v382r1-public-education';
+const CACHE_NAME='biomed-encyclopedia-v383-public-education';
 const SCOPE=new URL(self.registration.scope);
 const absolute=p=>new URL(p,SCOPE).href;
-const ASSETS={"core":["offline-education.html","offline-education.css?v=382-audit","offline-education.js?v=382-audit-r1","js/scientific-content-en.js?v=184","js/scientific-assistant-local.js?v=382","js/catalogue-photos.js?v=200","assets/brand/entry-app-192-v70.png","assets/brand/entry-app-512-v70.png","manifest.json"],"groups":{"scientific-assistant.html":["css/section-back.css?v=151","js/atlas-return.js?v=102","js/scientific-assistant-language.js?v=140","js/scientific-assistant-local.js?v=382","js/scientific-assistant.js?v=139","js/scientific-content-en.js?v=184","preview-records.css","scientific-assistant.html"],"beam-bending-lab.html":["beam-bending-lab.html","css/section-back.css?v=151","js/atlas-return.js?v=1","js/beam-bending-core.mjs","js/beam-bending-lab-language.js?v=142","js/beam-bending-lab.mjs?v=reset125","js/biomed-lab-language.js?v=382-audit","vendor/three/three.module.min.js"],"common-mode-noise-lab.html":["common-mode-noise-lab.html","css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/common-mode-noise-lab-language.js?v=142"],"prosthetics-joint-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/prosthetics-joint-lab-language.js?v=370","prosthetics-joint-lab.html"],"prosthetics-load-balance-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/prosthetics-load-balance-lab-language.js?v=370","prosthetics-load-balance-lab.html"],"prosthetics-fixture-check.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/prosthetics-fixture-check-language.js?v=145","prosthetics-fixture-check.html"],"quantizer-range-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/quantizer-range-lab-language.js?v=142","quantizer-range-lab.html"],"sampling-twins-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/sampling-twins-lab-language.js?v=142","sampling-twins-lab.html"],"sensor-calibration-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/sensor-calibration-lab-language.js?v=142","sensor-calibration-lab.html"],"signal-transients-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/signal-transients-lab-language.js?v=370","signal-transients-lab.html"]},"photos":["assets/photos/review/ankle-foot-orthosis.jpg","assets/photos/review/audiometer.jpg","assets/photos/review/balance.jpg","assets/photos/review/infrared-thermometer.jpg","assets/photos/review/lab-incubator.jpg","assets/photos/review/ph-meter.jpg","assets/photos/review/smart-wheelchair.jpg","assets/photos/review/vernier-caliper.jpg","assets/photos/v188-device-03.webp","assets/photos/v188-device-05.webp","assets/photos/v188-device-06.webp","assets/photos/v188-device-11.webp","assets/photos/v188-device-17.webp","assets/photos/v188-device-20.webp","assets/photos/v188-device-21.webp","assets/photos/v188-device-22.webp","assets/photos/v191-device-19.webp","assets/photos/v192-device-12.webp","assets/photos/v192-device-13.webp","assets/photos/v192-device-23.webp","assets/photos/v200-device-04.webp"]};
+const ASSETS={"core":["offline-education.html","offline-education.css?v=383-retry","offline-education.js?v=383-retry","js/scientific-content-en.js?v=184","js/scientific-assistant-local.js?v=382","js/catalogue-photos.js?v=200","assets/brand/entry-app-192-v70.png","assets/brand/entry-app-512-v70.png","manifest.json"],"groups":{"scientific-assistant.html":["css/section-back.css?v=151","js/atlas-return.js?v=102","js/scientific-assistant-language.js?v=140","js/scientific-assistant-local.js?v=382","js/scientific-assistant.js?v=139","js/scientific-content-en.js?v=184","preview-records.css","scientific-assistant.html"],"beam-bending-lab.html":["beam-bending-lab.html","css/section-back.css?v=151","js/atlas-return.js?v=1","js/beam-bending-core.mjs","js/beam-bending-lab-language.js?v=142","js/beam-bending-lab.mjs?v=reset125","js/biomed-lab-language.js?v=382-audit","vendor/three/three.module.min.js"],"common-mode-noise-lab.html":["common-mode-noise-lab.html","css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/common-mode-noise-lab-language.js?v=142"],"prosthetics-joint-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/prosthetics-joint-lab-language.js?v=370","prosthetics-joint-lab.html"],"prosthetics-load-balance-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/prosthetics-load-balance-lab-language.js?v=370","prosthetics-load-balance-lab.html"],"prosthetics-fixture-check.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/prosthetics-fixture-check-language.js?v=145","prosthetics-fixture-check.html"],"quantizer-range-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/quantizer-range-lab-language.js?v=142","quantizer-range-lab.html"],"sampling-twins-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/sampling-twins-lab-language.js?v=142","sampling-twins-lab.html"],"sensor-calibration-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/sensor-calibration-lab-language.js?v=142","sensor-calibration-lab.html"],"signal-transients-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/signal-transients-lab-language.js?v=370","signal-transients-lab.html"]},"photos":["assets/photos/review/ankle-foot-orthosis.jpg","assets/photos/review/audiometer.jpg","assets/photos/review/balance.jpg","assets/photos/review/infrared-thermometer.jpg","assets/photos/review/lab-incubator.jpg","assets/photos/review/ph-meter.jpg","assets/photos/review/smart-wheelchair.jpg","assets/photos/review/vernier-caliper.jpg","assets/photos/v188-device-03.webp","assets/photos/v188-device-05.webp","assets/photos/v188-device-06.webp","assets/photos/v188-device-11.webp","assets/photos/v188-device-17.webp","assets/photos/v188-device-20.webp","assets/photos/v188-device-21.webp","assets/photos/v188-device-22.webp","assets/photos/v191-device-19.webp","assets/photos/v192-device-12.webp","assets/photos/v192-device-13.webp","assets/photos/v192-device-23.webp","assets/photos/v200-device-04.webp"]};
 
 const roots=new Set([absolute('./'),absolute('index.html')]);
 const groupEntries=Object.entries(ASSETS.groups);
@@ -53,34 +53,58 @@ async function downloadPublic(cache,url){
  }finally{clearTimeout(timer);}
 }
 async function pool(list,fn){let i=0;const failures=[];await Promise.all(Array.from({length:Math.min(6,list.length)},async()=>{while(i<list.length){const v=list[i++];try{await fn(v);}catch{failures.push(v);}}}));return failures;}
+// Cache only the fixed public manifest (never caller-provided URLs). Keep incomplete labs
+// unavailable offline until every dependency is present. Reuse saved assets during retry.
+async function cacheReport(cache){
+ const cached=async p=>Boolean(await cache.match(absolute(p)));
+ const reader=(await Promise.all(ASSETS.core.slice(0,6).map(cached))).every(Boolean);
+ const groups=Object.fromEntries(await Promise.all(groupEntries.map(async([page,files])=>[page,(await Promise.all(files.map(cached))).every(Boolean)])));
+ const photos=(await Promise.all(ASSETS.photos.map(cached))).filter(Boolean).length;
+ return {reader,groups,photos,totalPhotos:ASSETS.photos.length};
+}
+async function downloadOptional(cache){
+ const labPages=new Set(groupEntries.map(([page])=>absolute(page)));
+ const others=[...new Set([...ASSETS.core.slice(6),...ASSETS.photos,...groupEntries.flatMap(([,list])=>list)].map(absolute))].filter(url=>!labPages.has(url));
+ await pool(others,url=>downloadPublic(cache,url));
+ // Fetch the lab HTML only if its dependencies are already cached. Concurrent offline
+ // visits must not receive an incomplete lab, even during repair or after eviction.
+ await pool(groupEntries,async ([page,files])=>{
+  const complete=(await Promise.all(files.filter(f=>f!==page).map(f=>cache.match(absolute(f))))).every(Boolean);
+  if(complete)await downloadPublic(cache,absolute(page));
+  else await cache.delete(absolute(page));
+ });
+ return cacheReport(cache);
+}
+let retryInFlight=null;
+function retryDownloads(){
+ if(!retryInFlight)retryInFlight=(async()=>{
+  const cache=await caches.open(CACHE_NAME);
+  await pool(ASSETS.core.slice(0,6).map(absolute),url=>downloadPublic(cache,url));
+  return downloadOptional(cache);
+ })().finally(()=>{retryInFlight=null;});
+ return retryInFlight;
+}
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE_NAME);
   const mandatory=ASSETS.core.slice(0,6).map(absolute);
   if((await pool(mandatory,url=>downloadPublic(cache,url))).length)throw Error('Offline reader did not finish downloading');
-  const others=[...new Set([...ASSETS.core.slice(6),...ASSETS.photos,...groupEntries.flatMap(([,list])=>list)].map(absolute))];
-  await pool(others,url=>downloadPublic(cache,url));
-  for(const [page,files] of groupEntries){
-   const complete=(await Promise.all(files.map(f=>cache.match(absolute(f))))).every(Boolean);
-   if(!complete)await cache.delete(absolute(page));
-  }
+  await downloadOptional(cache);
   await self.skipWaiting();
  })());
 });
 self.addEventListener('message',event=>{
  if(event.data?.type==='SKIP_WAITING'){self.skipWaiting();return}
- if(event.data?.type!=='PUBLIC_OFFLINE_STATUS_V1'||!event.ports?.[0])return;
- // Status is limited to the public reader and contains only static group availability.
+ const type=event.data?.type;
+ if(!['PUBLIC_OFFLINE_STATUS_V1','PUBLIC_OFFLINE_RETRY_V1'].includes(type)||!event.ports?.[0])return;
+ // Both operations accept only the public reader as their source. No arbitrary URLs,
+ // account content, credentials, or private data are ever accepted or cached.
  try{if(publicNavigation(new URL(event.source?.url||''))!==absolute('offline-education.html'))return}catch{return}
  const port=event.ports[0];
  event.waitUntil((async()=>{
-  const cache=await caches.open(CACHE_NAME);
-  const cached=async p=>Boolean(await cache.match(absolute(p)));
-  const reader=(await Promise.all(ASSETS.core.slice(0,6).map(cached))).every(Boolean);
-  const groups=Object.fromEntries(await Promise.all(groupEntries.map(async([page,files])=>[page,(await Promise.all(files.map(cached))).every(Boolean)])));
-  const photos=(await Promise.all(ASSETS.photos.map(cached))).filter(Boolean).length;
-  port.postMessage({type:'PUBLIC_OFFLINE_STATUS_V1',reader,groups,photos,totalPhotos:ASSETS.photos.length});
- })().catch(()=>port.postMessage({type:'PUBLIC_OFFLINE_STATUS_V1',error:true})));
+  const report=type==='PUBLIC_OFFLINE_RETRY_V1'?await retryDownloads():await cacheReport(await caches.open(CACHE_NAME));
+  port.postMessage({type,...report});
+ })().catch(()=>port.postMessage({type,error:true})));
 });
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const k of await caches.keys())if(k.startsWith('biomed-encyclopedia-')&&k!==CACHE_NAME)await caches.delete(k);
@@ -96,7 +120,7 @@ self.addEventListener('fetch',event=>{
   event.respondWith((async()=>{
    try{return await fetch(req);}catch{
     const cache=await caches.open(CACHE_NAME);
-    if(pageAliases.has(navigationKey)){const page=pageAliases.get(navigationKey);const saved=await cache.match(page);if(saved)return saved;}
+    if(pageAliases.has(navigationKey)){const page=pageAliases.get(navigationKey);const saved=await cache.match(page);const files=ASSETS.groups[new URL(page).pathname.slice(SCOPE.pathname.length)]||ASSETS.core.slice(0,6);if(saved&&(await Promise.all(files.map(f=>cache.match(absolute(f))))).every(Boolean))return saved;}
     return (await cache.match(absolute('offline-education.html')))||Response.error();
    }
   })());return;
