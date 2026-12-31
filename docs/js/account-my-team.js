@@ -28,7 +28,7 @@
    if(g!==revision||!isCurrent(s)||r.error)throw Error();return r.data;
   }
   async function work(fn){const s=getSession();if(!s||busy)return;busy=true;const g=++revision;e('form').hidden=true;e('refresh').disabled=true;hide();say('جارٍ التحقق من خادم الحساب…');
-   try{await fn(s,g);}catch{if(g===revision&&isCurrent(s)){clear();say('تعذّر تأكيد سجل فريقك. قد تكون الخدمة غير مفعّلة؛ حدّث الحالة لاحقاً.');}}
+   try{await fn(s,g);}catch{if(g===revision&&isCurrent(s)){clear();if(root)root.hidden=false;say('تعذّر تأكيد سجل فريقك من الخادم. لا يمكن اعتبار ذلك عدم وجود عضوية؛ حدّث الحالة لاحقاً.');}}
    finally{if(g===revision&&isCurrent(s)){busy=false;e('refresh').disabled=false;e('form').hidden=!(data?.mine_seasons.length>1);}}
   }
   const currentTasks=(s,g)=>g===revision&&isCurrent(s)&&!e('tasks').hidden;
@@ -105,11 +105,11 @@
    if(x.duty==='leader')void assignments?.open(s,x,()=>g===revision&&isCurrent(s)&&!e('details').hidden);
   }
   const load=()=>work(async(s,g)=>{
-   const x=await rpc(s,g,{op:'options'});if(!options(x))throw Error();data=x;if(root)root.hidden=!x.mine_seasons.length;
+   const x=await rpc(s,g,{op:'options'});if(!options(x))throw Error();data=x;if(root)root.hidden=false;
    const previous=e('season').value;e('season').replaceChildren();for(const m of x.mine_seasons){const o=document.createElement('option');o.textContent=m.title;o.value=m.season_id;e('season').append(o);}
    e('season').value=x.mine_seasons.find(m=>m.season_id===previous)?.season_id||x.mine_seasons[0]?.season_id||'';
    const selected=x.mine_seasons.find(m=>m.season_id===e('season').value);if(selected)await readMine(s,g,selected);
-   else say('لم يُظهر الخادم عضوية أو طلب انضمام لحسابك.');
+   else say('لا توجد عضوية أو طلب انضمام لحسابك وفق القائمة الحالية. تحقق من الانتساب والمواسم والفرق المعتمدة أعلاه قبل طلب الانضمام.');
   });
   e('refresh').addEventListener('click',load);
   e('season').addEventListener('change',()=>{const m=data?.mine_seasons.find(p=>p.season_id===e('season').value);if(m&&!busy)void work((s,g)=>readMine(s,g,m));});

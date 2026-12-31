@@ -283,7 +283,7 @@
     #workshopStorageStatus {margin:0;font-size:.9rem;}
     @media(max-width:480px){.wrap{padding:8px}.panel{padding:11px}.training-navigation .btn{flex-basis:100%;}}
   </style>
-<link rel="icon" sizes="32x32" href="./icon-32.png"><link rel="icon" sizes="64x64" href="./icon-64.png"><meta property="og:image" content="./icon-512.png"><meta name="twitter:image" content="./icon-512.png"><link rel="stylesheet" href="./css/section-back.css?v=151"><script defer src="./js/atlas-return.js?v=1"></script><script defer src="./js/biomed-lab-language.js?v=147"></script><script defer src="./js/lab3d-language.js?v=149"></script></head>
+<link rel="icon" sizes="32x32" href="./icon-32.png"><link rel="icon" sizes="64x64" href="./icon-64.png"><meta property="og:image" content="./icon-512.png"><meta name="twitter:image" content="./icon-512.png"><link rel="stylesheet" href="./css/section-back.css?v=151"><script defer src="./js/atlas-return.js?v=1"></script><script defer src="./js/biomed-lab-language.js?v=382-audit"></script><script defer src="./js/lab3d-language.js?v=382-audit"></script></head>
 <body>
   <header class="topbar">
     <h1>محاكي ورشة الأجهزة الطبية — النمذجة ثلاثية الأبعاد</h1>
@@ -298,7 +298,7 @@
       <a class="btn" href="#assemblySection">التركيب والفحص</a>
       <a class="btn" href="#builderSection">إضافة نموذج محلي</a>
     </nav>
-    <p id="workshopStorageStatus" class="panel" role="status" aria-live="polite">النماذج المضافة تُحفظ في هذا المتصفح فقط، لا في حساب الطالب. تقدّم النماذج الجاهزة لا يُحفظ.</p>
+    <p id="workshopStorageStatus" class="panel" role="status" aria-live="polite">النماذج وتقدّم التركيب يُحفظان في هذا المتصفح فقط، لا في حساب الطالب. لا تدخل بيانات شخصية على جهاز مشترك.</p>
     <section class="panel lab-status" id="labStatus">
       <p id="labStatusText" role="status" aria-live="polite" aria-atomic="true">جاري تحميل المختبر ثلاثي الأبعاد…</p>
       <button type="button" class="btn primary" id="labRetry" hidden>إعادة المحاولة</button>
@@ -432,7 +432,7 @@
         });
         THREE = await Promise.race([import(THREE_MODULE_URL), deadline]);
       } catch {
-        showLabError("تعذّر تحميل مكتبة المختبر المحلية. أعد المحاولة أو افتح المعاينة من النسخة التجريبية المشغّلة عبر HTTP.");
+        startLab(null);
         return;
       } finally {
         clearTimeout(timeout);
@@ -442,7 +442,7 @@
         startLab(THREE);
       } catch {
         document.querySelector("#viewport3d canvas")?.remove();
-        showLabError("تعذّر تشغيل العرض ثلاثي الأبعاد. جرّب متصفحاً يدعم WebGL أو أعد المحاولة.");
+        startLab(null);
         return;
       }
 
@@ -532,6 +532,28 @@
       ]
     };
     const BUILT_IN_MODELS = [MONITOR_DEMO, OXIMETER_DEMO];
+    const DEMO_PROGRESS_KEY = "biomed_workshop_demo_progress_v1";
+    try {
+      const saved = JSON.parse(localStorage.getItem(DEMO_PROGRESS_KEY) || "{}");
+      for (const dev of BUILT_IN_MODELS) for (const p of dev.parts) {
+        const item = saved?.[dev.id]?.[p.id];
+        if (typeof item?.mounted === "boolean") p.mounted = item.mounted;
+        if (typeof item?.color === "string" && /^#[0-9a-f]{6}$/i.test(item.color)) p.color = item.color;
+      }
+    } catch {}
+    function saveDemoProgress() {
+      const status = document.getElementById("workshopStorageStatus");
+      try {
+        const payload = JSON.stringify(Object.fromEntries(BUILT_IN_MODELS.map(d => [d.id,Object.fromEntries(d.parts.map(p => [p.id,{mounted:!!p.mounted,color:p.color}]))])));
+        localStorage.setItem(DEMO_PROGRESS_KEY,payload);
+        if(localStorage.getItem(DEMO_PROGRESS_KEY)!==payload) throw Error("verification failed");
+        status.textContent="تم حفظ تقدّم التركيب في هذا المتصفح فقط.";
+        return true;
+      } catch {
+        status.textContent="تعذّر الحفظ في هذا المتصفح. لم يُتحقق من بقاء التغييرات.";
+        return false;
+      }
+    }
 
     function loadDevices() {
       try {
@@ -574,6 +596,68 @@
     const draftImgs = {};
 
     const container = document.getElementById("viewport3d");
+    if (!THREE) {
+      statusText.textContent = "العرض ثلاثي الأبعاد غير متاح. تستطيع تركيب الأجزاء وفصلها باستخدام القائمة التعليمية ثنائية الأبعاد.";
+      retry.hidden = false;
+      statusPanel.hidden = false;
+      document.getElementById("builderSection").hidden = true;
+      document.getElementById("sceneContext").textContent="إضافة نموذج جديد تتطلب وضع العرض ثلاثي الأبعاد.";
+      document.querySelector('a[href="#builderSection"]').hidden = true;
+      const view=document.createElement("div");
+      view.style.cssText="padding:18px;display:grid;gap:12px;min-height:100%";
+      container.style.height="auto";container.style.minHeight="220px";container.style.overflow="visible";
+      container.replaceChildren(view);
+      const shelf=document.getElementById("deviceShelf"),tray=document.getElementById("partsTray");
+      const by=id=>document.getElementById(id);
+      const current=()=>devices.find(d=>d.id===currentDeviceId)||devices[0];
+      const save=d=>d.isDemo?saveDemoProgress():saveCustomDevices(devices.filter(x=>!x.isDemo));
+      const add=(parent,tag,txt)=>{const el=document.createElement(tag);el.textContent=txt;parent.append(el);return el;};
+      const safeImage=(img,src)=>{if(typeof src==="string"&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(src)){img.src=src;img.style.display="block"}else{img.removeAttribute("src");img.style.display="none"}};
+      const details=p=>{
+        by("detailPartName").textContent=p?.name||"اختر جزءاً";
+        by("detailPartRole").textContent=p?.role||"";
+        safeImage(by("detailPartImg"),p?.img);
+        by("selectedColorPicker").value=/^#[0-9a-f]{6}$/i.test(p?.color||"")?p.color:"#64748b";
+      };
+      function draw(){
+        const d=current();
+        by("activeDeviceTitle").textContent=d.name;
+        shelf.replaceChildren();
+        for(const model of devices){
+          const b=add(shelf,"button",model.name);b.type="button";b.className="shelf-chip"+(model.id===d.id?" active":"");
+          b.onclick=()=>{currentDeviceId=model.id;selectedPartId=model.parts[0]?.id;draw()};
+        }
+        view.replaceChildren();
+        add(view,"strong","المخطط التعليمي ثنائي الأبعاد");
+        const mounted=d.parts.filter(p=>p.mounted).length,total=d.parts.length;
+        const groups=[["الأجزاء المركّبة",d.parts.filter(p=>p.mounted)],["الأجزاء على الرف",d.parts.filter(p=>!p.mounted)]];
+        for(const [label,parts] of groups){
+          const block=add(view,"div","");block.style.cssText="padding:10px;border:1px solid #8da9ad;border-radius:8px;background:#eff5f5;color:#132a3a";
+          add(block,"strong",label);
+          const ul=add(block,"ul","");
+          for(const p of parts){const li=add(ul,"li",p.name);li.style.borderInlineStart="5px solid "+(/^#[0-9a-f]{6}$/i.test(p.color||"")?p.color:"#64748b");li.style.paddingInlineStart="6px"}
+          if(!parts.length)add(ul,"li","لا توجد أجزاء في هذا الموضع.");
+        }
+        tray.replaceChildren();
+        for(const p of d.parts){
+          const b=add(tray,"button","");b.type="button";b.className="tray-item";add(b,"span",p.name);add(b,"small",p.mounted?"مركّب":"على الرف");
+          b.setAttribute("aria-pressed",String(!!p.mounted));b.onclick=()=>{selectedPartId=p.id;p.mounted=!p.mounted;save(d);draw()};
+        }
+        by("assemblyStatusText").textContent="الأجزاء المركّبة: "+mounted+" / "+total;
+        by("assemblyPctText").textContent=(total?Math.round(mounted*100/total):0)+"%";
+        by("assemblyProgressBar").style.width=by("assemblyPctText").textContent;
+        by("sceneContext").textContent="التركيب التعليمي بالقائمة؛ لا يمثل قطعاً ثلاثية الأبعاد. إضافة نموذج جديد تتطلب وضع العرض ثلاثي الأبعاد.";
+        safeImage(by("explodedRefImg"),d.explodedImg);safeImage(by("finalRefImg"),d.finalImg);
+        details(d.parts.find(p=>p.id===selectedPartId)||d.parts[0]);
+      }
+      window.mountNextPart=()=>{const d=current(),p=d.parts.find(x=>!x.mounted);if(p){p.mounted=true;selectedPartId=p.id;save(d);draw()}};
+      window.assembleAllParts=()=>{const d=current();d.parts.forEach(p=>p.mounted=true);save(d);draw()};
+      window.disassembleAllParts=()=>{const d=current();d.parts.forEach(p=>p.mounted=false);save(d);draw()};
+      window.changeSelectedColor=hex=>{const d=current(),p=d.parts.find(x=>x.id===selectedPartId);if(p&&/^#[0-9a-f]{6}$/i.test(hex)){p.color=hex;save(d);draw()}};
+      for(const name of ["mountNextPart","assembleAllParts","disassembleAllParts","changeSelectedColor"]) document.querySelector('[data-lab-control][onclick^="'+name+'"],[data-lab-control][oninput^="'+name+'"]')?.removeAttribute("disabled");
+      draw();
+      return;
+    }
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xdbe9ec);
     scene.fog = new THREE.Fog(0xdbe9ec, 12, 30);
@@ -1045,9 +1129,8 @@
     };
 
     function persistIfCustom(dev) {
-      if (!dev.isDemo) {
-        saveCustomDevices(devices.filter((d) => !d.isDemo));
-      }
+      if (dev.isDemo) saveDemoProgress();
+      else saveCustomDevices(devices.filter((d) => !d.isDemo));
     }
 
     function renderShelf() {
@@ -1128,7 +1211,7 @@
                 <option value="plate">قاعدة مسطحة</option>
                 <option value="cylinder">أسطوانة / منفذ</option>
               </select>
-              <input type="color" class="dp-color" value="${col}" style="width:42px; height:36px; border               <input type="color" class="dp-color" value="${col}" style="width:42px; height:36px; border:none; background:transparent; cursor:pointer;" />
+              <input type="color" class="dp-color" value="${col}" style="width:42px; height:36px; border:none; background:transparent; cursor:pointer;" />
             </div>
           </div>
         </div>

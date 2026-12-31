@@ -15,7 +15,7 @@ const sbClient = (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY)
 const ROLE_META = {
   student: {
     label: "الطالب",
-    desc: "قراءة الموسوعة، استخدام المختبر الافتراضي، حل الاختبارات، وحفظ المفضلة.",
+    desc: "قراءة الموسوعة، المختبرات، الاختبارات، المفضلة وإرسال مساهمات للمراجعة وفق صلاحية القسم.",
     canEditContent: false,
     canManageDepts: false,
     canReview: false,
@@ -42,10 +42,10 @@ const ROLE_META = {
   },
   editor: {
     label: "المحرر العلمي",
-    desc: "إضافة وتعديل المحتوى العلمي والمصادر والمراجع.",
+    desc: "إضافة وتعديل المحتوى العلمي، ومراجعة واعتماد مساهمات الآخرين وفق صلاحية القسم والمراجعة المستقلة.",
     canEditContent: true,
     canManageDepts: false,
-    canReview: false,
+    canReview: true,
     canSuperAdmin: false,
     canOwner: false
   },
@@ -60,7 +60,7 @@ const ROLE_META = {
   },
   super_admin: {
     label: "المدير الرئيسي",
-    desc: "التحكم الكامل بالتطبيق، توزيع الصلاحيات، إيقاف الحسابات، وإدارة المحتوى (ما عدا الإشعارات العامة).",
+    desc: "إدارة المحتوى والأقسام ومراجعة المساهمات وفق الصلاحيات المحددة. إدارة الحسابات والصلاحيات العامة حصرية للمالك.",
     canEditContent: true,
     canManageDepts: true,
     canReview: true,
@@ -87,7 +87,6 @@ const SEEN_KEY = "biomed_seen_v25";
 const COMPLETED_TOPICS_KEY = "biomedapp_completed_topics_v1";
 const NEW_USER_BANNER_DISMISSED_KEY = "biomedapp_new_user_red_alert_dismissed_v1";
 
-const DEV_RANK_CODE = "20262027"; // رمز المطورين
 
 const DEFAULT_DEPARTMENTS = [
   { key: "devices", title: "الأجهزة الطبية", note: "ECG, EEG, EMG, Ventilator, Defibrillator", overview: "دراسة الأجهزة السريرية والتشخيصية والعلاجية ومكوناتها ومبادئ عملها وصيانتها.", icon: "device" },

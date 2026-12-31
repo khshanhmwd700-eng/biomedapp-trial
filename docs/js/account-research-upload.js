@@ -14,7 +14,7 @@
   function safe(s,g){return generation===g&&isCurrent(s);}
   async function rpc(s,g,route,cmd){await verify(s);if(!safe(s,g))throw Error('session');const r=await s.client.rpc(route,{cmd});if(r.error||!safe(s,g))throw Error('rpc');return r.data;}
   const call=(s,g,cmd)=>rpc(s,g,'biomedapp_ordinary_upload_v1',cmd);
-  function verified(x){return x&&x.mode==='storage-binary-insert-v1'&&x.bucket===BUCKET&&x.verified===true&&Object.keys(x).length===3;}
+  function availability(x){if(!x||x.mode!=='storage-binary-insert-v1'||x.bucket!==BUCKET||typeof x.verified!=='boolean'||Object.keys(x).length!==3)throw Error('compatibility');return x.verified;}
   const PROVIDER='owner_windows_docker',PURPOSE='pdf_malware_scan_and_sanitization';
   const ask=(s,g,cmd)=>rpc(s,g,'biomedapp_worker_consent_v1',cmd);
   function closeForm(){stage='closed';providerId=null;e('form').hidden=true;e('provider').hidden=true;e('provider-action').hidden=true;e('provider-withdraw').hidden=true;e('provider-box').checked=false;e('file').value='';}
@@ -33,11 +33,11 @@
      reviewed:['اكتملت مراجعة الأهلية؛ بانتظار اعتماد المالك.','Eligibility reviewed; awaiting owner approval.'],
      eligible_metadata_only:['لم يؤكد الخادم شروط الرفع الحالية رغم اعتماد الأهلية؛ حدّث الإتاحة.','Upload conditions not confirmed despite eligibility approval; refresh availability.']
     };
-    e('status').textContent=tr(...(reasons[own?.state]||['لم تتأكد عضوية وأهلية البحث لهذه العضوية؛ راجع الانتساب والأهلية.','Membership and research eligibility were not confirmed; check affiliation and eligibility.']));return;
+    e('status').textContent=(accessAvailable?'':tr('الرفع مغلق حالياً. ','Uploads are currently closed. '))+tr(...(reasons[own?.state]||['لم تتأكد عضوية وأهلية البحث لهذه العضوية؛ راجع الانتساب والأهلية.','Membership and research eligibility were not confirmed; check affiliation and eligibility.']));return;
    }
    if(!c||c.provider!==PROVIDER||c.purpose!==PURPOSE||!['consent_required','consented','withdrawn'].includes(c.state))throw Error('consent');
    e('provider').hidden=false;
-   if(c.state==='consented'&&uuid(c.id)){providerId=c.id;stage=accessAvailable?'ready':'closed';e('provider-withdraw').hidden=false;e('form').hidden=!accessAvailable;e('status').textContent=accessAvailable?tr('تأكدت موافقتك من الخادم. الرفع للحجر فقط، دون أي نشر.','Your consent is confirmed by the server. Upload is private quarantine only, not publication.'):tr('الرفع غير مفتوح الآن. تستطيع سحب موافقتك الحالية.','Uploads are closed. You can withdraw your existing consent.');return;}
+   if(c.state==='consented'&&uuid(c.id)){providerId=c.id;stage=accessAvailable?'ready':'closed';e('provider-withdraw').hidden=false;e('form').hidden=!accessAvailable;e('status').textContent=accessAvailable?tr('تأكدت موافقتك وإتاحة الحجر من الخادم. يمكن إيداع الملف حتى إن كان الفاحص غير متصل؛ يبقى معزولاً بانتظار الفحص والتنقية والمراجعة. لا يعني ذلك نشره.','Your consent and quarantine intake are server-confirmed. A file can be reserved even while the scanner is offline; it remains isolated awaiting scanning, sanitization and review. This is not publication.'):tr('الرفع غير مفتوح الآن. تستطيع سحب موافقتك الحالية.','Uploads are closed. You can withdraw your existing consent.');return;}
    if(c.state==='consent_required'&&c.id===null){stage=accessAvailable?'consent_required':'closed';e('provider-action').hidden=!accessAvailable;e('status').textContent=accessAvailable?tr('اقرأ تفاصيل المعالجة وأكّد الموافقة إن رغبت.','Read the processing details and confirm only if you agree.'):tr('لا توجد موافقة سارية، والرفع غير متاح حالياً.','No active processing consent; uploads are closed.');return;}
    if(c.state==='withdrawn'&&uuid(c.id)){stage='withdrawn';e('status').textContent=tr('موافقتك مسحوبة. المعالجة اللاحقة متوقفة ولا تتجدد الموافقة تلقائياً.','Your consent is withdrawn. Further processing is blocked and consent is not renewed automatically.');return;}
    throw Error('consent state');
@@ -49,7 +49,7 @@
     if(eligibility===undefined)eligibility=await rpc(s,g,'biomedapp_research_eligibility_list_v1',{op:'mine_list'});
     if(!safe(s,g)||!validMembershipList(eligibility,s))throw Error('membership');
     members=eligibility.items.map(x=>({id:x.membership,title:x.team+' / '+x.season}));
-    if(!safe(s,g))return;e('member').replaceChildren();for(const m of members){const n=node('option',m.title);n.value=m.id;e('member').append(n);}if(!members.length){e('status').textContent=tr('لا توجد عضوية جامعية مؤكدة وقابلة للرفع.','No verified university membership is available.');return;}
+    if(!safe(s,g))return;e('member').replaceChildren();for(const m of members){const n=node('option',m.title);n.value=m.id;e('member').append(n);}if(!members.length){e('status').textContent=accessAvailable?tr('الحجر الخاص متاح وفق الخادم، لكن حسابك لا يملك عضوية جامعية مؤهلة للرفع. لا يُتاح نموذج الملف قبل إكمال الأهلية.','Private quarantine intake is available according to the server, but your account has no eligible university membership. The file form remains unavailable until eligibility is complete.'):tr('الرفع مغلق من الخادم حالياً، ولا توجد عضوية جامعية مؤكدة متاحة لحسابك.','Server upload intake is closed, and no verified university membership is available for your account.');return;}
     e('member').hidden=members.length===1;e('membership').hidden=false;if(members.length===1)e('member').value=members[0].id;labels();await providerStatus(s,g);
   }
   async function load(){
@@ -58,9 +58,9 @@
     await verify(s);const eligibility=await rpc(s,g,'biomedapp_research_eligibility_list_v1',{op:'mine_list'});if(!safe(s,g)||!validMembershipList(eligibility,s))return;
     panel.hidden=false;e('manage').hidden=false;e('status').textContent=tr('جارٍ تحقق الخادم من الإتاحة…','Checking availability on the server…');
     const c=await call(s,g,{op:'compatibility'});if(!safe(s,g))return;
-    accessAvailable=verified(c);if(!accessAvailable){stage='closed';e('status').textContent=tr('رفع الأبحاث للمستخدمين غير مفتوح حالياً.','Research uploads are currently closed.');}
+    accessAvailable=availability(c);if(!accessAvailable){stage='closed';e('status').textContent=tr('رفع الأبحاث للمستخدمين غير مفتوح حالياً.','Research uploads are currently closed.');}
     await loadMembership(s,g,eligibility);if(safe(s,g))e('manage').hidden=true;
-   }catch{if(safe(s,g)){stage='closed';e('status').textContent=tr('تعذّر تأكيد إتاحة الرفع.','Upload availability could not be confirmed.');}}
+   }catch{if(safe(s,g)){accessAvailable=false;closeForm();e('membership').hidden=true;e('manage').hidden=true;e('status').textContent=tr('تعذّر تأكيد إتاحة الرفع من الخادم؛ لا تحاول رفع الملف قبل تأكيد الحالة.','Upload availability could not be confirmed; do not submit a file until status is confirmed.');}}
    finally{if(safe(s,g)){busy=false;e('refresh').disabled=false;}}
   }
   async function readStatus(s,g,id){const v=await call(s,g,{op:'status',job:id});if(!safe(s,g)||!v||v.job!==id||!hash(v.sha)||!Number.isSafeInteger(v.bytes)||v.release!=='blocked'||!window.biomedDeferredScanStates?.[v.state])throw Error('unconfirmed');e('check').hidden=false;

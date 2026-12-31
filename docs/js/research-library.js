@@ -82,6 +82,13 @@
   return /^(\d{13}|\d{9}[\dx])$/.test(isbn)?isbn:key;
  }
  const lookup=key=>sources.find(r=>referenceKey(r[4])===referenceKey(key));
+ const teachingFiles=Object.freeze([['أثر المتوسط المتحرك على الاستجابة','moving-average.pdf'],['المتوسط وحدود القراءات المتكررة','repeat-measurement.pdf']]);
+ function favoriteItems(){
+  const ids=window.BiomedFavoriteIdentity;if(!ids)return [];
+  return [...sources.map((record,i)=>({id:ids.id('reference',referenceKey(record[4])),title:record[1],titleEn:english[i][1],body:[...record,...english[i]].join(' '),reference:record[4],type:'مرجع علمي'})),
+   ...teachingFiles.map(([title,pdf])=>({id:ids.id('pdf',pdf),title,titleEn:phrase[title+' · PDF']||title,body:pdf,pdf,type:'ملف تعليمي PDF'}))];
+ }
+ function resolveFavorite(id){return favoriteItems().find(x=>x.id===id)||null;}
  function distinctLegacy(rows){
   const seen=new Set();
   return (Array.isArray(rows)?rows:[]).filter(row=>{
@@ -228,8 +235,10 @@
   const uploads=el(panel,'section');uploads.className='info-box';
   ui(uploads,'h4','تنزيل الملفات التعليمية');
   ui(uploads,'p','دراسات أصلية قصيرة مبنية على بيانات افتراضية. مواد تعليمية وليست أبحاثاً محكّمة.');
-  for(const [title,file] of [['أثر المتوسط المتحرك على الاستجابة','moving-average.pdf'],['المتوسط وحدود القراءات المتكررة','repeat-measurement.pdf']]){
-    const a=ui(uploads,'a',title+' · PDF');a.href='./assets/research/'+file;a.download=file;a.className='themed-btn';a.style.margin='4px';
+  for(const [title,file] of teachingFiles){
+    const line=el(uploads,'div');line.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:4px';
+    const a=ui(line,'a',title+' · PDF');a.href='./assets/research/'+file;a.download=file;a.className='themed-btn';a.style.margin='4px';a.dataset.biomedPdf=file;
+    if(typeof window.makeFavoriteButton==='function')window.makeFavoriteButton(line,{id:window.BiomedFavoriteIdentity?.id('pdf',file),title,type:'ملف تعليمي PDF'});
   }
   const intake=el(panel,'section');intake.className='info-box';
   ui(intake,'h4','رفع أبحاث الطلبة غير متاح');
@@ -349,6 +358,7 @@
     el(item,'span',en?translated[0]:tag).className='clinical-tag';el(item,'h4',en?translated[1]:title);
     el(item,'p',en?translated[2]+' • '+translated[3]:author+' • '+venue);el(item,'p',en?translated[4]:note);
     const code=el(item,'code',identifier);code.dir='ltr';code.style.overflowWrap='anywhere';code.setAttribute('aria-label',t(identifierType,en)+': '+identifier);
+    if(typeof window.makeFavoriteButton==='function')window.makeFavoriteButton(item,{id:window.BiomedFavoriteIdentity?.id('reference',referenceKey(identifier)),title,type:'مرجع علمي'});
    }
   }
   function applyLanguage(){
@@ -364,11 +374,13 @@
   const chosen=lookup(options.reference);
   if(chosen)search.value=chosen[4];
   applyLanguage();
-  if(options.focus&&results.querySelector('h4')){
+  const chosenPdf=teachingFiles.find(([,file])=>file===options.pdf);
+  if(chosenPdf){chooseTab(1);const link=[...uploads.querySelectorAll('[data-biomed-pdf]')].find(a=>a.dataset.biomedPdf===chosenPdf[1]);if(options.focus&&link){link.focus({preventScroll:true});link.scrollIntoView({block:'nearest'});}}
+  else if(options.focus&&results.querySelector('h4')){
    const h=results.querySelector('h4');h.tabIndex=-1;
    h.focus({preventScroll:true});
    filter.scrollIntoView({block:'nearest'});
   }
  }
- window.BIOMEDAPP_RESEARCH_LIBRARY=Object.freeze({render,distinctLegacy,knows:key=>Boolean(lookup(key)),flushIntake,createIntakeRehearsal,renderIntakeRehearsal,preflight,preparedLimitBytes:PDF_LIMIT});
+ window.BIOMEDAPP_RESEARCH_LIBRARY=Object.freeze({render,distinctLegacy,favoriteItems,resolveFavorite,knows:key=>Boolean(lookup(key)),flushIntake,createIntakeRehearsal,renderIntakeRehearsal,preflight,preparedLimitBytes:PDF_LIMIT});
 })();

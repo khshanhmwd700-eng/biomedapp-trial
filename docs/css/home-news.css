@@ -73,3 +73,15 @@
 .bioBulletinText{white-space:pre-wrap}
 .bioHomeNewsItem .bioHomeNewsActions{margin-block:8px}
 .bioHomeNewsItem .bioHomeNewsActions button{min-height:40px;font-size:.82rem}
+
+/* Keep status messages readable on narrow screens and in either language. */
+html[lang=en] #homeSection>.bioHomeNews{direction:ltr}
+.bioNewsTicker[data-motion=false] .bioNewsTickerTrack>span:first-child{flex:1 1 0;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:start;padding-inline:6px}
+.bioNewsTickerPause{min-height:44px;max-width:100%}
+.bioHomeNewsActions button{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+@media(max-width:480px){
+ .bioHomeNewsActions button{flex:1 1 135px}
+ .bioNewsTicker[data-motion=true]{grid-template-columns:minmax(0,1fr) auto}
+ .bioNewsTicker[data-motion=true] .bioNewsTickerTag{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){.bioNewsTicker .bioNewsTickerTrack>span:first-child{min-width:0;overflow-wrap:anywhere;text-align:start}}

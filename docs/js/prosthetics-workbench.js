@@ -1,13 +1,47 @@
 /* Original schematic meshes for an educational, non-clinical linkage. */
-import * as T from '../vendor/three/three.module.min.js';
+let T;
 
 const byId = id => document.getElementById('pw-' + id);
 const stage = byId('stage'), status = byId('state');
 try {
-  if (stage && status) init();
+  if (stage && status) {
+    T = await import('../vendor/three/three.module.min.js');
+    init();
+  }
 } catch (error) {
-  if (status) status.textContent = 'تعذّر فتح العرض الثلاثي الأبعاد على هذا الجهاز. يمكنك متابعة المحطات أدناه.';
+  if (stage && status) fallback();
   console.warn('Prosthetics workbench unavailable:', error);
+}
+
+// A static 2D linkage diagram with separate build/explode and bend states;
+// the drawing is schematic only and no clinical measurements are produced.
+function fallback(){
+  stage.replaceChildren();stage.style.height='auto';stage.style.minHeight='220px';
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 360 235');svg.setAttribute('role','img');
+  svg.setAttribute('aria-label','مخطط توضيحي ثنائي الأبعاد للطرف الصناعي');
+  svg.style.cssText='width:100%;max-height:340px;display:block;margin:auto;background:#edf6f5;border-radius:12px';
+  stage.append(svg);
+  const controls=Object.fromEntries(['build','explode','motion','rotate','reset'].map(id=>[id,byId(id)]));
+  let detached=false,bent=false;
+  const node=(tag,attrs,parent=svg)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);parent.append(e);return e};
+  function draw(){
+    svg.replaceChildren();
+    const upper=node('g',{transform:detached?'translate(-84 1)':''});
+    node('path',{d:'M151 15 H209 L198 82 Q180 100 162 82Z',fill:'#247e83',stroke:'#153747','stroke-width':'3'},upper);
+    node('circle',{cx:'180',cy:'101',r:'12',fill:'#d9b974',stroke:'#153747','stroke-width':'3'},upper);
+    const lower=node('g',{transform:detached?'translate(86 0)':bent?'rotate(28 180 101)':''});
+    node('rect',{x:'171',y:detached?'84':'111',width:'18',height:'76',rx:'7',fill:'#899fa6',stroke:'#153747','stroke-width':'3'},lower);
+    node('path',{d:'M171 186 H189 L209 202 H231 V210 H155 V202Z',fill:'#247e83',stroke:'#153747','stroke-width':'3'},lower);
+    status.textContent=detached?'الوضع ثنائي الأبعاد: الأجزاء مفصولة.':bent?'الوضع ثنائي الأبعاد: انثناء توضيحي للمفصل.':'الوضع ثنائي الأبعاد: العرض الثلاثي الأبعاد غير متاح؛ جرّب تركيب الشكل أو فصل القطع وحركة المفصل.';
+    controls.build.setAttribute('aria-pressed',String(!detached));controls.explode.setAttribute('aria-pressed',String(detached));controls.motion.setAttribute('aria-pressed',String(bent));controls.motion.disabled=detached;
+  }
+  controls.build.disabled=false;controls.explode.disabled=false;controls.reset.disabled=false;controls.rotate.hidden=true;
+  controls.build.onclick=()=>{detached=false;bent=false;draw()};
+  controls.explode.onclick=()=>{detached=true;bent=false;draw()};
+  controls.motion.onclick=()=>{if(!detached){bent=!bent;draw()}};
+  controls.reset.onclick=()=>{detached=false;bent=false;draw()};
+  draw();
 }
 
 function init() {

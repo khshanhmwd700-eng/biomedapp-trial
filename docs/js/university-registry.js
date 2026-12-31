@@ -24,7 +24,10 @@ function showRows(){
   if(!r.is_verified){const b=node('button',tr('فتح مراجعة التوثيق','Open verification review'));b.type='button';b.onclick=()=>{if(busy||!actor||!rows.includes(r))return;selected=r;e('selected').textContent=r.name_ar+' · '+r.email_domain;e('verify').reset();e('verification').hidden=false;controls();e('verification').scrollIntoView?.({block:'start'});};card.append(b);}
   e('rows').append(card);
  }
- if(!rows.length)e('rows').append(node('p',tr('لا جامعات مسجلة مؤكدة لهذا الدليل.','No registered universities were returned.')));
+ const verifiedCount=rows.filter(r=>r.is_verified).length;
+ e('rows').prepend(node('p',tr('السجلات المعروضة: ','Shown records: ')+rows.length+tr(' • موثقة: ',' • verified: ')+verifiedCount+tr(' • غير موثقة: ',' • unverified: ')+(rows.length-verifiedCount)+(next?tr(' (بقية السجلات متاحة بالتحميل).',' (More records available.)'):'.')));
+ if(!rows.length)e('rows').append(node('p',tr('لا جامعات مسجّلة في الدليل. ابدأ بتسجيل جامعة حقيقية ثم راجع دليلها الرسمي للتوثيق.','No universities in the registry. Register a real institution, then review its official evidence for verification.')));
+ else if(!verifiedCount)e('rows').append(node('p',tr('لا جامعة موثقة ضمن السجلات المعروضة. افتح مراجعة التوثيق بعد قراءة الدليل الرسمي.','No verified university among the shown records. Open verification review after checking official evidence.')));
  e('more').hidden=!next;controls();
 }
 if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(host)||!/^sb_publishable_[A-Za-z0-9_-]{8,200}$/.test(key)||typeof window.supabase?.createClient!=='function'){say('خدمة الدليل غير مهيأة.','Registry service not configured.');return;}

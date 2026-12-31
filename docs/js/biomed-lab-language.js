@@ -87,10 +87,13 @@
       scan();
     }
     try{english=localStorage.getItem(key)==='en';}catch{}
+    const initial=new URLSearchParams(location.search).get('bioLang');
+    if(initial==='ar'||initial==='en')english=initial==='en';
+    try{localStorage.setItem(key,english?'en':'ar')}catch{}
     apply();
     button.addEventListener('click',()=>{
       english=!english;
-      try{localStorage.setItem(key,english?'en':'ar');}catch{}
+      try{localStorage.setItem(key,english?'en':'ar');const u=new URL(location.href);if(u.searchParams.has('bioLang')){u.searchParams.set('bioLang',english?'en':'ar');history.replaceState(history.state,'',u.href);}}catch{}
       apply();
     });
     window.addEventListener('pageshow',()=>{
