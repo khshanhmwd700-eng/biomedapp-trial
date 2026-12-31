@@ -1874,19 +1874,6 @@
   };
  }
  let revision=0;
- async function allowed(permission){
-  try{
-   const {data,error}=await sbClient.auth.getUser();
-   if(error||!data?.user?.id)return false;
-   const r=await sbClient.from('profiles').select('id,role,is_active,is_suspended').eq('id',data.user.id).maybeSingle();
-   const p=r.data;
-   if(r.error||!p||p.id!==data.user.id||p.is_active!==true||p.is_suspended!==false)return false;
-   if(p.role==='owner')return typeof window.verifyCanonicalOwnerSession==='function'
-     && Boolean(await window.verifyCanonicalOwnerSession(data.user.id))
-     && Boolean(getRoleMeta(p.role)?.[permission]);
-   return !!getRoleMeta(p.role)?.[permission] && !!window[permission]?.();
-  }catch{return false}
- }
  descriptions[11]='قاعات خاصة بالدعوات والمحاضرات والواجبات والملفات النصية • تجريبي';
  descriptions[12]='تتبّع مبدأ العمل والمكونات ومهمة المهندس في كل جهاز.';
  descriptions[13]='اختر المكونات واستكشف النماذج التعليمية ضمن المصنع.';
@@ -2632,7 +2619,6 @@
  const groups=['إعلان','جهاز|سيناريو|مخطط','تجربة|دليل مختبر','كتاب|مرجع|بحث|قاموس|دليل فني|مخطط','مسار|دورة|درس|سؤال','محاضرة عامة','خبر بطولة','مشروع|فكرة','تدريب صيفي|فرصة عمل|مهارة|توجيه مهني','نقاش|سؤال علمي|تعليق','إعلان'];
  let rank='',uid='',records=[],hidden=[],extras=[],view='0',generation=0,busy=false;
  const area=document.createElement('div');area.className='studio';root.querySelector('article').append(area);
- const manager=()=>['owner','super_admin','content_manager'].includes(rank),editor=()=>manager()||rank==='editor',review=()=>editor()||rank==='reviewer';
  function node(p,tag,text=''){const n=document.createElement(tag);n.textContent=text;p.append(n);return n}
  function field(p,label,v='',type='text'){
   const n=node(node(p,'label',label),Array.isArray(type)?'select':type==='textarea'?'textarea':'input');
@@ -3215,11 +3201,8 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
   }
   group('إضافة محتوى للمراجعة','Submit content for review','add',linksFor(key=>has(key,'add')));
   group('اقتراح تعديل علمي','Suggest a scientific edit','suggest',linksFor((key,i)=>[1,2,3,7,9].includes(i)&&has(key,'add')));
-  group('مراجعة المساهمات','Review contributions','review',linksFor(key=>has(key,'review')));
-  group('اعتماد المساهمات','Approve contributions','review',linksFor(key=>has(key,'review')&&has(key,'approve')));
-  group('تعديل المحتوى المسجّل','Edit published records','edit',linksFor(key=>has(key,'edit')));
-  group('إدارة نشر المحتوى','Manage content publishing','edit',linksFor(key=>has(key,'publish')));
-  group('إدارة سلة المحتوى','Manage content trash','edit',linksFor(key=>has(key,'edit')&&has(key,'delete')));
+  group('مراجعة المساهمات واعتمادها حسب الصلاحية','Review and approve contributions as authorized','review',linksFor(key=>has(key,'review')));
+  group('إدارة المحتوى المسجّل والنشر والسلة حسب الصلاحية','Manage records, publishing and trash as authorized','edit',linksFor(key=>has(key,'edit')||has(key,'publish')||has(key,'delete')));
   group('تعديل إعدادات الأقسام','Edit section settings','manage',linksFor((key,i,row)=>has(key,'manage')&&(!row||has(row.section,'view')&&has(row.section,'manage'))));
   if(readable(12)&&has('1','view')&&has('1','add'))button(top,tr('إضافة جهاز للمراجعة','Add device for review'),async()=>{
    if(!active())return;await navigateSection(12);
@@ -3528,7 +3511,7 @@ const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='
   {i:4,title:'الشهادات والإنجازات',body:'تلاقيها داخل «الحساب» والقائمة. شهادات المشاركة المتاحة حالياً تجريبية، مو اعتماد رسمي.'}
  ];
  function tour(){
-  const accessible=[...nav.children].map(b=>links.indexOf(b)).filter(i=>i>=0&&links[i].style.display!=='none'&&(i!==10||review()));
+  const accessible=[...nav.children].map(b=>links.indexOf(b)).filter(i=>i>=0&&links[i].style.display!=='none'&&(i!==10||adminReadable()));
   const visiting=!actor;
   const route=visiting?guestTour:accessible.map(i=>({i,title:titles[i],body:records.find(r=>r.kind==='settings'&&r.section===String(i)&&r.state==='published')?.meta.tour||records.find(r=>r.kind==='settings'&&r.section===String(i)&&r.state==='published')?.body||descriptions[i]}));
   if(!route.length){void endTour();return;}
