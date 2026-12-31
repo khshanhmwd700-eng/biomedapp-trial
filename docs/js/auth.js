@@ -574,21 +574,31 @@ let authEventRevision = 0;
 let authSessionRevision = 0;
 let authObserved = false;
 let authObservedUser = null;
+let authObservedSessionKey = null;
 let authAppliedRevision = -1;
 let authProfileWork = null;
 // Recovery authorization is ephemeral, bound to the SDK event and the exact
 // server-verified Auth session. A URL or an existing signed-in account never grants it.
 let authRecoveryGrant = null;
 let recoveryVerifiedGrant = null;
-function recoverySessionFingerprint(session) {
+function recoverySessionClaims(session) {
   const token = typeof session?.access_token === "string" ? session.access_token : "";
   try {
     const part = token.split(".")[1];
     if (!part) return null;
     const claims = JSON.parse(atob(part.replace(/-/g,"+").replace(/_/g,"/")));
     return typeof claims.session_id === "string" && claims.sub === session?.user?.id
-      ? claims.session_id : null;
+      ? claims : null;
   } catch (_) { return null; }
+}
+function recoverySessionFingerprint(session) {
+  return recoverySessionClaims(session)?.session_id || null;
+}
+function authSessionContextKey(session) {
+  const claims=recoverySessionClaims(session);
+  // Parsed claims are used only to invalidate previous UI scope; server verification
+  // remains necessary to grant any owner capability.
+  return claims ? JSON.stringify([claims.session_id, claims.aal||null]) : null;
 }
 function clearRecoveryAuthorization() {
   authRecoveryGrant = null;
@@ -629,8 +639,9 @@ async function openVerifiedRecoveryScreen() {
   } catch (_) { clearRecoveryAuthorization(); clearRecoveryUrl(); return false; }
 }
 
-function observeAuthUser(user, signedOut = false) {
-  if (!authObserved || signedOut || (authObservedUser?.id || null) !== (user?.id || null)) {
+function observeAuthUser(user, signedOut = false, sessionKey = undefined) {
+  const sessionChanged = sessionKey !== undefined && sessionKey !== authObservedSessionKey;
+  if (!authObserved || signedOut || sessionChanged || (authObservedUser?.id || null) !== (user?.id || null)) {
     authSessionRevision++;
     clearRecoveryAuthorization();
     authProfileWork = null;
@@ -638,6 +649,8 @@ function observeAuthUser(user, signedOut = false) {
   }
   authObserved = true;
   authObservedUser = user || null;
+  if (!user) authObservedSessionKey=null;
+  else if (sessionKey!==undefined) authObservedSessionKey=sessionKey;
   return authSessionRevision;
 }
 
@@ -650,6 +663,7 @@ function applyObservedAuthUser(revision, user) {
   if (authAppliedRevision !== revision) {
     authAppliedRevision = revision;
     setProfileSafe(null);
+    if (typeof resetLegacyPrivateStore === "function") resetLegacyPrivateStore();
   }
   setSessionUserSafe(user);
   return true;
@@ -678,7 +692,7 @@ async function loadObservedAuthProfile(revision, user) {
 function onDeferredAuthStateChange(event, session) {
   const eventRevision = ++authEventRevision;
   const user = event === "SIGNED_OUT" ? null : session?.user || null;
-  const revision = observeAuthUser(user, event === "SIGNED_OUT");
+  const revision = observeAuthUser(user, event === "SIGNED_OUT", authSessionContextKey(session));
   const fingerprint = recoverySessionFingerprint(session);
   if (event === "PASSWORD_RECOVERY" && user?.id && fingerprint) {
     authRecoveryGrant = { revision, userId:user.id, sessionId:fingerprint };
@@ -737,7 +751,7 @@ async function initAuthSession() {
     const currentEvent = authEventRevision;
     // A real event may have superseded the startup snapshot while it was awaited.
     const sessionUser = currentEvent === before ? data?.session?.user || null : authObservedUser;
-    const revision = observeAuthUser(sessionUser);
+    const revision = observeAuthUser(sessionUser,false,currentEvent===before ? authSessionContextKey(data?.session) : authObservedSessionKey);
     if (!applyObservedAuthUser(revision, sessionUser)) return;
 
     if (sessionUser) {

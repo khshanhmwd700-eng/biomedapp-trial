@@ -56,6 +56,11 @@ async function runAuthPrivacyTests(A,D){
  api.openResetPasswordScreen();el("newRecoveredPasswordInput").value="new-test-password";el("confirmRecoveredPasswordInput").value="new-test-password";
  await api.updateRecoveredPassword();check("Recovery uses exact verified bearer",env.mutations.length===1&&env.mutations[0].opt.headers.Authorization==="Bearer "+env.actual.access_token);
  check("Recovery authorization consumed when done",api.state().grant===null&&api.state().mode===false);
+ data=api.loadStore();data.users=[{id:"B"}];data.pendingRequests=[{id:"old-session-only"}];api.saveLocalStore(data);
+ check("Private rows available to matching prior session",api.loadStore().pendingRequests.length===1);
+ env.actual=session("B","new-same-user-session");api.onDeferredAuthStateChange("SIGNED_IN",env.actual);
+ check("Same-user session replacement invalidates old private rows",api.loadStore().pendingRequests.length===0);
+ check("Unverified normal sign-in cannot unlock recovery",api.openResetPasswordScreen()===false);
  return results;
 }
 runAuthPrivacyTests(fs.readFileSync(path.join(__dirname,"../docs/js/auth.js"),"utf8"),fs.readFileSync(path.join(__dirname,"../docs/js/database.js"),"utf8")).then(r=>{r.forEach(x=>console.log("PASS",x));console.log(r.length+" checks passed")}).catch(e=>{console.error(e);process.exitCode=1});
