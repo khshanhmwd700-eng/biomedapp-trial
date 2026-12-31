@@ -74,6 +74,9 @@
   if(typeof window.dispatchEvent==="function")window.dispatchEvent(new Event("biomed-city-languagechange"));
  }
  try{english=localStorage.getItem(key)==='en';}catch{}
+ const initial=new URLSearchParams(location.search).get('bioLang');
+ if(initial==='ar'||initial==='en')english=initial==='en';
+ try{localStorage.setItem(key,english?'en':'ar')}catch{}
  apply();
  button.addEventListener('click',()=>{english=!english;try{localStorage.setItem(key,english?'en':'ar');}catch{}apply();});
  window.addEventListener('pageshow',()=>{try{const saved=localStorage.getItem(key)==='en';if(saved!==english){english=saved;apply();}}catch{}});

@@ -891,6 +891,7 @@
  function openAtlasTool(relative){
   const destination=new URL(relative,location.href);
   if(destination.origin!==location.origin)return;
+  destination.searchParams.set('bioLang',document.documentElement.lang.startsWith('en')?'en':'ar');
   if(/^(?:[0-9]|12|13|14)$/.test(view)){
    destination.searchParams.set('bioFrom',view);
    const p=new URLSearchParams(location.hash.slice(1)),ref=p.get('ref');
@@ -1704,11 +1705,20 @@
   const citations=[];
   if(sourceIndex[index]!=null&&sources[sourceIndex[index]])citations.push([node(lesson,'p'),sources[sourceIndex[index]][0]]);
   citations.push([node(lesson,'p'),sources[16][0]]);
+  const simulationByBase={"0":"suction","2":"infusion-pump","5":"spectrophotometer","8":"patient-monitor","9":"syringe-pump","10":"ventilator","11":"ultrasound","12":"ecg","13":"centrifuge","14":"dialysis","15":"autoclave","16":"oximeter","17":"bp-monitor","18":"defibrillator","19":"xray","20":"ct","21":"mri","22":"microscope","23":"hematology","26":"myoelectric-hand","27":"prosthetic-leg"};
+  const simulationId=Number.isInteger(index)&&devices[index]&&normalize(devices[index][1])===normalize(name)?simulationByBase[index]:null;
+  let simulationLink=null;
+  if(simulationId){
+   simulationLink=node(lesson,'a','');simulationLink.className='themed-btn';
+   simulationLink.href='./device-simulation-videos.html?rev=382&bioLang='+deviceText('ar','en')+'#'+simulationId;
+  } else if(view==='12'&&Number.isInteger(index)){
+   simulationLink=node(lesson,'p','');simulationLink.className='notice';
+  }
   const modelId=deviceModelId(d,row);
   let modelLink=null,editButton=null,suggestButton=null,reportButton=null;
   if(modelId){
    modelLink=node(lesson,'a','');modelLink.className='themed-btn';
-   modelLink.href='./lab3d.html#'+new URLSearchParams({model:modelId,from:view==='1'?'hospital':'catalog'});
+   modelLink.href='./lab3d.html?bioLang='+deviceText('ar','en')+'#'+new URLSearchParams({model:modelId,from:view==='1'?'hospital':'catalog'});
   }
   if(uid&&rank&&has('1','view')){
    const inlinePane=node(lesson,'div');inlinePane.className='bio-context-actions';title.after(inlinePane);
@@ -1735,6 +1745,10 @@
   bindDeviceLanguage(title,()=>{
    const display=deviceDisplay(d,row),matched=display!==d;
    patchText(title,display[0]+' · '+display[1]);
+   if(simulationLink){
+    patchText(simulationLink,simulationId?deviceText('عرض فيديو محاكاة تعليمي مرتبط','Watch related educational simulation video'):deviceText('لا يتوفر فيديو مطابق لهذه البطاقة حالياً.','No matching video is available for this card yet.'));
+    if(simulationId) simulationLink.href='./device-simulation-videos.html?rev=382&bioLang='+deviceText('ar','en')+'#'+simulationId;
+   }
    // Mark the content nodes as original data to avoid dictionary translating
    // a custom entry that happens to match a built-in interface phrase.
    const setData=(selector,text)=>{

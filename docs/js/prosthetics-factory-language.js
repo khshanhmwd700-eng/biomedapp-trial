@@ -1,4 +1,11 @@
 window.BiomedLabLanguage?.mount([
+["هذه ورشة تعليمية تضم قائمة محطات ومجسّم مفصل؛ ليست مصنعاً حقيقياً أو دورة تصنيع غامرة، ولا تُثبت الجاهزية السريرية.","This educational workshop contains a station checklist and a joint model, not a real factory or immersive manufacturing course; it does not demonstrate clinical readiness."],
+["مخطط توضيحي ثنائي الأبعاد للطرف الصناعي","Illustrative 2D prosthesis diagram"],
+["الوضع ثنائي الأبعاد: الأجزاء مفصولة.","2D mode: parts separated."],
+["الوضع ثنائي الأبعاد: انثناء توضيحي للمفصل.","2D mode: illustrative joint bend."],
+["الوضع ثنائي الأبعاد: العرض الثلاثي الأبعاد غير متاح؛ جرّب تركيب الشكل أو فصل القطع وحركة المفصل.","2D mode: 3D display unavailable. Assemble the diagram, separate the parts, or explore joint movement."],
+["مثال: نموذج توضيحي للتبطين","Example: an illustrative lining model"],
+["مثال: مقارنة ثبات نموذج افتراضي","Example: comparing the stability of a virtual model"],
  ["مصنع الأطراف الصناعية — موسوعة الطب الحياتي", "Prosthetics workshop — BIOMEDAPP"],
  ["مصنع الأطراف الصناعية — التصميم والتصنيع والتركيب والفحص","Prosthetics workshop — Design, fabrication, assembly and inspection"],
  ["العودة إلى قسم الأطراف الصناعية","Back to the prosthetics section"],

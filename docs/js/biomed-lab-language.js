@@ -87,6 +87,9 @@
       scan();
     }
     try{english=localStorage.getItem(key)==='en';}catch{}
+    const initial=new URLSearchParams(location.search).get('bioLang');
+    if(initial==='ar'||initial==='en')english=initial==='en';
+    try{localStorage.setItem(key,english?'en':'ar')}catch{}
     apply();
     button.addEventListener('click',()=>{
       english=!english;

@@ -1,4 +1,13 @@
 window.BiomedLabLanguage?.mount([
+["مركّب","Installed"],["على الرف","On shelf"],
+["النماذج وتقدّم التركيب يُحفظان في هذا المتصفح فقط، لا في حساب الطالب. لا تدخل بيانات شخصية على جهاز مشترك.","Models and assembly progress are saved only in this browser, not to a student account. Do not enter personal information on a shared device."],
+["تم حفظ تقدّم التركيب في هذا المتصفح فقط.","Assembly progress saved in this browser only."],
+["العرض ثلاثي الأبعاد غير متاح. تستطيع تركيب الأجزاء وفصلها باستخدام القائمة التعليمية ثنائية الأبعاد.","3D view unavailable. Assemble and separate parts with the 2D educational list."],
+["المخطط التعليمي ثنائي الأبعاد","2D educational diagram"],
+["الأجزاء المركّبة","Installed parts"],
+["الأجزاء على الرف","Parts on shelf"],
+["لا توجد أجزاء في هذا الموضع.","No parts in this location."],
+["التركيب التعليمي بالقائمة؛ لا يمثل قطعاً ثلاثية الأبعاد. إضافة نموذج جديد تتطلب وضع العرض ثلاثي الأبعاد.","List-based educational assembly; not a 3D model. Adding a new model requires the 3D view."],
   ["أقسام الورشة", "Workshop sections"],
   ["رف النماذج", "Model shelf"],
   ["التركيب والفحص", "Assembly and inspection"],

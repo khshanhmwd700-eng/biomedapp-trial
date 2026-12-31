@@ -23,7 +23,7 @@
     box.innerHTML = `
       <h3 class="info-box-title">تجربة متقدمة: تكييف وترشيح الإشارة القلبية (ECG Signal Conditioning)</h3>
       <p style="margin:0 0 10px; font-size:0.83rem; color:var(--text-muted);">
-        غيّر المدخلات لمشاهدة تأثير الضوضاء ومرشح الترددات (Filter) على شكل موجة ECG وتوليد تقرير مختبري.
+        هذا مستوى متقدم مكمل لمختبر ECG الأساسي أعلاه. غيّر المدخلات لمقارنة الإشارة الخام والمفلترة، ثم أنشئ تقرير التجربة. جميع الإشارات مولّدة تعليمياً ولا تمثل تخطيط قلب لمريض.
       </p>
       <canvas id="bioSignalCanvas" width="760" height="190" style="width:100%; max-height:190px; border-radius:10px; border:1px solid var(--card-border); background:#0B1726;"></canvas>
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-top:10px;">
