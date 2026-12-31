@@ -81,18 +81,9 @@ function normalizeQualityItem(rawItem = {}, actorName = "عضو الفريق") {
         }
       ];
 
-  const activeProf = getDbProfileSafe();
-  const uniId =
-    rawItem.universityId ||
-    rawItem.university_id ||
-    activeProf?.university_id ||
-    null;
-
-  const uniName =
-    rawItem.universityName ||
-    rawItem.university_name ||
-    (activeProf?.university_name || activeProf?.university) ||
-    "";
+  // Catalogue normalization cannot infer an author's affiliation from the viewer.
+  const uniId = rawItem.universityId || rawItem.university_id || null;
+  const uniName = rawItem.universityName || rawItem.university_name || "";
 
   const publishedByUni =
     rawItem.publishedByUni ||
@@ -255,20 +246,55 @@ function normalizeStore(raw) {
   };
 }
 
+// Public catalogue and static educational bundles remain offline. Account data
+// stays in memory for one verified account/role, never in shared browser storage.
+const LEGACY_PRIVATE_FIELDS = ["users","auditLog","pendingRequests","developerRankRequests","notifications"];
+let legacyPrivateStore = null;
+let legacyPublicNotifications = [];
+function legacyPrivateStoreScope() {
+  const user = getDbSessionUserSafe(), profile = getDbProfileSafe();
+  if (!user?.id || profile?.id !== user.id || profile.profile_sync_failed ||
+      profile.is_active !== true || profile.is_suspended !== false) return null;
+  return JSON.stringify([user.id,profile.role,typeof authSessionRevision==="number"?authSessionRevision:0,
+    typeof canOwner==="function"&&canOwner()]);
+}
+function resetLegacyPrivateStore() {
+  legacyPrivateStore = null;
+  if (typeof latestCloudAuditLogs !== "undefined") latestCloudAuditLogs = [];
+  if (typeof db === "object" && db) for (const k of LEGACY_PRIVATE_FIELDS) db[k] = [];
+}
+function publicLocalStore(data) {
+  const safe = {...data};
+  for (const k of LEGACY_PRIVATE_FIELDS) safe[k] = [];
+  // Legacy project access has been withdrawn by the server. Keep the bundled
+  // public examples; never resurrect private previously cached project rows.
+  safe.projects = deepCloneSafe(typeof SEED_DATA === "object" ? SEED_DATA.projects || [] : []);
+  return safe;
+}
 function loadStore() {
   const key = typeof STORAGE_KEY !== "undefined" ? STORAGE_KEY : "biomed_encyclopedia_v25";
-  const fallbackSeed = typeof SEED_DATA !== "undefined" && SEED_DATA ? SEED_DATA : { items: {} };
+  const fallbackSeed = typeof SEED_DATA !== "undefined" && SEED_DATA ? SEED_DATA : {items:{}};
+  let normalized;
   try {
     const str = localStorage.getItem(key);
-    if (!str) return normalizeStore(fallbackSeed);
-    const normalized = normalizeStore(JSON.parse(str));
-    if (!normalized.departments || !normalized.departments.length) {
-      return normalizeStore(fallbackSeed);
+    if (str) {
+      const parsed = JSON.parse(str);
+      normalized = normalizeStore(publicLocalStore(parsed));
+      // Scrub prior versions' private caches on first read without deleting the public catalogue.
+      const clean = JSON.stringify(publicLocalStore(parsed));
+      if (clean !== str) localStorage.setItem(key,clean);
     }
-    return normalized;
-  } catch {
-    return normalizeStore(fallbackSeed);
+  } catch (_) {}
+  try { localStorage.removeItem("biomed_team_members_cache_v1"); } catch (_) {}
+  if (!normalized || !normalized.departments?.length) normalized=normalizeStore(publicLocalStore(fallbackSeed));
+  const scope = legacyPrivateStoreScope();
+  if (scope && legacyPrivateStore?.scope === scope) {
+    for (const k of LEGACY_PRIVATE_FIELDS) normalized[k] = deepCloneSafe(legacyPrivateStore.data[k] || []);
+  } else {
+    legacyPrivateStore = null;
   }
+  normalized.notifications = [...legacyPublicNotifications,...(normalized.notifications || []).filter(n=>n.target_user && n.target_user===getDbSessionUserSafe()?.id)];
+  return normalized;
 }
 
 function saveLocalStore(data) {
@@ -276,7 +302,10 @@ function saveLocalStore(data) {
   let normalized;
   try {
     normalized = normalizeStore(data);
-    localStorage.setItem(key, JSON.stringify(normalized));
+    localStorage.setItem(key,JSON.stringify(publicLocalStore(normalized)));
+    const scope = legacyPrivateStoreScope();
+    legacyPrivateStore = scope ? {scope,data:Object.fromEntries(LEGACY_PRIVATE_FIELDS.map(k=>[k,deepCloneSafe(k==="notifications" ? (normalized[k]||[]).filter(n=>n.target_user===getDbSessionUserSafe()?.id) : normalized[k]||[])]))} : null;
+    normalized = loadStore();
   } catch {
     return false;
   }
@@ -530,11 +559,13 @@ async function removeQueueRequestFromCloud(reqId) {
 async function fetchNotificationsFromCloud() {
   if (typeof sbClient === "undefined" || !sbClient) return null;
   try {
-    const { data, error } = await sbClient
-      .from("notifications")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(30);
+    const userId = getDbSessionUserSafe()?.id;
+    let query = sbClient.from("notifications")
+      .select("id,title,body,target_user,is_external,created_at,created_by")
+      .is("deleted_at",null);
+    query = userId ? query.or("and(target_user.is.null,is_external.eq.true),target_user.eq."+userId)
+      : query.is("target_user",null).eq("is_external",true);
+    const {data,error}=await query.order("created_at",{ascending:false}).limit(30);
     if (error) throw error;
     if (!Array.isArray(data)) throw new Error("Invalid notifications response");
     return data.map((n) => ({
@@ -604,70 +635,45 @@ async function syncCloudNow() {
     const store = loadStore();
     const sessionUser = getDbSessionUserSafe();
     const sessionId = sessionUser?.id ?? null;
-    const sameSession = () => (getDbSessionUserSafe()?.id ?? null) === sessionId;
+    const revision = typeof authSessionRevision === "number" ? authSessionRevision : null;
+    const sameSession = () => (getDbSessionUserSafe()?.id ?? null) === sessionId &&
+      (revision === null || authSessionRevision === revision);
     const sessionChanged = () => {
       if (typeof setSyncStatus === "function") setSyncStatus("تغيّر الحساب أثناء المزامنة؛ حدّث البيانات للحساب الحالي.", "warn");
     };
-    const prevUsersMap = new Map((store.users || []).map((u) => [String(u.id), u]));
-
+    // Do not retain data returned for a previous account or role. The owner
+    // roster has its own verified server RPC and is never read in startup sync.
+    store.users = [];
+    store.pendingRequests = [];
+    store.notifications = [];
+    store.auditLog = [];
+    store.developerRankRequests = [];
     if (sessionUser) {
-      const { data: profRows, error: profErr } = await sbClient
-        .from("profiles")
-        .select(canOwner() ? "*" : "id, full_name, username, email, role, is_active, is_suspended, stage, avatar_url")
-        .order("created_at", { ascending: true });
+      const authBefore = await sbClient.auth.getUser();
       if (!sameSession()) return sessionChanged();
-      if (profErr) {
+      if (authBefore.error || authBefore.data?.user?.id !== sessionId) {
+        setDbProfileSafe(null);
+        resetLegacyPrivateStore();
         syncFailed = true;
-      } else if (Array.isArray(profRows)) {
-        const mine = profRows.find((p) => String(p.id) === String(sessionUser.id));
-        const currentLocalProf = getDbProfileSafe();
-        const mergedMine = mine
-          ? (typeof applySavedProfileOverride === "function"
-              ? applySavedProfileOverride({ ...(currentLocalProf || {}), ...mine })
-              : { ...(currentLocalProf || {}), ...mine })
-          : currentLocalProf;
-
-        if (mergedMine) {
-          setDbProfileSafe(mergedMine);
+      } else {
+        const {data:mine,error:profErr} = await sbClient.from("profiles")
+          .select("id,full_name,username,role,is_active,is_suspended,stage,avatar_url,bio,university,academic_email,university_id,university_name,country_ar,governorate_ar")
+          .eq("id",sessionId).maybeSingle();
+        if (!sameSession()) return sessionChanged();
+        const authAfter = await sbClient.auth.getUser();
+        if (!sameSession()) return sessionChanged();
+        if (profErr || authAfter.error || authAfter.data?.user?.id !== sessionId ||
+            mine?.id !== sessionId || mine.is_active !== true || mine.is_suspended !== false) {
+          setDbProfileSafe(null);
+          resetLegacyPrivateStore();
+          syncFailed = true;
+        } else {
+          const ownProfile={...mine,email:authAfter.data.user.email||""};
+          setDbProfileSafe(ownProfile);
+          store.users=[ownProfile];
         }
-
-        const isAdminOrMgr = canOwner() || canSuperAdmin() || canManageDepts();
-        const visibleRows = isAdminOrMgr ? profRows : mergedMine ? [mergedMine] : [];
-        store.users = visibleRows.map((p) => {
-          const prevUser = prevUsersMap.get(String(p.id)) || {};
-          const mergedRow =
-            String(p.id) === String(sessionUser.id) && typeof applySavedProfileOverride === "function"
-              ? applySavedProfileOverride({ ...prevUser, ...p })
-              : { ...prevUser, ...p };
-          const isSuspended = Boolean(mergedRow.is_suspended ?? mergedRow.isSuspended ?? (mergedRow.is_active === false) ?? (mergedRow.active === false));
-          const av = mergedRow.avatar_url || mergedRow.avatar || prevUser.avatar || prevUser.avatar_url || "";
-          const nm = mergedRow.full_name || mergedRow.fullName || prevUser.fullName || prevUser.full_name || mergedRow.username || "";
-          return {
-            id: mergedRow.id,
-            fullName: nm,
-            full_name: nm,
-            username: mergedRow.username || prevUser.username || "",
-            email: mergedRow.email || prevUser.email || "",
-            academicEmail: mergedRow.academic_email || prevUser.academicEmail || "",
-            universityId: mergedRow.university_id || prevUser.universityId || null,
-            university: mergedRow.university_name || mergedRow.university || prevUser.university || "",
-            university_name: mergedRow.university_name || mergedRow.university || prevUser.university_name || "",
-            countryAr: mergedRow.country_ar || prevUser.countryAr || "",
-            governorateAr: mergedRow.governorate_ar || prevUser.governorateAr || "",
-            stage: mergedRow.stage !== undefined ? mergedRow.stage : (prevUser.stage || ""),
-            bio: mergedRow.bio !== undefined ? mergedRow.bio : (prevUser.bio || ""),
-            avatar: av,
-            avatar_url: av,
-            role: mergedRow.role || prevUser.role || "contributor",
-            is_suspended: isSuspended,
-            isSuspended,
-            is_active: !isSuspended,
-            active: !isSuspended
-          };
-        });
       }
     }
-    // إذا لم يوجد sessionUser، لا تمسح store.users — اتركها كما هي
 
     const catalogue = await readPublishedItemPages(sbClient, sameSession);
     if (catalogue.sessionChanged) return sessionChanged();
@@ -701,53 +707,16 @@ async function syncCloudNow() {
       store.items = { ...store.items, ...grouped };
     }
 
-    const { data: projectRows, error: projectErr } = await sbClient
-      .from("biomedapp_projects")
-      .select("*")
-      .order("created_at", { ascending: false });
-    if (projectErr) {
-      syncFailed = true;
-    } else if (Array.isArray(projectRows) && projectRows.length) {
-      const cloudProjects = projectRows.map((p) => ({
-        id: p.id,
-        request_id: p.request_id,
-        title: p.title,
-        author: p.author,
-        uni: p.university || "",
-        publishedByUni: p.published_by_uni || "",
-        status: p.status || "",
-        problem: p.problem || "",
-        tools: p.tools || ""
-      }));
-      const cloudIds = new Set(cloudProjects.map((p) => String(p.request_id || p.id)));
-      store.projects = [...cloudProjects, ...(store.projects || []).filter((p) => !cloudIds.has(String(p.request_id || p.id)))];
-    }
+    // No startup read of the retired biomedapp_projects table: SELECT is
+    // intentionally not granted. The university and Atlas project modules have
+    // their own scoped routes; the static library is still available offline.
 
-    if (sessionUser && canReview()) {
-      const { data: qRows, error: qErr } = await sbClient
-        .from("review_queue")
-        .select("*")
-        .order("created_at", { ascending: false });
-      if (qErr) {
-        syncFailed = true;
-      } else if (Array.isArray(qRows)) {
-        store.pendingRequests = qRows.map((q) => ({
-          ...(q.payload || {}),
-          id: q.id,
-          reqType: q.req_type,
-          deptKey: q.dept_key,
-          targetItemId: q.target_item_id,
-          contributor: q.contributor,
-          title: q.title,
-          description: q.summary
-        }));
-      }
-
-    } else if (sessionUser) {
+    if (sessionUser && legacyPrivateStoreScope()) {
       const { data: myQ, error: myQErr } = await sbClient
         .from("review_queue")
         .select("*")
         .eq("submitted_by", sessionUser.id)
+        .is("deleted_at",null)
         .order("created_at", { ascending: false });
       if (myQErr) syncFailed = true;
       else if (Array.isArray(myQ)) {
@@ -769,50 +738,24 @@ async function syncCloudNow() {
     if (notifs === null) {
       syncFailed = true;
     } else {
-      store.notifications = notifs.filter((n) => n.target_user == null || n.target_user === sessionId);
+      legacyPublicNotifications = notifs.filter(n=>n.target_user===null && n.is_external===true);
+      store.notifications = notifs.filter(n=>sessionId && n.target_user===sessionId);
     }
 
     if (!sameSession()) return sessionChanged();
-    const wantsOwnerData = Boolean(sessionUser && canOwner());
-    const hasOwnerAccess = wantsOwnerData && await verifyDbOwnerAuthority(sessionId);
+    // Owner activity and rank requests are read only from their canonical
+    // guarded screens. Legacy activity_log RPC is deliberately not granted.
     if (!sameSession()) return sessionChanged();
-    if (wantsOwnerData && !hasOwnerAccess) syncFailed = true;
-    if (hasOwnerAccess) {
-      const { data: logRows, error: logErr } = await sbClient.rpc("biomedapp_get_activity_logs");
-      if (logErr) {
-        syncFailed = true;
-      } else if (Array.isArray(logRows)) {
-        store.auditLog = logRows.map((l) => ({
-          id: l.id,
-          actor: l.actor || l.actor_name || l.actor_email || "عضو",
-          roleLabel: l.role_label || l.actor_role || "",
-          action: l.action || [l.target, l.details].filter(Boolean).join(" — ") || "",
-          time: l.created_at ? new Date(l.created_at).toLocaleString("ar-IQ") : ""
-        }));
-      }
+    if (sessionUser) {
+      const live=await sbClient.auth.getUser();
       if (!sameSession()) return sessionChanged();
-      try {
-        const { data: rankRows, error: rankError } = await sbClient
-          .from("rank_requests")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(50);
-        if (rankError) throw rankError;
-        if (Array.isArray(rankRows)) {
-          store.developerRankRequests = rankRows.map((r) => ({
-            id: r.id,
-            personName: r.full_name || "",
-            email: r.email || "",
-            role: r.requested_role || "",
-            purpose: r.note || "",
-            status: r.status || "pending",
-            createdAt: r.created_at ? new Date(r.created_at).toLocaleString("ar-IQ") : ""
-          }));
-        }
-      } catch (rankError) { syncFailed = true; console.error("Rank requests fetch failed:", rankError); }
+      if (live.error || live.data?.user?.id!==sessionId || !legacyPrivateStoreScope()) {
+        resetLegacyPrivateStore();
+        for (const key of LEGACY_PRIVATE_FIELDS) store[key]=[];
+        setDbProfileSafe(null);
+        syncFailed=true;
+      }
     }
-
-    if (!sameSession()) return sessionChanged();
     if (!saveLocalStore(store)) {
       if (typeof setSyncStatus === "function") setSyncStatus("تعذّر حفظ نتيجة المزامنة محلياً؛ بقيت النسخة السابقة.", "warn");
       return;

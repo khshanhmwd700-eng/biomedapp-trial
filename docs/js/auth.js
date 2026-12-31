@@ -67,47 +67,14 @@ function clearPersistedProfileOverride() {
   try { localStorage.removeItem(LOCAL_PROFILE_BACKUP_KEY); } catch (_) {}
 }
 
-function saveTeamMembersCache(list) {
-  if (!Array.isArray(list) || !list.length) return;
-  try {
-    localStorage.setItem(LOCAL_TEAM_MEMBERS_BACKUP_KEY, JSON.stringify(list));
-  } catch (_) {}
+// The legacy global roster was private account data. Never persist or restore it.
+function clearLegacyTeamMembersCache() {
+  try { localStorage.removeItem(LOCAL_TEAM_MEMBERS_BACKUP_KEY); } catch (_) {}
 }
-
-function readTeamMembersCache() {
-  try {
-    const raw = localStorage.getItem(LOCAL_TEAM_MEMBERS_BACKUP_KEY);
-    const arr = raw ? JSON.parse(raw) : [];
-    return Array.isArray(arr) ? arr : [];
-  } catch (_) {
-    return [];
-  }
-}
-
-function restoreTeamMembersIfMissing() {
-  const cached = readTeamMembersCache();
-  if (!cached.length) return;
-
-  if (typeof loadStore === "function" && typeof saveLocalStore === "function") {
-    try {
-      const store = loadStore();
-      if (store && (!Array.isArray(store.users) || store.users.length === 0)) {
-        store.users = cached;
-        saveLocalStore(store);
-      } else if (store && Array.isArray(store.users) && store.users.length > 0) {
-        saveTeamMembersCache(store.users);
-      }
-    } catch (_) {}
-  }
-
-  if (typeof db === "object" && db) {
-    if (!Array.isArray(db.users) || db.users.length === 0) {
-      db.users = cached;
-    } else {
-      saveTeamMembersCache(db.users);
-    }
-  }
-} function getSessionUserSafe() {
+function saveTeamMembersCache() { clearLegacyTeamMembersCache(); }
+function readTeamMembersCache() { return []; }
+function restoreTeamMembersIfMissing() { clearLegacyTeamMembersCache(); }
+function getSessionUserSafe() {
   if (typeof currentSessionUser !== "undefined" && currentSessionUser) return currentSessionUser;
   if (typeof window !== "undefined" && window.currentSessionUser) return window.currentSessionUser;
   return typeof currentSessionUser !== "undefined" ? currentSessionUser : null;
@@ -126,6 +93,8 @@ function setSessionUserSafe(val) {
     const memberShortcut = document.getElementById("owner-member-shortcut");
     if (memberShortcut) memberShortcut.hidden = true;
     clearPersistedProfileOverride();
+    if (!authRecoveryGrant || authRecoveryGrant.userId !== val?.id) clearRecoveryAuthorization();
+    if (typeof resetLegacyPrivateStore === "function") resetLegacyPrivateStore();
     if (typeof currentProfile !== "undefined") currentProfile = null;
     if (typeof window !== "undefined") window.currentProfile = null;
     if (typeof profAvatarBase64 !== "undefined") profAvatarBase64 = "";
@@ -435,17 +404,18 @@ function hasUniversityEmail(userOrEmail) {
   return Boolean(extractUniversityFromEmail(email));
 }
 
+// URL markers indicate a requested callback, never proof of a recovery session.
 function hasRecoveryParamsInUrl() {
-  const href = window.location.href || "";
-  const hash = window.location.hash || "";
-  const search = window.location.search || "";
-  return (
-    href.includes("type=recovery") ||
-    hash.includes("type=recovery") ||
-    search.includes("type=recovery")
-  );
+  const search = new URLSearchParams(window.location.search || "");
+  const hash = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+  return search.get("type") === "recovery" || hash.get("type") === "recovery";
 }
-
+function clearRecoveryUrl() {
+  if (!hasRecoveryParamsInUrl()) return;
+  if (window.history?.replaceState) {
+    window.history.replaceState(null, "", `${window.location.origin}${window.location.pathname}`);
+  }
+}
 function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || "").trim());
 }
@@ -462,6 +432,8 @@ function applyResetPasswordUiState() {
 }
 
 function openResetPasswordScreen() {
+  if (!authRecoveryGrant || recoveryVerifiedGrant !== authRecoveryGrant ||
+      !isAuthSessionCurrent(authRecoveryGrant.revision, {id:authRecoveryGrant.userId})) return false;
   isPasswordRecoveryMode = true;
   openAccountModal("recover");
   applyResetPasswordUiState();
@@ -604,11 +576,63 @@ let authObserved = false;
 let authObservedUser = null;
 let authAppliedRevision = -1;
 let authProfileWork = null;
-let authRecoveryRevision = -1;
+// Recovery authorization is ephemeral, bound to the SDK event and the exact
+// server-verified Auth session. A URL or an existing signed-in account never grants it.
+let authRecoveryGrant = null;
+let recoveryVerifiedGrant = null;
+function recoverySessionFingerprint(session) {
+  const token = typeof session?.access_token === "string" ? session.access_token : "";
+  try {
+    const part = token.split(".")[1];
+    if (!part) return null;
+    const claims = JSON.parse(atob(part.replace(/-/g,"+").replace(/_/g,"/")));
+    return typeof claims.session_id === "string" && claims.sub === session?.user?.id
+      ? claims.session_id : null;
+  } catch (_) { return null; }
+}
+function clearRecoveryAuthorization() {
+  authRecoveryGrant = null;
+  recoveryVerifiedGrant = null;
+  isPasswordRecoveryMode = false;
+  const p=document.getElementById("newRecoveredPasswordInput"), c=document.getElementById("confirmRecoveredPasswordInput");
+  if (p) p.value=""; if (c) c.value="";
+  const reset = document.getElementById("resetPasswordBox");
+  const request = document.getElementById("recoverEmailRequestBox");
+  if (reset) reset.style.display = "none";
+  if (request) request.style.display = "block";
+}
+async function verifyRecoveryAuthorization() {
+  const grant = authRecoveryGrant;
+  if (!grant || !isAuthSessionCurrent(grant.revision,{id:grant.userId}) || !sbClient?.auth) return null;
+  const sessionResult = await sbClient.auth.getSession();
+  const session = sessionResult.data?.session;
+  if (sessionResult.error || recoverySessionFingerprint(session) !== grant.sessionId || session?.user?.id !== grant.userId) {
+    if (authRecoveryGrant === grant) recoveryVerifiedGrant = null;
+    return null;
+  }
+  const token = session.access_token;
+  const result = await sbClient.auth.getUser(token);
+  if (result.error || result.data?.user?.id !== grant.userId || authRecoveryGrant !== grant ||
+      !isAuthSessionCurrent(grant.revision,{id:grant.userId})) return null;
+  const latest = await sbClient.auth.getSession();
+  if (latest.error || latest.data?.session?.user?.id !== grant.userId ||
+      recoverySessionFingerprint(latest.data?.session) !== grant.sessionId || authRecoveryGrant !== grant) return null;
+  recoveryVerifiedGrant = grant;
+  return {grant, token};
+}
+async function openVerifiedRecoveryScreen() {
+  try {
+    if (!await verifyRecoveryAuthorization()) { clearRecoveryAuthorization(); clearRecoveryUrl(); return false; }
+    openResetPasswordScreen();
+    clearRecoveryUrl();
+    return true;
+  } catch (_) { clearRecoveryAuthorization(); clearRecoveryUrl(); return false; }
+}
 
 function observeAuthUser(user, signedOut = false) {
   if (!authObserved || signedOut || (authObservedUser?.id || null) !== (user?.id || null)) {
     authSessionRevision++;
+    clearRecoveryAuthorization();
     authProfileWork = null;
     canonicalOwnerPresentationId = null;
   }
@@ -655,11 +679,16 @@ function onDeferredAuthStateChange(event, session) {
   const eventRevision = ++authEventRevision;
   const user = event === "SIGNED_OUT" ? null : session?.user || null;
   const revision = observeAuthUser(user, event === "SIGNED_OUT");
-  if (event === "PASSWORD_RECOVERY") authRecoveryRevision = revision;
+  const fingerprint = recoverySessionFingerprint(session);
+  if (event === "PASSWORD_RECOVERY" && user?.id && fingerprint) {
+    authRecoveryGrant = { revision, userId:user.id, sessionId:fingerprint };
+  } else if (authRecoveryGrant && (!user?.id || authRecoveryGrant.userId !== user.id || authRecoveryGrant.sessionId !== fingerprint)) {
+    clearRecoveryAuthorization();
+  }
   setTimeout(async () => {
     if (eventRevision !== authEventRevision || !applyObservedAuthUser(revision, user)) return;
     if (!user) {
-      if (event === "SIGNED_OUT") restoreTeamMembersIfMissing();
+      restoreTeamMembersIfMissing();
     } else {
       const overlay = document.getElementById("guestTeamJoinOverlay");
       if (overlay) overlay.style.display = "none";
@@ -672,11 +701,8 @@ function onDeferredAuthStateChange(event, session) {
         console.warn("ensureUserProfile (auth change) failed:", error?.message);
       }
     }
-    if (event !== "SIGNED_OUT" && (authRecoveryRevision === revision || hasRecoveryParamsInUrl())) {
-      authRecoveryRevision = -1;
-      openResetPasswordScreen();
-      return;
-    }
+    if (event !== "SIGNED_OUT" && authRecoveryGrant?.revision === revision &&
+        await openVerifiedRecoveryScreen()) return;
     if (user && window.BiomedSignup?.routeConfirmedUniversity?.(user)) return;
     applyRolePermissions();
     renderProfileTab();
@@ -728,9 +754,13 @@ async function initAuthSession() {
     applyRolePermissions();
     renderProfileTab();
 
+    if (authRecoveryGrant?.revision === revision && await openVerifiedRecoveryScreen()) return;
+    // Invalid or incomplete recovery links must not turn a normal login into a password-reset flow.
     if (recoveryFromUrl) {
-      openResetPasswordScreen();
-    } else if (sessionUser && window.BiomedSignup?.routeConfirmedUniversity?.(sessionUser)) {
+      clearRecoveryUrl();
+      if (typeof showToast === "function") showToast("لم تثبت جلسة استعادة صالحة. اطلب رابطاً جديداً من صفحة الحساب.", "error");
+    }
+    if (sessionUser && window.BiomedSignup?.routeConfirmedUniversity?.(sessionUser)) {
       return;
     } else if (!sessionUser) {
       let skipped = false;
@@ -1148,16 +1178,33 @@ async function updateRecoveredPassword() {
   }
   const sessionUser = getSessionUserSafe();
   const revision = authSessionRevision;
-  const stillCurrent = () => Boolean(sessionUser?.id && isPasswordRecoveryMode &&
+  const grant = authRecoveryGrant;
+  const stillCurrent = () => Boolean(sessionUser?.id && isPasswordRecoveryMode && grant &&
+    authRecoveryGrant === grant && grant.userId === sessionUser.id &&
     isAuthSessionCurrent(revision, sessionUser) && getSessionUserSafe()?.id === sessionUser.id);
   if (!stillCurrent()) {
     passwordRecoveryFeedback("جلسة الاستعادة غير متاحة. افتح رابط استعادة صالحاً من بريدك.");
     return;
   }
   try {
-    const { data, error } = await sbClient.auth.updateUser({ password: newPassword });
+    const verified = await verifyRecoveryAuthorization();
+    if (!verified || verified.grant !== grant || !stillCurrent()) {
+      clearRecoveryAuthorization();
+      passwordRecoveryFeedback("انتهت جلسة الاستعادة أو تغيرت. افتح رابطاً جديداً من بريدك.");
+      return;
+    }
+    // Bind the mutation to this verified bearer, not to an SDK session that
+    // another tab could switch between the verification and the mutation.
+    const url = new URL("/auth/v1/user", SUPABASE_URL);
+    if (url.protocol !== "https:") throw Error("Invalid Auth host");
+    const response = await fetch(url.href, {
+      method:"PUT", headers:{apikey:SUPABASE_ANON_KEY, Authorization:"Bearer "+verified.token, "Content-Type":"application/json"},
+      body:JSON.stringify({password:newPassword}), credentials:"omit", redirect:"error"
+    });
     if (!stillCurrent()) return;
-    if (error || data?.user?.id !== sessionUser.id) throw Error();
+    if (!response.ok) throw Error("Password update rejected");
+    const data = {user:await response.json()};
+    if (!stillCurrent() || data?.user?.id !== sessionUser.id) throw Error();
     try {
       const profile = await loadObservedAuthProfile(revision, data.user);
       if (!stillCurrent()) return;
@@ -1169,7 +1216,7 @@ async function updateRecoveredPassword() {
     showRedAlertBanner("");
     if (passEl) passEl.value = "";
     if (confirmEl) confirmEl.value = "";
-    isPasswordRecoveryMode = false;
+    clearRecoveryAuthorization();
 
     if (window.history && window.history.replaceState) {
       window.history.replaceState(null, "", `${window.location.origin}${window.location.pathname}`);
@@ -1185,5 +1232,6 @@ async function updateRecoveredPassword() {
     showToast("تأكد تحديث كلمة المرور لحسابك الحالي.");
   } catch {
     if (stillCurrent()) passwordRecoveryFeedback("تعذّر تأكيد تحديث كلمة المرور. تحقق من رابط الاستعادة ثم أعد المحاولة.");
+    if (!stillCurrent()) { if (passEl) passEl.value=""; if (confirmEl) confirmEl.value=""; }
   }
 }
