@@ -11,12 +11,12 @@
   <script defer src="./js/quiz-content-en.js?v=191"></script>
   <script defer src="./js/dictionary-terms-v31.js?v=163"></script>
   <script defer src="./js/branch-practice.js?v=195"></script>
-  <script defer src="./js/research-library.js?v=185"></script>
+  <script defer src="./js/research-library.js?v=382-favorites"></script>
   <script defer src="./js/calculator-history.js?v=55"></script>
   <script defer src="./js/biomed-language.js?v=377-registry"></script>
   <script defer src="./js/atlas-device-content-en.js?v=164"></script>
   <script defer src="./js/home-bulletins.js?v=370-audit"></script>
-  <script defer id="atlasMainScript" src="./js/atlas.js?v=379-simulation-videos"></script>
+  <script defer id="atlasMainScript" src="./js/atlas.js?v=382-favorites"></script>
   <style id="biomed-skip-content-css">
     #biomedSkipLink:not(:focus){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
     #biomedSkipLink:focus{position:fixed;inset-block-start:.5rem;inset-inline-start:.5rem;z-index:45;display:flex;align-items:center;justify-content:center;gap:.45rem;flex-wrap:wrap;max-width:calc(100vw - 1rem);min-height:44px;padding:.4rem .75rem;border-radius:.5rem;background:#10243a;color:#fff;outline:3px solid #f3c777;text-decoration:underline}
@@ -669,7 +669,7 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
         </div>
 
         <div class="global-search-box">
-          <input type="search" id="dictSearchInput" placeholder="ابحث بالمصطلح الإنجليزي أو الترجمة العربية..." oninput="renderDictionary()" style="width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--card-border); font-size:0.9rem;" />
+          <input type="search" id="dictSearchInput" placeholder="ابحث بالمصطلح الإنجليزي أو الترجمة العربية..." oninput="clearDictionaryFavoriteFilter();renderDictionary()" style="width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--card-border); font-size:0.9rem;" />
           <div id="dictAlphaFilter" class="filter-chips"></div>
         </div>
 
@@ -1488,6 +1488,14 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
       <div class="student-trash-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-block:12px">
         <button type="button" class="themed-btn" onclick="openStudentTrashModal('favorites')">المحذوفات</button><button id="favoritesUndo" type="button" class="themed-btn" onclick="undoStudentDelete('favorites')" disabled>↶ تراجع عن آخر حذف</button>
       </div>
+      <p id="favoriteLocalScope" class="notice" data-no-ui-translation></p>
+      <div id="favoriteCloudTools" hidden data-no-ui-translation>
+        <button type="button" class="themed-btn" onclick="void transferFavoritesToAccount('export')">نسخ المفضلات العامة إلى حسابي</button>
+        <button type="button" class="themed-btn" onclick="void transferFavoritesToAccount('import')">جلب المفضلات من حسابي</button>
+        <a class="themed-btn" href="./account.html#oas-panel">فتح حقيبة الحساب</a>
+        <p id="favoriteCloudStatus" role="status" aria-live="polite"></p>
+        <p>النسخ والجلب يضيفان العناصر دون حذف أي عنصر أو ملاحظة سابقة. التعديلات والحذف في الحقيبة تتم من الحساب؛ لا تُرسل الملاحظات المحلية أو المحتوى الخاص.</p>
+      </div>
       <div id="favoritesListBox"></div>
     </div>
   </div>
@@ -1535,9 +1543,10 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
   <script src="./js/registration-modes.js?v=381-mail-guard"></script>
   <script src="./js/auth.js?v=381-mail-guard"></script>
   <script src="./js/arab-universities.js?v=370-audit"></script>
-  <script src="./js/sections.js?v=370-audit"></script>
+  <script src="./js/favorite-identity.js?v=382-favorites"></script>
+  <script src="./js/sections.js?v=382-favorites"></script>
   <script src="./js/student-trash.js?v=41"></script>
-  <script src="./js/app.js?v=370-audit"></script>
+  <script src="./js/app.js?v=382-favorites"></script>
   <script src="./js/ultrasound-lab.js?v=20261216b"></script>
   <script src="./js/ux-enhancements.js?v=20261216b"></script>
   <script src="./js/quiz-bank.js?v=191"></script>
@@ -1720,71 +1729,6 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
     };
 
     (function () {
-      const activeFavKey = typeof FAV_KEY !== "undefined" ? FAV_KEY : "biomed_favorites_v25";
-
-      function readFavList() {
-        try {
-          const raw = localStorage.getItem(activeFavKey) || localStorage.getItem("biomedapp_favorites_v1");
-          const parsed = raw ? JSON.parse(raw) : [];
-          return Array.isArray(parsed) ? parsed : [];
-        } catch (e) {
-          return [];
-        }
-      }
-
-      function writeFavList(list) {
-        try {
-          localStorage.setItem(activeFavKey, JSON.stringify(list));
-        } catch (e) {}
-        const badge = document.getElementById("favCountBadge");
-        if (badge) badge.textContent = String(list.length);
-      }
-
-      window.editFavoriteNoteById = function (favId) {
-        const list = readFavList();
-        const idx = list.findIndex((x) => String(x.id) === String(favId));
-        if (idx < 0) return;
-        const currentNote = list[idx].note || "";
-        const updatedNote = window.prompt("عدّل ملاحظتك على هذا العنصر في المفضلة:", currentNote);
-        if (updatedNote === null) return;
-        list[idx].note = updatedNote.trim();
-        list[idx].updatedAt = new Date().toLocaleString("ar-IQ");
-        writeFavList(list);
-        if (typeof window.renderFavoritesModal === "function") {
-          window.renderFavoritesModal();
-        }
-        if (typeof window.showToast === "function") {
-          window.showToast("تم تحديث ملاحظة المفضلة");
-        }
-      };
-
-      window.removeFavoriteById = function (favId) {
-        const list = readFavList().filter((x) => String(x.id) !== String(favId));
-        writeFavList(list);
-        if (typeof window.renderFavoritesModal === "function") {
-          window.renderFavoritesModal();
-        }
-        if (typeof window.showToast === "function") {
-          window.showToast("تمت إزالة العنصر من المفضلة");
-        }
-      };
-
-      window.openFavoriteTargetById = function (favId) {
-        const item = readFavList().find((x) => String(x.id) === String(favId));
-        if (!item) return;
-        if (typeof closeBox === "function") closeBox("favoritesModal");
-        if (item.type === "مصطلح" && typeof window.openDictionarySection === "function") {
-          const termName = String(item.title || "").split("(")[0].trim();
-          window.openDictionarySection(termName);
-          return;
-        }
-        if (item.deptKey && typeof window.openDepartment === "function") {
-          window.openDepartment(item.deptKey);
-          if (typeof window.openItemDetail === "function") {            setTimeout(() => window.openItemDetail(item.id), 120);
-          }
-        }
-      };
-
       function injectUniEditButtonsNow() {
         const isSuper = typeof canSuperAdmin === "function" && canSuperAdmin();
         const box = document.getElementById("arabUniversitiesListBox");

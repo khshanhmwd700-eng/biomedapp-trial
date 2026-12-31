@@ -1325,6 +1325,63 @@
   }
   return result
  }
+ function deviceFavoriteEntry(d,row){
+  const base=Number.isInteger(row?.meta?.base)&&devices[row.meta.base]?row.meta.base:devices.indexOf(d);
+  const id=base>=0?window.BiomedFavoriteIdentity?.id('device','b',base):row?.id?window.BiomedFavoriteIdentity?.id('device','r',row.id):null;
+  return id?{id,title:d[1],type:'جهاز طبي'}:null;
+ }
+ function resolveFavorite(id){
+  const identity=window.BiomedFavoriteIdentity;
+  if(!identity?.typed(id))return null;
+  const target=identity.section(id);
+  if(!readable(target))return null;
+  if(target===12){
+   const entry=catalogue().find(({d,row})=>deviceFavoriteEntry(d,row)?.id===id);
+   return entry?{...entry,id,title:entry.d[1],section:12,shareable:true}:null;
+  }
+  const store=typeof loadStore==='function'?loadStore():null;
+  if(target===14&&store){
+   for(const dept of biomedArchiveDepartments(store))for(const item of biomedArchiveEntries(store,dept.key)){
+    if(identity.id('archive',dept.key,item.id)!==id)continue;
+    const shareable=[...(window.BIOMEDAPP_BRANCH_ENTRIES?.[dept.key]||[]),...(typeof SEED_DATA!=="undefined"?SEED_DATA.items?.[dept.key]||[]:[])].some(x=>x.id===item.id&&x.title===item.title);
+    return {id,title:item.title,section:14,dept:dept.key,item,shareable};
+   }
+  }
+  if(target===3&&id.startsWith('term:')&&store){
+   const list=window.BIOMEDAPP_DICTIONARY_V31?.merge(store.dictionary)||store.dictionary||[];
+   const term=list.find(t=>identity.id('term',t.id)===id);
+   const shareable=!!window.BIOMEDAPP_DICTIONARY_V31?.bundled?.().some(t=>identity.id('term',t.id)===id&&t.en===term?.en&&t.ar===term?.ar);
+   return term?{id,title:term.en+' ('+term.ar+')',section:3,term,shareable}:null;
+  }
+  if(target===3){
+   const reference=bibliography()?.resolveFavorite?.(id);
+   if(reference)return {...reference,section:3,shareable:true};
+   const library=(store?.library||[]).find(x=>x?.id&&identity.id('library',x.id)===id);
+   if(library)return {id,title:library.title,section:3,library,shareable:false};
+  }
+  return null;
+ }
+ window.biomedResolveFavorite=resolveFavorite;
+ window.biomedOpenFavorite=async function(id){
+  const favorite=resolveFavorite(id);if(!favorite)return false;
+  if(home.style.display==='none')resetHome(false,window);
+  const expected=revision+1;
+  await page(favorite.section);
+  if(revision!==expected||view!==String(favorite.section)||!readable(favorite.section))return false;
+  const current=resolveFavorite(id);if(!current)return false;
+  if(current.d)device(current.d,current.row);
+  else if(current.item){window.jumpToDevice(current.dept,current.item.id);if(String(activeItemId)!==String(current.item.id))return false;}
+  else if(current.term)runLegacyAction(3,'DictionarySection',{query:current.term.en,favoriteId:id});
+  else if(current.library){
+   runLegacyAction(3,'LibrarySection');
+   const exact=[...document.querySelectorAll('#libraryListBox [data-biomed-favorite]')].find(b=>b.dataset.biomedFavorite===id);
+   if(!exact)return false;
+   exact.focus({preventScroll:true});exact.scrollIntoView({block:'nearest'});
+  }else if(current.pdf||current.reference)bibliography()?.render(lesson,{reference:current.reference,pdf:current.pdf,focus:true});
+  else return false;
+  rememberRoute('#'+new URLSearchParams({section:String(current.section),favorite:id}),'replaceState');
+  return true;
+ };
  const archiveGrid=document.getElementById('departmentsGrid');
  const archivePane=document.createElement('section');archivePane.id='bioArchive';archivePane.hidden=true;
  const archiveHeading=node(archivePane,'h3','أرشيف الموضوعات حسب التصنيف العلمي');
@@ -1391,9 +1448,8 @@
    })
   }
   if(readable(12))for(const {d,row} of catalogue()){
-   match(d[1]+' • '+ward(d[0]),d.slice(0,5).join(' '),async()=>{
-    await page(12);if(view==='12'&&readable(12))device(d,row)
-   },'device:'+d[1])
+   const entry=deviceFavoriteEntry(d,row),alternate=window.BiomedAtlasDeviceEN?.translate(d,Boolean(row));
+   if(entry)match(d[1]+' • '+ward(d[0]),[...d.slice(0,5),...(alternate||[]).slice(0,5)].join(' '),()=>window.biomedOpenFavorite(entry.id),entry.id)
   }
   if(readable(7))briefs.forEach(([name,goal],i)=>match(name,goal,async()=>{
    await page(7);if(view!=='7')return;workshop();const pick=lesson.querySelector('select');pick.selectedIndex=i;pick.onchange()
@@ -1404,22 +1460,26 @@
   // Preserve the local encyclopedia, dictionary and project search in the single search box.
   const store=typeof loadStore==='function'?loadStore():null;
   if(store){
-   let legacyCount=0;
    if(readable(ARCHIVE_ROUTE)&&typeof window.jumpToDevice==='function'){
-    for(const d of (Array.isArray(store.departments)?store.departments:[]))for(const item of (Array.isArray(store.items?.[d.key])?store.items[d.key]:[])){
-     if(legacyCount>=8||!item?.id||!item?.title)continue;
+    for(const d of biomedArchiveDepartments(store))for(const item of biomedArchiveEntries(store,d.key)){
+     if(!item?.id||!item?.title)continue;
+     const id=window.BiomedFavoriteIdentity?.id('archive',d.key,item.id);
      const parts=(Array.isArray(item.parts)?item.parts:[]).map(p=>[p?.name,p?.role].join(' ')).join(' ');
-     if(match(item.title+' • '+d.title,[item.enTitle,item.acronym,item.subBranch,item.description,item.physics,item.publishedByUni,item.relatedTerms,item.source,parts].join(' '),async()=>{clearResults();await page(ARCHIVE_ROUTE);if(activeArchive())window.jumpToDevice(d.key,item.id)},'device:'+item.title))legacyCount++;
+     const translated=typeof biomedArchiveTranslation==='function'?biomedArchiveTranslation(d.key,item):null;
+     if(id)match(item.title+' • '+d.title,[item.enTitle,item.acronym,item.subBranch,item.description,item.physics,item.publishedByUni,item.relatedTerms,item.source,parts,...Object.values(translated||{}).filter(v=>typeof v==='string')].join(' '),()=>window.biomedOpenFavorite(id),id);
+    }
+   }
+   if(readable(3)&&typeof window.openDictionarySection==='function'){
+    for(const t of (window.BIOMEDAPP_DICTIONARY_V31?.merge(store.dictionary)||store.dictionary||[])){
+     if(!t?.en||!t.id)continue;
+     const id=window.BiomedFavoriteIdentity?.id('term',t.id);
+     if(id)match(t.en+' — '+(t.ar||''),[t.def,t.example,t.enDef,t.enExample,'مصطلح علمي'].join(' '),()=>window.biomedOpenFavorite(id),id);
+    }
+    for(const entry of bibliography()?.favoriteItems?.()||[]){
+     match(entry.title,[entry.titleEn,entry.body].join(' '),()=>window.biomedOpenFavorite(entry.id),entry.id);
     }
    }
    let shown=0;
-   if(readable(3)&&typeof window.openDictionarySection==='function'){
-    for(const t of (window.BIOMEDAPP_DICTIONARY_V31?.merge(store.dictionary)||store.dictionary||[])){
-     if(shown>=8||!t?.en)continue;
-     if(match(t.en+' — '+(t.ar||''),[t.def,t.example,'مصطلح علمي'].join(' '),async()=>{clearResults();await page(3);if(view==='3'&&readable(3))runLegacyAction(3,'DictionarySection',t.en)},'term:'+t.en))shown++;
-    }
-   }
-   shown=0;
    if(readable(7)&&typeof window.openProjectsSection==='function'){
     for(const p of (Array.isArray(store.projects)?store.projects:[])){
      if(shown>=8||!p?.title)continue;
@@ -1681,6 +1741,10 @@
   // Build the exact same actions once; update the visible language in place.
   show('<h3></h3><p data-device-principle></p><b data-device-parts-label></b><p data-device-parts></p><b data-device-task-label></b><p data-device-task></p><details open><summary></summary><p data-device-fault></p><div class="tiles"></div><output aria-live="polite"></output></details>');
   const title=lesson.querySelector('h3'),details=lesson.querySelector('details');
+  const fav=deviceFavoriteEntry(d,row);
+  if(fav&&readable(12)&&typeof window.makeFavoriteButton==='function'){
+   const favoriteHost=node(lesson,'div');title.after(favoriteHost);window.makeFavoriteButton(favoriteHost,fav);
+  }
   const notice=node(lesson,'p');notice.className='notice';
   const diagram=document.createElement('div');diagram.className='chain';
   let figure=null,back=null;
@@ -3591,6 +3655,8 @@ const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='
  setInterval(()=>{if(!document.hidden)countAlerts()},60000);
 
  async function restoreAtlasLocation(params){
+  const favorite=params.get('favorite');
+  if(favorite)return window.biomedOpenFavorite(favorite);
   const key=params.get('area');
   const archive=key==='biomedical-sections'||key==='medical-devices'&&params.get('topic')==='archive';
   let target=null,model=null;

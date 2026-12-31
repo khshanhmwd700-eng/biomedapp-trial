@@ -56,10 +56,7 @@ async function ensureActionAllowed(flagName, fallbackFn, denyMessage) {
 }
 function getCompletedTopicsCount() {
   try {
-    const key = typeof COMPLETED_TOPICS_KEY !== "undefined" ? COMPLETED_TOPICS_KEY : "biomedapp_completed_topics_v1";
-    const raw = localStorage.getItem(key) || localStorage.getItem("biomedapp_completed_topics_v1");
-    const arr = raw ? JSON.parse(raw) : [];
-    return Array.isArray(arr) ? arr.length : 0;
+    return typeof loadCompletedTopicsSet==="function"?loadCompletedTopicsSet().size:0;
   } catch (_) {
     return 0;
   }
@@ -788,6 +785,11 @@ function refreshStudentTrash(kind){
 }
 function restoreStudentItem(kind,token,scope){
   if(!["notes","favorites"].includes(kind)||scope!==getLocalStudentScope())return false;
+  if(kind==="favorites"){
+    const removed=window.BiomedStudentTrash?.deleted(studentTrashKey(kind))?.rows?.find(x=>x.token===token)?.record;
+    const key=window.BiomedFavoriteIdentity?.canonical(removed);
+    if(key&&getFavorites().some(x=>window.BiomedFavoriteIdentity.canonical(x)===key)){showToast(studentTrashError("duplicate"));return false;}
+  }
   const result=window.BiomedStudentTrash?.restore(studentTrashKey(kind),token,kind==="notes"?40:Infinity);
   if(!result?.ok){showToast(studentTrashError(result?.reason));return false;}
   if(studentUndoMarkers.get(scope)?.token===token)studentUndoMarkers.delete(scope);
@@ -857,6 +859,9 @@ function onLocalStudentSessionChanged() {
     const list = document.getElementById(listId);
     if (list) list.textContent = "";
   }
+  const sync=document.getElementById("favoriteCloudStatus");if(sync)sync.textContent="";
+  const recent=document.getElementById("recentViewedLine");if(recent)recent.textContent="";
+  refreshFavoriteButtons();
 }
 
 function localFavoritesKey() {
@@ -872,44 +877,54 @@ function saveFavoritesList(list) {
   refreshFavoriteViews();
   return true;
 }
+function favoriteEntryIdentity(entry){
+  return window.BiomedFavoriteIdentity?.canonical(entry)||"";
+}
+function favoriteMatch(entry,id){
+  return String(entry.id)===String(id)||favoriteEntryIdentity(entry)===String(id);
+}
+function paintFavoriteButton(button,list=getFavorites()){
+  const en=document.documentElement?.lang==="en",saved=list.some(x=>favoriteMatch(x,button.dataset.biomedFavorite));
+  button.textContent=en?(saved?"★ Saved to favorites":"☆ Add to favorites"):(saved?"★ محفوظ في المفضلة":"☆ إضافة إلى المفضلة");
+  button.setAttribute("aria-pressed",String(saved));
+}
+function refreshFavoriteButtons(){
+  const list=getFavorites();
+  for(const button of document.querySelectorAll?.("[data-biomed-favorite]")||[])paintFavoriteButton(button,list);
+}
+window.addEventListener("biomed-language-change",refreshFavoriteButtons);
+function makeFavoriteButton(parent,entry){
+  if(!parent||!entry?.id||!window.BiomedFavoriteIdentity?.typed(entry.id))return null;
+  const b=document.createElement("button");
+  b.type="button";b.className="themed-btn";b.style.cssText="min-height:40px;margin:4px;white-space:normal";
+  b.dataset.biomedFavorite=entry.id;b.setAttribute("data-no-ui-translation","");
+  b.addEventListener("click",()=>{toggleFavorite(entry);});
+  parent.append(b);paintFavoriteButton(b);return b;
+}
 function refreshFavoriteViews() {
-  if (typeof loadStore === "function") {
-    updateStatsAndCounters(loadStore());
-  }
-  if (document.getElementById("favoritesModal")?.classList.contains("open")) {
-    renderFavoritesListBox();
-  }
-  const dk = typeof activeDeptKey !== "undefined" ? activeDeptKey : null;
-  const iid = typeof activeItemId !== "undefined" ? activeItemId : null;
-  if (dk && iid && typeof renderItemDetail === "function") {
-    renderItemDetail(dk, iid);
-  }
-  if (document.getElementById("dictionarySection")?.style.display === "block" && typeof renderDictionary === "function") {
-    renderDictionary();
-  }
+  if (typeof loadStore === "function") updateStatsAndCounters(loadStore());
+  if (document.getElementById("favoritesModal")?.classList.contains("open")) renderFavoritesListBox();
+  refreshFavoriteButtons();
   return true;
 }
-
 function toggleFavorite(entry) {
   if (!entry || !entry.id) return false;
-  const list = getFavorites();
-  const idx = list.findIndex((x) => String(x.id) === String(entry.id));
-  if (idx >= 0) return removeStudentItem("favorites", entry.id);
-  else {
-    list.unshift({
-      id: entry.id,
-      title: entry.title || "عنصر",
-      type: entry.type || "موضوع",
-      deptKey: entry.deptKey || "",
-      note: entry.note || "",
-      updatedAt: new Date().toLocaleString("ar-IQ")
-    });
-  }
+  const typed=favoriteEntryIdentity(entry);
+  if(!typed)return false;
+  const list = getFavorites(), existing=list.find(x=>favoriteMatch(x,typed));
+  if(existing)return removeStudentItem("favorites",existing.id);
+  list.unshift({
+    id:typed,
+    title:String(entry.title || "عنصر").slice(0,400),
+    type:entry.type || window.BiomedFavoriteIdentity.label(typed),
+    deptKey:entry.deptKey || "",
+    note:entry.note || "",
+    updatedAt:new Date().toLocaleString("ar-IQ")
+  });
   if (!saveFavoritesList(list)) return false;
-  showToast(idx >= 0 ? "تمت الإزالة من المفضلة" : "تمت الإضافة إلى المفضلة");
+  showToast("تمت الإضافة إلى المفضلة على هذا المتصفح");
   return true;
 }
-
 function editFavoriteNote(id, newNote) {
   const list = getFavorites();
   const item = list.find((x) => String(x.id) === String(id));
@@ -927,59 +942,145 @@ function removeFavoriteById(id) {
 
 function renderFavoritesListBox() {
   refreshUndoBars();
-  const favs = getFavorites();
-  const box = document.getElementById("favoritesListBox");
-  if (!box) return;
-
-  if (!favs.length) {
-    box.innerHTML = `<div class="spec-item"><p>قائمة المفضلة فارغة حالياً.</p></div>`;
-    return;
+  const favs=getFavorites(),box=document.getElementById("favoritesListBox");
+  if(!box)return;
+  box.replaceChildren();
+  const en=document.documentElement?.lang==="en";
+  const scopeText=document.getElementById("favoriteLocalScope"),cloudTools=document.getElementById("favoriteCloudTools");
+  const scope=getLocalStudentScope();
+  if(scopeText)scopeText.textContent=en?(scope==="guest"?"Guest favorites on this browser only.":"This account's favorites on this browser. Export/import manually below; notes and trash stay here."):(scope==="guest"?"مفضلات الزائر على هذا المتصفح فقط.":"مفضلات حسابك على هذا المتصفح. يمكنك نسخ معرّفات العناصر للحساب أو جلبها يدوياً؛ الملاحظات والمحذوفات تبقى هنا.");
+  if(cloudTools)cloudTools.hidden=scope==="guest";
+  const make=(parent,tag,txt,cls)=>{const node=document.createElement(tag);if(txt)node.textContent=txt;if(cls)node.className=cls;parent.append(node);return node;};
+  if(!favs.length){make(box,"p",en?"No saved favorites yet.":"قائمة المفضلة فارغة حالياً.");return;}
+  for(const f of favs){
+    const row=make(box,"div",null,"spec-item");
+    make(row,"strong",f.title|| (en?"Untitled":"بدون عنوان"));
+    make(row,"p",[f.type,f.updatedAt].filter(Boolean).join(" • "));
+    const actions=make(row,"div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+    if(favoriteEntryIdentity(f)){
+      const open=make(actions,"button",en?"Open":"فتح","themed-btn");open.type="button";
+      open.addEventListener("click",()=>{if(scope===getLocalStudentScope())void openFavoriteTargetById(f.id);});
+    }
+    const remove=make(actions,"button",en?"Remove":"حذف","danger-btn");remove.type="button";
+    remove.addEventListener("click",()=>{if(scope===getLocalStudentScope())removeFavoriteById(f.id);});
+    const panel=make(row,"div");panel.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px";
+    const note=make(panel,"input");note.type="text";note.maxLength=400;note.value=String(f.note||"");note.placeholder=en?"Add a note":"أضف أو عدّل ملاحظتك";
+    const save=make(panel,"button",en?"Save note":"حفظ الملاحظة","themed-btn");save.type="button";
+    save.addEventListener("click",()=>{if(scope===getLocalStudentScope())editFavoriteNote(f.id,note.value);});
   }
-
-  box.innerHTML = favs
-    .map((f, idx) => {
-      const safeId = escapeJsAttr(f.id);
-      const inputId = `favNoteInput_${idx}`;
-      return `
-        <div class="spec-item" style="margin-bottom:10px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-            <div>
-              <strong>${safeAppEscapeText(f.title || "بدون عنوان")}</strong>
-              <div style="font-size:0.78rem; color:var(--text-muted);">${safeAppEscapeText(f.type || "مفضلة")}${f.updatedAt ? ` • ${safeAppEscapeText(f.updatedAt)}` : ""}</div>
-            </div>
-            <div style="display:flex; gap:6px;">
-              ${f.deptKey ? `<button type="button" class="themed-btn" style="padding:4px 9px; font-size:0.76rem;" onclick="closeBox('favoritesModal'); jumpToDevice('${escapeJsAttr(f.deptKey)}', '${safeId}');">فتح</button>` : ""}
-              <button type="button" class="danger-btn" style="padding:4px 9px; font-size:0.76rem;" onclick="removeFavoriteById('${safeId}')">حذف</button>
-            </div>
-          </div>
-          <div style="display:flex; gap:6px; margin-top:8px;">
-            <input id="${inputId}" type="text" value="${safeAppEscapeText(f.note || "")}" placeholder="أضف أو عدّل ملاحظتك..." style="flex:1; padding:6px 9px; border-radius:8px; border:1px solid var(--card-border); font-size:0.82rem;" />
-            <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="editFavoriteNote('${safeId}', document.getElementById('${inputId}')?.value || '')">حفظ التعديل</button>
-          </div>
-        </div>
-      `;
-    })
-    .join("");
 }
-
+async function openFavoriteTargetById(id){
+  const entry=getFavorites().find(x=>String(x.id)===String(id)),typed=favoriteEntryIdentity(entry);
+  if(!typed||typeof window.biomedOpenFavorite!=="function"){showToast("هذا العنصر لم يعد معروفاً. بقي في قائمتك دون تغيير.");return false;}
+  if(await window.biomedOpenFavorite(typed)){closeBox("favoritesModal");return true;}
+  showToast("هذا العنصر غير متاح حالياً أو لا تملك صلاحية عرضه. بقي في المفضلة.");return false;
+}
 function openFavoritesModal() {
   closeBox("drawerBackdrop");
   renderFavoritesListBox();
   document.getElementById("favoritesModal")?.classList.add("open");
 }
-
 function isFavorited(id) {
-  return getFavorites().some((x) => String(x.id) === String(id));
+  return getFavorites().some(x=>favoriteMatch(x,id));
+}
+
+/* Explicit additive account transfer. Pin the verified bearer token to the
+   initiating account: an account switch can never retarget the write. */
+let favoriteCloudBusy=false;
+function favoriteStudySnapshot(value){
+ if(!value||Object.keys(value).sort().join()!=="favorites,notes,revision"||
+    !Number.isSafeInteger(value.revision)||value.revision<0||value.revision>2147483647||
+    !Array.isArray(value.favorites)||value.favorites.length>200||!Array.isArray(value.notes)||value.notes.length>80||
+    value.favorites.some(id=>typeof id!=="string"||!/^[A-Za-z0-9_.:-]{1,120}$/.test(id))||
+    new Set(value.favorites).size!==value.favorites.length||
+    value.notes.some(n=>!n||Object.keys(n).sort().join()!=="id,text"||typeof n.id!=="string"||
+     !/^[A-Za-z0-9_.:-]{1,120}$/.test(n.id)||typeof n.text!=="string"||!n.text.trim()||[...n.text].length>2000)||
+    new Set(value.notes.map(n=>n.id)).size!==value.notes.length)throw Error("invalid snapshot");
+ return value;
+}
+async function transferFavoritesToAccount(mode){
+ if(favoriteCloudBusy||!["export","import"].includes(mode))return false;
+ const status=document.getElementById("favoriteCloudStatus");
+ const person=typeof getSessionUserSafe==="function"?getSessionUserSafe():null;
+ const scope=getLocalStudentScope(),revision=typeof authSessionRevision==="number"?authSessionRevision:null;
+ const same=()=>scope===getLocalStudentScope()&&
+  (revision===null||typeof authSessionRevision==="number"&&authSessionRevision===revision);
+ const say=text=>{if(status&&same())status.textContent=text;};
+ if(!person?.id||scope==="guest"||typeof sbClient==="undefined"||!sbClient?.auth||
+    typeof SUPABASE_URL==="undefined"||typeof SUPABASE_ANON_KEY==="undefined"){
+  say("سجّل الدخول لفتح مفضلات الحساب.");return false;
+ }
+ favoriteCloudBusy=true;
+ const buttons=[...document.querySelectorAll("#favoriteCloudTools button")];
+ buttons.forEach(b=>b.disabled=true);
+ let issued=false;
+ try{
+  say("جارٍ التأكد من الحساب وقراءة المفضلات من الخادم…");
+  const first=await sbClient.auth.getSession();
+  const token=first.data?.session?.access_token;
+  if(first.error||!token||first.data?.session?.user?.id!==person.id||!same())throw Error("session");
+  const user=await sbClient.auth.getUser(token);
+  if(user.error||user.data?.user?.id!==person.id||!same())throw Error("session");
+  const endpoint=new URL("/rest/v1/rpc/biomedapp_study_snapshot_v2",SUPABASE_URL);
+  if(endpoint.protocol!=="https:")throw Error("endpoint");
+  async function rpc(cmd){
+   if(!same())throw Error("session");
+   const response=await fetch(endpoint.href,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+token},body:JSON.stringify({cmd})});
+   if(!response.ok)throw Error(response.status===409?"conflict":"server");
+   const value=favoriteStudySnapshot(await response.json());
+   if(!same())throw Error("session");
+   return value;
+  }
+  const base=await rpc({op:"read"});
+  const registry=window.biomedResolveFavorite;
+  if(typeof registry!=="function")throw Error("catalogue");
+  if(mode==="import"){
+   const list=getFavorites(), merged=[...list];
+   let imported=0,unavailable=0;
+   for(const id of base.favorites){
+    const row=registry(id);
+    if(!row?.shareable){if(window.BiomedFavoriteIdentity.typed(id))unavailable++;continue;}
+    if(merged.some(x=>favoriteMatch(x,id)))continue;
+    merged.push({id,title:row.title,type:window.BiomedFavoriteIdentity.label(id),note:"",updatedAt:new Date().toLocaleString("ar-IQ")});imported++;
+   }
+   if(!same())throw Error("session");
+   if(imported&&!saveFavoritesList(merged))throw Error("local");
+   say("تم جلب "+imported+" عنصر إلى مفضلات هذا المتصفح، دون حذف أو استبدال ملاحظاتك."+ (unavailable?" عناصر غير متاحة حالياً: "+unavailable+".":""));
+   return true;
+  }
+  const ids=getFavorites().map(favoriteEntryIdentity).filter(id=>window.BiomedFavoriteIdentity.cloudOK(id)&&registry(id)?.shareable);
+  const merged=[...new Set([...base.favorites,...ids])];
+  if(merged.length>200){say("حقيبة الحساب تقبل ٢٠٠ عنصراً. احذف غير المطلوب من حقيبة حسابك أولاً؛ ما أرسلنا تغييراً.");return false;}
+  if(merged.length===base.favorites.length){say("كل العناصر العامة القابلة للنسخ موجودة في حقيبة حسابك بالفعل. الملاحظات والعناصر المحلية تبقى هنا.");return true;}
+  const cmd={op:"write",expected_revision:base.revision,notes:base.notes,favorites:merged};
+  if(base.revision>2147483646||new TextEncoder().encode(JSON.stringify(cmd)).length>63000){say("حجم الحقيبة يتجاوز حد الحفظ. لم نرسل أي تغيير.");return false;}
+  const beforeWrite=await sbClient.auth.getSession();
+  if(beforeWrite.error||beforeWrite.data?.session?.user?.id!==person.id||beforeWrite.data?.session?.access_token!==token||!same())throw Error("session");
+  issued=true;
+  const written=await rpc(cmd);
+  const confirmed=await rpc({op:"read"});
+  const expected={revision:base.revision+1,notes:base.notes,favorites:merged};
+  const sameSnapshot=x=>x.revision===expected.revision&&JSON.stringify(x.favorites)===JSON.stringify(expected.favorites)&&
+   JSON.stringify(x.notes.map(n=>[n.id,n.text]))===JSON.stringify(expected.notes.map(n=>[n.id,n.text]));
+  if(!sameSnapshot(written)||!sameSnapshot(confirmed))throw Error("uncertain");
+  say("تأكد حفظ "+(merged.length-base.favorites.length)+" عنصر في حقيبة حسابك من الخادم، دون تغيير ملاحظات الحساب أو عناصره السابقة.");
+  return true;
+ }catch(error){
+  say(issued?"لم نتمكن من تأكيد النسخ إلى الحساب. افتح حقيبة حسابك للتحقق قبل إعادة المحاولة؛ المفضلات المحلية لم تتغير.":"تعذّر تأكيد الحساب أو فتح الحقيبة. لم تتغيّر مفضلاتك.");
+  return false;
+ }finally{
+  favoriteCloudBusy=false;buttons.forEach(b=>b.disabled=false);
+ }
 }
 
 function getSeenItemIds() {
-  const key = typeof SEEN_KEY !== "undefined" ? SEEN_KEY : "biomed_seen_v25";
+  const key = scopedLocalStudentKey(typeof SEEN_KEY !== "undefined" ? SEEN_KEY : "biomed_seen_v25");
   return readJsonStorageArray(key);
 }
 
 function markItemSeen(itemId) {
   if (!itemId) return;
-  const key = typeof SEEN_KEY !== "undefined" ? SEEN_KEY : "biomed_seen_v25";
+  const key = scopedLocalStudentKey(typeof SEEN_KEY !== "undefined" ? SEEN_KEY : "biomed_seen_v25");
   try {
     const set = new Set(getSeenItemIds());
     set.add(itemId);
@@ -991,11 +1092,11 @@ function markItemSeen(itemId) {
 }
 
 function trackRecentView(title, deptKey, itemId) {
-  markItemSeen(itemId);
-  const key = typeof RECENT_KEY !== "undefined" ? RECENT_KEY : "biomed_recent_v25";
+  markItemSeen(window.BiomedFavoriteIdentity?.id('archive',deptKey,itemId));
+  const key = scopedLocalStudentKey(typeof RECENT_KEY !== "undefined" ? RECENT_KEY : "biomed_recent_v25");
   try {
     let list = readJsonStorageArray(key);
-    list = list.filter((x) => x.itemId !== itemId);
+    list = list.filter(x=>x.itemId!==itemId||x.deptKey!==deptKey);
     list.unshift({ title, deptKey, itemId });
     list = list.slice(0, 3);
     localStorage.setItem(key, JSON.stringify(list));
@@ -1067,19 +1168,19 @@ function renderSmartWelcome() {
     renderAvatarBadge(document.getElementById("welcomeUserAvatar"), avatarPayload);
   }
 
-  const key = typeof RECENT_KEY !== "undefined" ? RECENT_KEY : "biomed_recent_v25";
+  const key = scopedLocalStudentKey(typeof RECENT_KEY !== "undefined" ? RECENT_KEY : "biomed_recent_v25");
   try {
     const recent = readJsonStorageArray(key);
     if (subEl) {
       if (recent.length) {
-        subEl.innerHTML =
-          "آخر ما شاهدته: " +
-          recent
-            .map(
-              (r) =>
-                `<a href="#" onclick="jumpToDevice('${escapeJsAttr(r.deptKey)}','${escapeJsAttr(r.itemId)}'); return false;" style="color:var(--accent-dark); font-weight:700;">${safeAppEscapeText(r.title)}</a>`
-            )
-            .join(" • ");
+        subEl.textContent="آخر ما شاهدته: ";
+        for(const [i,r] of recent.entries()){
+          const id=window.BiomedFavoriteIdentity?.id("archive",r.deptKey,r.itemId),href=window.BiomedFavoriteIdentity?.href(id);
+          if(!href)continue;
+          if(i)subEl.append(" • ");
+          const link=document.createElement("a");link.href=href;link.textContent=String(r.title||"موضوع علمي");link.style.cssText="color:var(--accent-dark);font-weight:700";
+          subEl.append(link);
+        }
       } else {
         subEl.textContent = "لم تشاهد أي موضوع علمي بعد.";
       }
@@ -1091,9 +1192,9 @@ function updateStatsAndCounters(store) {
   if (!store || !Array.isArray(store.departments)) return;
   let totalItems = 0;
   const contrib = {};
-  store.departments.forEach((d) => {
+  (typeof biomedArchiveDepartments==="function"?biomedArchiveDepartments(store):store.departments).forEach((d) => {
     const arr = (store.items && store.items[d.key]) || [];
-    totalItems += arr.length;
+    totalItems += typeof biomedArchiveEntries==="function"?biomedArchiveEntries(store,d.key).length:arr.length;
     arr.forEach((item) => {
       const c = (item.createdBy || item.contributor || "").trim();
       if (c) contrib[c] = (contrib[c] || 0) + 1;
@@ -1287,8 +1388,8 @@ function runGlobalSearch(rawQuery) {
   const store = typeof loadStore === "function" ? loadStore() : null;
   if (!store) return;
   const matches = [];
-  (store.departments || []).forEach((d) => {
-    ((store.items && store.items[d.key]) || []).forEach((item) => {
+  (typeof biomedArchiveDepartments==="function"?biomedArchiveDepartments(store):store.departments||[]).forEach((d) => {
+    (typeof biomedArchiveEntries==="function"?biomedArchiveEntries(store,d.key):(store.items && store.items[d.key]) || []).forEach((item) => {
       const partsText = (item.parts || []).map((p) => `${p.name} ${p.role}`).join(" ");
       const hay = [
         item.title,
@@ -1309,17 +1410,17 @@ function runGlobalSearch(rawQuery) {
         matches.push({
           type: `جهاز / موضوع (${d.title})`,
           title: `${item.title} ${item.acronym ? `(${item.acronym})` : ""}`,
-          action: `jumpToDevice('${escapeJsAttr(d.key)}', '${escapeJsAttr(item.id)}')`
+          action: `window.biomedOpenFavorite('${window.BiomedFavoriteIdentity?.id('archive',d.key,item.id)}')`
         });
       }
     });
   });
-  (store.dictionary || []).forEach((t) => {
+  (window.BIOMEDAPP_DICTIONARY_V31?.merge(store.dictionary)||store.dictionary||[]).forEach((t) => {
     if (`${t.en} ${t.ar} ${t.def} ${t.example}`.toLowerCase().includes(q)) {
       matches.push({
         type: "مصطلح علمي",
         title: `${t.en} — ${t.ar}`,
-        action: `openDictionarySection('${escapeJsAttr(t.en)}')`
+        action: `window.biomedOpenFavorite('${window.BiomedFavoriteIdentity?.id('term',t.id)}')`
       });
     }
   });

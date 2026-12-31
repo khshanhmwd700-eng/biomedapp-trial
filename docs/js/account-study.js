@@ -26,7 +26,20 @@
   const say=value=>{e('status').textContent=value;};
   const guard=(s,g)=>g===generation&&isCurrent(s);
   function node(tag,text){const el=document.createElement(tag);if(text)el.textContent=text;return el;}
-  const label=id=>own(items,id)?items[id]:id;
+  const label=id=>{
+   if(own(items,id))return items[id];
+   const identity=window.BiomedFavoriteIdentity;
+   if(!identity?.typed(id))return id;
+   const s=getSession();
+   // Only read the initiating account's private browser list; never shared keys.
+   if(s&&isCurrent(s)&&s.id)try{
+    const saved=JSON.parse(localStorage.getItem("biomed_favorites_v25:per-account-v1:account:"+encodeURIComponent(s.id))||"[]");
+    const rows=Array.isArray(saved)?saved:saved?.v===1?saved.live:[];
+    const found=Array.isArray(rows)&&rows.find(x=>identity.canonical(x)===id);
+    if(typeof found?.title==="string"&&found.title)return found.title.slice(0,400);
+   }catch{}
+   return identity.label(id,document.documentElement?.lang==="en")+" • "+id;
+  };
   function enable(){
    e('open').disabled=busy||!!pending||conflict||!!draft&&!same(base,draft);e('tools').hidden=!draft;
    e('edit').disabled=busy||!draft||!!pending||conflict;
@@ -49,6 +62,8 @@
     }
     for(const id of draft.favorites){
      const li=node('li'),remove=node('button','أزل '+label(id));remove.type='button';
+     const href=window.BiomedFavoriteIdentity?.href(id);
+     if(href){const link=node('a',label(id));link.href=href;link.target="_blank";link.rel="noopener";li.append(link,document.createTextNode(" "));}
      remove.addEventListener('click',()=>{draft.favorites=draft.favorites.filter(x=>x!==id);draw();});
      li.append(remove);e('favorites').append(li);
     }
@@ -63,9 +78,20 @@
    base=normalize(value);draft=normalize(value);pending=null;conflict=false;draw();
   }
   const remote=async (s,cmd)=>{
-   const res=await s.client.rpc('biomedapp_study_snapshot_v2',{cmd});
-   if(res.error)throw Object.assign(Error(),{conflict:res.error.code==='40001'});
-   return normalize(res.data);
+   // Keep the exact account token and identity for this API request. Even if
+   // another account signs in before fetch resolves, its credentials are not used.
+   const cache=await s.client.auth.getSession();
+   const bearer=cache.data?.session?.access_token;
+   if(!isCurrent(s)||cache.error||!bearer||cache.data?.session?.user?.id!==s.id)throw Error();
+   const user=await s.client.auth.getUser(bearer);
+   if(!isCurrent(s)||user.error||user.data?.user?.id!==s.id)throw Error();
+   const host=window.biomedReleaseConfig?.apiOrigin,key=window.biomedReleaseConfig?.publishableKey;
+   if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(host)||!/^sb_publishable_[A-Za-z0-9_-]{8,200}$/.test(key))throw Error();
+   const response=await fetch(host+'/rest/v1/rpc/biomedapp_study_snapshot_v2',{method:'POST',cache:'no-store',
+    headers:{'content-type':'application/json',apikey:key,Authorization:'Bearer '+bearer},body:JSON.stringify({cmd})});
+   if(!isCurrent(s))throw Error();
+   if(!response.ok){const error=await response.json().catch(()=>null);throw Object.assign(Error(),{conflict:error?.code==='40001'});}
+   return normalize(await response.json());
   };
   async function load(discard=false){
    const s=getSession(),g=generation;

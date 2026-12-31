@@ -71,7 +71,7 @@ function saveQualityReportsStore(list) {
 
 function loadCompletedTopicsSet() {
   try {
-    const raw = localStorage.getItem(COMPLETED_TOPICS_STORAGE_KEY);
+    const raw = localStorage.getItem(scopedLocalStudentKey(COMPLETED_TOPICS_STORAGE_KEY));
     const parsed = raw ? JSON.parse(raw) : [];
     return new Set(Array.isArray(parsed) ? parsed : []);
   } catch (e) {
@@ -81,8 +81,11 @@ function loadCompletedTopicsSet() {
 
 function saveCompletedTopicsSet(setObj) {
   try {
-    localStorage.setItem(COMPLETED_TOPICS_STORAGE_KEY, JSON.stringify(Array.from(setObj)));
-  } catch (e) {}
+    const key=scopedLocalStudentKey(COMPLETED_TOPICS_STORAGE_KEY);
+    const prior=JSON.parse(localStorage.getItem(key)||"[]");
+    if(!Array.isArray(prior))return false;
+    localStorage.setItem(key, JSON.stringify(Array.from(setObj)));return true;
+  } catch (e) {return false;}
 }
 
 function getCurrentUserUniversityName() {
@@ -390,7 +393,7 @@ function renderBranch(deptKey) {
     };
     const heading=(!q&&!sFilter&&!sortEss&&fMode==="all"&&group!==previousGroup)?`<h3 class="bioArchiveGroupHeading">${safeSectionsEscapeText(groupLabels[group])}</h3>`:"";
     previousGroup=group;
-    const done = completedSet.has(item.id);
+    const done = completedSet.has(window.BiomedFavoriteIdentity?.id('archive',deptKey,item.id));
     const selectedEnglish=biomedContentIsEnglish();
     const english = selectedEnglish && biomedArchiveTranslation(deptKey,item);
     const art = biomedLegacyImage(item);
@@ -506,28 +509,38 @@ function selectInteractivePart(idx) {
   if (dk && iid) renderItemDetail(dk, iid);
 }
 
-function toggleTopicCompletion(itemId) {
-  const set = loadCompletedTopicsSet();
-  if (set.has(itemId)) set.delete(itemId);
-  else set.add(itemId);
-  saveCompletedTopicsSet(set);
-  const dk = typeof activeDeptKey !== "undefined" ? activeDeptKey : null;
-  const iid = typeof activeItemId !== "undefined" ? activeItemId : null;
-  if (dk && iid) renderItemDetail(dk, iid);
-  safeSectionsToast(set.has(itemId) ? "تم تعليم الموضوع كمدروس" : "تمت إزالة علامة الإتمام");
+function toggleTopicCompletion(itemId,deptKey=typeof activeDeptKey!=="undefined"?activeDeptKey:null) {
+  if(!deptKey||!window.BiomedFavoriteIdentity)return false;
+  const id=window.BiomedFavoriteIdentity.id("archive",deptKey,itemId);
+  const set=loadCompletedTopicsSet();
+  if(set.has(id))set.delete(id);else set.add(id);
+  if(!saveCompletedTopicsSet(set)){safeSectionsToast("تعذّر حفظ تقدم الدراسة على هذا المتصفح.");return false;}
+  const dk=typeof activeDeptKey!=="undefined"?activeDeptKey:null;
+  const iid=typeof activeItemId!=="undefined"?activeItemId:null;
+  if(dk===deptKey&&String(iid)===String(itemId))renderItemDetail(dk,iid,true);
+  if(typeof updateStatsAndCounters==="function"&&typeof loadStore==="function")updateStatsAndCounters(loadStore());
+  safeSectionsToast(set.has(id)?"تم تحديد الموضوع كمدروس على هذا المتصفح":"تمت إزالة علامة الدراسة");
+  return true;
 }
 
+function archiveFavoriteEntry(item,deptKey){
+  return {id:window.BiomedFavoriteIdentity?.id('archive',deptKey,item.id),title:item.title,type:'جهاز/موضوع',deptKey};
+}
+function addArchiveFavoriteControl(container,item,deptKey){
+  if(typeof makeFavoriteButton!=="function")return;
+  const card=container.querySelector(".detail-card");if(!card)return;
+  const holder=document.createElement("div");holder.style.cssText="margin:6px 0";
+  card.prepend(holder);makeFavoriteButton(holder,archiveFavoriteEntry(item,deptKey));
+  const studied=document.createElement("button"),id=window.BiomedFavoriteIdentity.id("archive",deptKey,item.id),done=loadCompletedTopicsSet().has(id);
+  studied.type="button";studied.className="themed-btn";studied.style.minHeight="40px";
+  studied.textContent=biomedScienceLabel(done?"✓ مكتمل الدراسة":"تحديد كمدروس",done?"✓ Study complete":"Mark as studied");
+  studied.setAttribute("aria-pressed",String(done));studied.setAttribute("data-no-ui-translation","");
+  studied.addEventListener("click",()=>toggleTopicCompletion(item.id,deptKey));holder.append(studied);
+}
 function toggleFavoriteForCurrentItem(itemId, deptKey) {
   if (typeof toggleFavorite !== "function" || typeof loadStore !== "function") return;
-  const store = loadStore();
-  const item = ((store.items && store.items[deptKey]) || []).find((x) => String(x.id) === String(itemId));
-  if (!item) return;
-  toggleFavorite({
-    id: item.id,
-    title: item.title,
-    type: "جهاز/موضوع",
-    deptKey
-  });
+  const item = biomedArchiveEntries(loadStore(),deptKey).find(x=>String(x.id)===String(itemId));
+  if (item) toggleFavorite(archiveFavoriteEntry(item,deptKey));
 }
 
 async function rateScientificItem(itemId, ratingVal) {
@@ -653,6 +666,7 @@ function renderItemDetail(deptKey, itemId, languageRefresh = false) {
   if (english && biomedArchiveDraft(item)) {
     if (deptLabel) deptLabel.textContent = biomedDepartmentTitle(dept) || 'Science lesson';
     container.innerHTML = biomedArchiveTranslatedDetail(item,english,store);
+    addArchiveFavoriteControl(container,originalItem,deptKey);
     window.biomedAtlasArchiveEditActions?.(container,deptKey,itemId,originalItem);
     return;
   }
@@ -660,8 +674,6 @@ function renderItemDetail(deptKey, itemId, languageRefresh = false) {
   // record and metadata remain unchanged for actions, editing and storage.
   if(english) item={...originalItem,...english,enTitle:originalItem.title};
   const L=biomedScienceLabel;
-  const favActive = typeof isFavorited === "function" ? isFavorited(item.id) : false;
-  const doneActive = loadCompletedTopicsSet().has(item.id);
   const pubUni = (item.publishedByUni || "").trim();
   const parts = Array.isArray(item.parts) ? item.parts : [];
   const pIdx = typeof activePartIdx !== "undefined" ? activePartIdx : 0;
@@ -697,8 +709,6 @@ function renderItemDetail(deptKey, itemId, languageRefresh = false) {
           ${pubUni ? `<span class="pulse-pill">${L('تم النشر من قبل:','Recorded publisher:')} ${safeSectionsEscapeText(pubUni)}</span>` : ""}
         </div>
         ${draft ? `<span class="clinical-tag">${L('قيد المراجعة العلمية','Pending scientific review')}</span>` : `<div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="chip-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="toggleTopicCompletion('${safeSectionsEscapeAttr(item.id)}')">${doneActive ? L('✓ مكتمل الدراسة','✓ Study complete') : L('تحديد كمدروس','Mark as studied')}</button>
-          <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="toggleFavoriteForCurrentItem('${safeSectionsEscapeAttr(item.id)}', '${safeSectionsEscapeAttr(deptKey)}')">${favActive ? L('★ محفوظ في المفضلة','★ Saved to favorites') : L('☆ حفظ في المفضلة','☆ Save to favorites')}</button>
           <!-- editing and proposals use the server-gated contextual action bar -->
         </div>`}
       </div>
@@ -747,6 +757,7 @@ ${draft ? L("الاعتماد العلمي: لم يُسجّل بعد.","Scientif
       </div>
     </article>
   `;
+  addArchiveFavoriteControl(container,originalItem,deptKey);
   window.biomedAtlasArchiveEditActions?.(container,deptKey,itemId,originalItem);
 }
 
@@ -948,7 +959,11 @@ async function deleteBranchItem(id) {
   return true;
 }
 
+let dictionaryExactFavorite="";
+function clearDictionaryFavoriteFilter(){dictionaryExactFavorite="";}
 function openDictionarySection(initialQuery) {
+  dictionaryExactFavorite=typeof initialQuery==="object"&&initialQuery?.favoriteId?String(initialQuery.favoriteId):"";
+  if(typeof initialQuery==="object")initialQuery=initialQuery?.query||"";
   if (typeof closeBox === "function") closeBox("drawerBackdrop");
   if (typeof hideAllSections === "function") hideAllSections();
   const sec = document.getElementById("dictionarySection");
@@ -970,6 +985,7 @@ function renderDictionaryAlpha() {
 }
 
 function setDictLetter(l) {
+  clearDictionaryFavoriteFilter();
   if (typeof dictLetterFilter !== "undefined") dictLetterFilter = l;
   renderDictionaryAlpha();
   renderDictionary();
@@ -992,22 +1008,26 @@ function renderDictionary() {
   const english = biomedContentIsEnglish();
   let list = window.BIOMEDAPP_DICTIONARY_V31?.merge(store.dictionary) || [...(store.dictionary || [])];
   if (curLetter !== "ALL") list = list.filter((t) => normalizeDictionaryQuery(t.en).startsWith(curLetter.toLowerCase()));
-  if (q) list = list.filter((t) => normalizeDictionaryQuery([t.en, t.ar, t.def, t.example, t.enDef, t.enExample, t.enCategory].join(" ")).includes(q));
+  if(dictionaryExactFavorite)list=list.filter(t=>window.BiomedFavoriteIdentity?.id("term",t.id)===dictionaryExactFavorite);
+  else if (q) list = list.filter((t) => normalizeDictionaryQuery([t.en, t.ar, t.def, t.example, t.enDef, t.enExample, t.enCategory].join(" ")).includes(q));
   let counter=document.getElementById('bioDictionaryCount');
   if(!counter){counter=document.createElement('p');counter.id='bioDictionaryCount';counter.className='notice';counter.setAttribute('aria-live','polite');listBox.before(counter);}
   counter.textContent=english ? list.length+' matching terms • Educational engineering glossary.' : 'عدد المصطلحات المطابقة: '+list.length+' • قاموس تعليمي هندسي.';
   listBox.innerHTML = list.length
-    ? list.map((t) => {
-        const favState = typeof isFavorited === "function" ? isFavorited(t.id) : false;
+    ? list.map((t,index) => {
         const translated=english && t.enDef;
         const definition=translated ? t.enDef : t.def;
         const example=translated ? t.enExample : t.example;
-        return `<div class="info-box"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;"><div><strong style="font-size:1rem; color:var(--accent-dark);">${safeSectionsEscapeText(t.en)}</strong><span style="font-weight:800; margin-right:8px;">— ${safeSectionsEscapeText(t.ar)}</span>${t.pron ? `<span class="clinical-tag">${safeSectionsEscapeText(t.pron)}</span>` : ""}</div><button type="button" class="themed-btn" style="padding:4px 9px; font-size:0.76rem;" onclick="toggleFavorite({ id: '${safeSectionsEscapeAttr(t.id)}', title: '${safeSectionsEscapeAttr(`${t.en} (${t.ar})`)}', type: 'مصطلح' })">${english ? (favState ? "★ Saved" : "☆ Favorite") : (favState ? "★ محفوظ" : "☆ مفضلة")}</button></div>
+        return `<div class="info-box"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;"><div><strong style="font-size:1rem; color:var(--accent-dark);">${safeSectionsEscapeText(t.en)}</strong><span style="font-weight:800; margin-right:8px;">— ${safeSectionsEscapeText(t.ar)}</span>${t.pron ? `<span class="clinical-tag">${safeSectionsEscapeText(t.pron)}</span>` : ""}</div><span data-biomed-term-favorite-index="${index}"></span></div>
         ${english && !translated ? '<small lang="en" dir="ltr">Arabic definition (English not available)</small>' : ''}
         <div lang="${translated?'en':'ar'}" dir="${translated?'ltr':'rtl'}"><p style="margin:0 0 6px; font-size:0.9rem;">${safeSectionsEscapeText(definition)}</p>
         ${example ? `<div style="font-size:0.8rem; color:var(--text-muted);">${translated?'Example:':'مثال:'} ${safeSectionsEscapeText(example)}</div>` : ""}</div></div>`;
       }).join("")
     : `<div class="info-box" style="text-align:center; color:var(--text-muted);">${english ? "No matching terms." : "لا توجد مصطلحات مطابقة."}</div>`;
+  for(const holder of listBox.querySelectorAll("[data-biomed-term-favorite-index]")){
+    const t=list[Number(holder.dataset.biomedTermFavoriteIndex)];
+    if(t?.id&&typeof makeFavoriteButton==="function")makeFavoriteButton(holder,{id:window.BiomedFavoriteIdentity?.id("term",t.id),title:t.en+" ("+t.ar+")",type:"مصطلح"});
+  }
 }
 
 async function addDictionaryTerm() {
@@ -1178,10 +1198,14 @@ function renderLibrary() {
   const box = document.getElementById("libraryListBox");
   if (!box) return;
   const rows = window.BIOMEDAPP_RESEARCH_LIBRARY?.distinctLegacy(store.library) ?? (Array.isArray(store.library) ? store.library : []);
-  box.innerHTML = rows.map((r) => {
+  box.innerHTML = rows.map((r,index) => {
     const url=safeSectionsHttpUrl(r.url),display=biomedLegacyLibraryDisplay(r),esc=safeSectionsEscapeText;
-    return `<div class="info-box" data-no-ui-translation><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;"><strong dir="auto" style="font-size:0.95rem;">${esc(display.title)}</strong><span dir="auto" class="clinical-tag">${esc(display.category)}</span></div><p dir="auto" style="margin:0;font-size:0.88rem;">${esc(display.description)}</p>${display.original?`<p lang="en" dir="ltr">Original reference entry; English content not independently supplied.</p>`:""}${url?`<p style="overflow-wrap:anywhere;margin-top:8px"><strong>${biomedScienceLabel("عنوان المرجع (للتوثيق فقط)","Reference address (citation only)")}:</strong> <bdi dir="ltr">${esc(url)}</bdi></p>`:""}</div>`;
+    return `<div class="info-box" data-no-ui-translation><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;"><strong dir="auto" style="font-size:0.95rem;">${esc(display.title)}</strong><span dir="auto" class="clinical-tag">${esc(display.category)}</span></div><p dir="auto" style="margin:0;font-size:0.88rem;">${esc(display.description)}</p>${display.original?`<p lang="en" dir="ltr">Original reference entry; English content not independently supplied.</p>`:""}${url?`<p style="overflow-wrap:anywhere;margin-top:8px"><strong>${biomedScienceLabel("عنوان المرجع (للتوثيق فقط)","Reference address (citation only)")}:</strong> <bdi dir="ltr">${esc(url)}</bdi></p>`:""}<span data-biomed-library-favorite-index="${index}"></span></div>`;
   }).join("");
+  for(const holder of box.querySelectorAll("[data-biomed-library-favorite-index]")){
+    const entry=rows[Number(holder.dataset.biomedLibraryFavoriteIndex)];
+    if(entry?.id&&typeof makeFavoriteButton==="function")makeFavoriteButton(holder,{id:window.BiomedFavoriteIdentity?.id("library",entry.id),title:entry.title,type:"مورد المكتبة"});
+  }
 }
 
 // The legacy form is device-local only. Never use a cloud activity write as
