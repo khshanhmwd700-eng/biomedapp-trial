@@ -1887,7 +1887,7 @@
   box.dataset.classroomAccess='pilot';
   node(box,'h3','قاعاتي الدراسية • BIOMED Classroom');
   if(!who||!rank){
-   node(box,'p','القاعات خاصة بأعضاء الموسوعة. سجّل الدخول ثم انضم إلى قاعة برمز الدعوة الذي يصلك من التدريسي. حساب المالك يحتاج جلسة التحقق المعتادة.');
+   node(box,'p','القاعات خاصة لأعضاء الموسوعة المدعوين. سجّل الدخول ثم انضم برمز الدعوة الذي يصلك من التدريسي. لا توجد محاضرات عامة أو بث مباشر. حساب المالك يحتاج جلسة التحقق المعتادة.');
    const link=node(box,'a','فتح الحساب وتسجيل الدخول');link.href='./account.html';
    return;
   }
@@ -1915,23 +1915,27 @@
    },symbol)
   }
   function validList(rows){if(!Array.isArray(rows))throw Error();return rows}
+  const classroomUUID=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(x);
+  function validRooms(rows){if(!Array.isArray(rows)||rows.length>100||new Set(rows.map(x=>x?.id)).size!==rows.length||!rows.every(x=>classroomUUID(x?.id)&&['subject','university','department','stage'].every(k=>typeof x[k]==='string')&&['teacher','closed','teacherAvailable'].every(k=>typeof x[k]==='boolean')&&(x.invite===null||x.teacher&&!x.closed&&classroomUUID(x.invite))&&(!x.teacher||cap?.teacher===true)))throw Error();return rows}
+  function validTasks(rows,x){if(!Array.isArray(rows)||rows.length>40||new Set(rows.map(t=>t?.id)).size!==rows.length||!rows.every(t=>classroomUUID(t?.id)&&typeof t.body==='string'&&Number.isFinite(Date.parse(t.due))&&typeof t.closed==='boolean'&&Number.isInteger(t.answer_count)&&t.answer_count>=0&&Array.isArray(t.answers)&&t.answers.every(a=>classroomUUID(a?.id)&&a.task===t.id&&classroomUUID(a.student)&&(x.teacher||a.student===who)&&typeof a.body==='string'&&Number.isFinite(Date.parse(a.submitted)))))throw Error();return rows}
   async function capabilities(){
    const c=await call({op:'capabilities'});
    if(c.actor!==who||c.version!==1||typeof c.teacher!=='boolean'||typeof c.owner!=='boolean')throw Error();
    cap=c;return c;
   }
   async function list(expected=null){
-   await capabilities();const rooms=validList(await call({op:'list'}));
+   body.replaceChildren();action(body,'تحديث القاعات',()=>list());cap=null;await capabilities();const rooms=validRooms(await call({op:'list'}));
    if(expected&&!rooms.some(expected))throw Error();
    body.replaceChildren();
    node(body,'p','القاعات خاصة بالدعوة. تُحفظ الواجبات والتسليمات والتقييمات في الحساب، ولا تظهر درجات الطالب للطلاب الآخرين. هذه نسخة تعليمية تجريبية، وليست سجلاً جامعياً رسمياً.');
    node(body,'h3','قاعاتي');
-   if(!rooms.length)node(body,'p','لا توجد قاعات مرتبطة بحسابك بعد.');
+   node(body,'p',cap.teacher?'صلاحية التدريس مؤكدة لحسابك. يمكنك إنشاء قاعة خاصة ثم إرسال رمز الدعوة.':cap.owner?'يمكنك إدارة تخويل التدريسيين، وإنشاء قاعة فقط إذا تأكد تخويل التدريس أيضاً.':'لا توجد صلاحية تدريس مؤكدة لهذا الحساب. للانضمام كطالب، يلزم رمز من تدريسي مخوّل.');
+   if(!rooms.length)node(body,'p','لا توجد قاعات مرتبطة بحسابك وفق القائمة الحالية. اطلب رمز دعوة من التدريسي أو أنشئ قاعة إذا كنت مخوّلاً.');
    for(const x of rooms){const b=action(body,[x.subject,x.university,x.department,x.stage,x.teacher?'تدريسي':'طالب',x.closed||!x.teacherAvailable?'مغلقة للتسليم':'متاحة'].join(' • '),()=>room(x));b.setAttribute('data-no-ui-translation','');}
    const joinBox=node(body,'section');node(joinBox,'h3','الانضمام إلى قاعة');
    const code=field(joinBox,'رمز الدعوة من التدريسي');code.autocomplete='off';code.spellcheck=false;
    const joinButton=action(joinBox,'الانضمام إلى القاعة',async()=>{
-    const invite=code.value.trim();if(!/^[a-f0-9-]{36}$/i.test(invite))return 'أدخل رمز الدعوة الكامل.';
+    const invite=code.value.trim();if(!classroomUUID(invite))return 'أدخل رمز الدعوة الكامل.';
     const res=await call({op:'join',id:invite});if(res.ok!==true||!res.id)throw Error();
     await list(x=>x.id===res.id);return 'تأكد الانضمام من قائمة قاعاتك.';
    });
@@ -2042,7 +2046,7 @@
    body.replaceChildren();action(body,'العودة إلى القاعة',()=>room(x),backIcon).classList.add('bioAtlasBack');
    node(body,'h3','المحاضرات والملفات الدراسية');userText(body,'p',x.subject);
    node(body,'p','المحاضرات المكتوبة ومواعيدها والملفات النصية خاصة بأعضاء هذه القاعة. البث المباشر ورفع PDF الأصلي غير مفعّلين.');
-   if(!list.items.length)node(body,'p','لا توجد محاضرات متاحة بعد.');
+   if(!list.items.length)node(body,'p',list.teacher?'لا توجد محاضرات في هذه القاعة بعد؛ يمكن للتدريسي المخوّل حفظ مسودة أو نشر محاضرة.':'لا توجد محاضرات منشورة متاحة لحسابك بعد.');
    for(const l of list.items){
     const card=node(body,'section');userText(card,'h3',l.title);
     if(l.starts_at)userText(card,'p',new Date(l.starts_at).toLocaleString(document.documentElement.lang==='en'?'en-GB':'ar-IQ')+' • '+l.duration+' دقيقة');
@@ -2075,8 +2079,8 @@
    if(l.starts_at)userText(body,'p',new Date(l.starts_at).toLocaleString(document.documentElement.lang==='en'?'en-GB':'ar-IQ')+' • '+l.duration+' دقيقة');
    node(body,'small',l.visible?'منشورة للأعضاء':'مسودة مخفية');
    const content=node(body,'section');userText(content,'pre',l.body);
-   button(content,'تنزيل نص المحاضرة',()=>downloadText(safeFileName(l.title),l.title+'\n\n'+l.body));
-   button(content,'طباعة المحاضرة أو حفظها PDF محلياً',()=>printLecture(l));
+   button(content,'تنزيل نص المحاضرة',()=>{if(active())downloadText(safeFileName(l.title),l.title+'\n\n'+l.body)});
+   button(content,'طباعة المحاضرة أو حفظها PDF محلياً',()=>{if(active())printLecture(l)});
    if(l.teacher&&!l.closed){
     const edit=node(body,'details');node(edit,'summary','تعديل المحاضرة');const values=lectureFields(edit,l);
     action(edit,'حفظ تعديل المحاضرة',async()=>{
@@ -2100,7 +2104,8 @@
     });
    }
    const files=node(body,'section');node(files,'h3','ملفات المحاضرة');
-   if(!l.files.length)node(files,'p','لا توجد ملفات مرتبطة بهذه المحاضرة.');
+   node(files,'p','المرفقات الفعلية حالياً ملفات TXT فقط (UTF-8). رفع PDF أو أي ملف ثنائي غير متاح. يمكنك حفظ نص المحاضرة بصيغة PDF محلياً عبر زر الطباعة؛ لا يرفع ذلك ملف PDF للقاعة.');
+   if(!l.files.length)node(files,'p','لا توجد ملفات نصية مرتبطة ومتاحة لهذه المحاضرة.');
    for(const f of l.files){
     const row=node(files,'section');userText(row,'strong',f.filename);node(row,'p',Math.ceil(f.bytes/1024)+' KB • '+(f.visible?'متاح':'مخفي'));
     const preview=node(row,'div');
@@ -2110,7 +2115,7 @@
      const checked=await textHash(file.content);
      if(checked.bytes!==file.bytes||checked.sha!==file.sha||file.sha!==f.sha||!active()||!preview.isConnected)throw Error();
      preview.replaceChildren();userText(preview,'pre',file.content);
-     button(preview,'تنزيل الملف TXT',()=>downloadText(file.filename,file.content));
+     button(preview,'تنزيل الملف TXT',()=>{if(active())downloadText(file.filename,file.content)});
      return 'تمت قراءة النص والتحقق من بصمته.';
     });
     if(l.teacher&&!l.closed)action(row,f.visible?'إخفاء الملف':'إعادة إظهار الملف',async()=>{
@@ -2134,7 +2139,8 @@
    }
   }
   async function room(x,loaded=null,answerTask=null){
-   const rows=loaded??validList(await call({op:'tasks',id:x.id,...(answerTask?{answer_task:answerTask}:{})}));
+   body.replaceChildren();action(body,'العودة إلى قاعاتي',()=>list(),backIcon).classList.add('bioAtlasBack');await capabilities();const currentRooms=validRooms(await call({op:'list'}));const selected=currentRooms.find(r=>r.id===x.id);if(!selected)throw Error();x=selected;
+   const rows=validTasks(loaded??await call({op:'tasks',id:x.id,...(answerTask?{answer_task:answerTask}:{})}),x);
    body.replaceChildren();action(body,'العودة إلى قاعاتي',()=>list(),backIcon).classList.add('bioAtlasBack');
    userText(body,'h3',x.subject);userText(body,'p',[x.university,x.department,x.stage].join(' • '));
    action(body,'المحاضرات والملفات الدراسية',()=>lectureList(x));
@@ -2181,11 +2187,11 @@
      });
     }
    }
-   if(!rows.length)node(body,'p','لا توجد واجبات بعد.');
+   if(!rows.length)node(body,'p',x.teacher?'لا توجد واجبات في هذه القاعة بعد.':'لا توجد واجبات متاحة لك حالياً.');
    for(const t of rows){
     const card=node(body,'section');userText(card,'h3',t.body);node(card,'p','الموعد • '+new Date(t.due).toLocaleString('ar-IQ'));
     if(t.resource!=='11'&&has(t.resource,'view'))button(card,'فتح '+titles[+t.resource],()=>page(+t.resource));
-    if(!x.teacher&&!closed&&Date.parse(t.due)>Date.now()){
+    if(!x.teacher&&!closed&&Date.parse(t.due)>Date.now()&&t.answer_count<5){
      const input=field(card,'الحل النصي الخاص • حتى خمسة إصدارات',drafts.get(t.id)||'','textarea');
      input.addEventListener('input',()=>drafts.set(t.id,input.value));
      const importFile=field(card,'استيراد حل من ملف TXT (اختياري)','','file');importFile.accept='.txt,text/plain';
@@ -2197,6 +2203,8 @@
      const control=action(card,sendLabel,()=>submit(x,t,input,control));
      node(card,'small','يُؤكد التسليم بعد القراءة من الخادم؛ لا ترفع ملفات أو بيانات حساسة هنا.');
     }
+    if(!x.teacher&&t.answer_count>=5)node(card,'p','وصلت إلى الحد الأقصى (خمسة إصدارات مؤكدة) لهذا الواجب؛ سجلك محفوظ.');
+    else if(!x.teacher&&!closed&&Date.parse(t.due)<=Date.now())node(card,'p','انتهى موعد التسليم؛ يمكنك قراءة سجلك السابق.');
     if(x.teacher){
      node(card,'p','عدد إصدارات التسليم: '+Number(t.answer_count||0));
      if(answerTask!==t.id&&t.answer_count)action(card,'عرض تسليمات هذا الواجب وتقييمها',()=>room(x,null,t.id));

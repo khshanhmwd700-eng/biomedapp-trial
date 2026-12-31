@@ -78,7 +78,7 @@ function rowOK(r){return uuid(r?.id)&&['practice','weekly'].includes(r.kind)&&te
 function paintCatalog(){
  catalog.replaceChildren();
  const h=el('h2',tr('التحديات والامتحانات المنشورة','Published challenges and exams'));catalog.append(h);
- if(!activeRows.length){note(catalog,tr('لا توجد تحديات منشورة حتى الآن.','No published challenges yet.'));return;}
+ if(!activeRows.length){note(catalog,tr('لا توجد تحديات أو امتحانات منشورة أكدها الخادم حالياً. لا توجد محاولة أو درجة يمكن احتسابها الآن. تابع القائمة بعد النشر.','No published challenge or exam is currently confirmed by the server. No attempt or score can be counted now. Check the catalog after publication.'));return;}
  const now=Date.now();
  for(const r of activeRows){
   const c=card(catalog,r.title);c.append(el('span',kind(r.kind),'tag'));
@@ -221,7 +221,7 @@ async function loadOwner(g){
   if(d.actor!==actor||!Array.isArray(d.items)||d.items.length>100||!d.items.every(x=>uuid(x.id)&&text(x.title,120)&&['draft','published'].includes(x.state)&&['weekly','practice'].includes(x.kind))||!Array.isArray(d.seasons)||!d.seasons.every(s=>uuid(s.id)&&text(s.title,200)&&iso(s.starts_at)&&iso(s.ends_at)))throw Error();
   ownerData=d;owner.replaceChildren();owner.append(el('h2',tr('إدارة الاختبارات • المالك','Exam administration • Owner')));
   button(owner,tr('إنشاء اختبار أو تحدي جديد','Create an exam or challenge'),()=>ownerForm(),'gold');
-  if(!d.seasons.length)note(owner,tr('لا يوجد موسم جامعي مستقبلي/نشط مؤكد؛ يمكن إنشاء امتحان تدريبي.','No confirmed active or upcoming season; practice exams can be created.'));
+  if(!d.seasons.length){note(owner,tr('لا يوجد موسم جامعي مستقبلي/نشط مؤكد؛ يمكن إنشاء امتحان تدريبي، لكن التحدي الأسبوعي يحتاج موسماً.','No confirmed active or upcoming season; practice exams can be created, but weekly challenges require a season.'));const a=el('a',tr('إدارة المواسم الجامعية','Manage university seasons'));a.href='./account.html#university-season';owner.append(a);}
   for(const x of d.items){
    const c=card(owner,x.title);c.append(el('p',kind(x.kind)+' • '+(x.state==='draft'?tr('مسودة','Draft'):tr('منشور','Published'))));
    button(c,x.state==='draft'?tr('فتح وتعديل المسودة','Open/edit draft'):tr('عرض النسخة المنشورة','View published version'),async()=>{const k=++epoch;try{const v=await ownerRead(x.id,k);if(k===epoch)ownerForm(v);}catch{if(k===epoch)note(owner,tr('لم يؤكد الخادم النسخة.','Server did not confirm the version.'));}},'secondary');

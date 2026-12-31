@@ -30,9 +30,9 @@
    for(const u of d.universities){const o=node('option',u.name_ar+(u.country_ar?' · '+u.country_ar:''));o.value=u.id;e('university').append(o);}
    if(!a&&r?.state!=='pending'&&requestedUniversity&&d.universities.some(u=>u.id===requestedUniversity))e('university').value=requestedUniversity;
    e('consent').checked=false;e('submit').disabled=true;e('form').hidden=Boolean(a||r?.state==='pending'||!d.universities.length||d.truncated);
-   entryState(a?tr('انتسابك موثّق. يمكنك عرض فريق جامعتك أو تقديم ترشيح السفارة.','Your affiliation is verified. View your university team or apply for ambassador nomination.'):r?.state==='pending'?tr('طلب الانتساب قيد المراجعة. ستتاح خيارات الفريق والرتبة بعد التوثيق.','Affiliation request pending. Team and rank options become available after verification.'):tr('اختر جامعتك المسجلة وقدّم طلب الانتساب.','Choose your registered university and submit your affiliation request.'),Boolean(a));
+   entryState(a?tr('انتسابك موثّق. يمكنك عرض فريق جامعتك أو تقديم ترشيح السفارة.','Your affiliation is verified. View your university team or apply for ambassador nomination.'):r?.state==='pending'?tr('طلب الانتساب قيد المراجعة. ستتاح خيارات الفريق والرتبة بعد التوثيق.','Affiliation request pending. Team and rank options become available after verification.'):d.truncated?tr('دليل الجامعات غير مكتمل؛ راجع الإدارة قبل تقديم طلب.','The university directory is incomplete; contact administration before applying.'):!d.universities.length?tr('لا توجد جامعات متاحة لتقديم طلب انتساب الآن. يمكنك التصفح والانتظار حتى تسجّل الإدارة جامعتك.','No universities are available for affiliation requests yet. You may browse while administration registers your university.'):tr('اختر جامعتك المسجلة وقدّم طلب الانتساب.','Choose your registered university and submit your affiliation request.'),Boolean(a));
    e('withdraw').hidden=!(r&&['pending','approved'].includes(r.state));
-   if(!d.universities.length)dst.append(node('p',tr('لا توجد جامعات مسجّلة متاحة حالياً.','No registered universities are available yet.')));
+   if(!d.universities.length)dst.append(node('p',tr('لا توجد جامعات مسجّلة متاحة للطلب حالياً؛ لا يمكن تقديم الطلب أو اكتساب رتبة قبل إتاحة جامعة.','No registered universities are currently available for applications; requests and ranks remain unavailable until a university is available.')));else if(!a&&r?.state!=='pending')dst.append(node('p',tr('ظهور جامعة في قائمة الطلب لا يعني أن الجامعة أو انتسابك موثّقان. تعتمد الإدارة الانتساب بصورة مستقلة.','Availability for application does not establish university or personal affiliation verification. Administration approves affiliation separately.')));
    if(d.truncated)dst.append(node('p',tr('القائمة غير مكتملة؛ اطلب من الإدارة تحديث الدليل.','The directory is incomplete; ask the administrator to update it.')));
    if(previous!==(a?.university_id??null))document.getElementById('amb-panel')?.dispatchEvent(new Event('biomed:affiliation-updated'));
   }
@@ -43,7 +43,7 @@
    try{
     if(action){try{await rpc(action)}catch{/* Never resend automatically; read actual state. */}}
     const d=await rpc({op:'list'});await verify(s);if(!live()||!valid(d,s))throw Error('readback');display(d);if(focus)focusPanel('asa-panel');
-    if(!action&&!d.mine.affiliation&&d.mine.request?.state!=='pending'&&!e('form').hidden){
+    if(!action&&!d.mine.affiliation&&d.mine.request?.state!=='pending'&&!e('form').hidden&&!e('university').value){
      const priorChoice=e('university').value;
      try{
       const answer=await rpc({op:'suggest'});

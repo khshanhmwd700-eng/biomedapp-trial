@@ -31,6 +31,9 @@
    const {seasons,teams,owner,queue,eligible,openIds}=dt;
    e('seasons').replaceChildren();e('teams').replaceChildren();e('queue').replaceChildren();e('season-select').replaceChildren();
    const everyName=new Map(seasons.map(x=>[x.id,x.title]));
+   if(!seasons.length)node(e('seasons'),'li','لا توجد مواسم متاحة أكدها الخادم.');
+   if(!teams.length)node(e('teams'),'li','لا توجد فرق مرتبطة بحسابك أكدها الخادم.');
+   if(owner&&!queue.length)node(e('queue'),'li','لا توجد فرق بحاجة إلى قرار أو إدارة في القائمة الحالية.');
    for(const x of seasons)node(e('seasons'),'li',x.title+' · بداية '+when(x.starts_at)+' · نهاية التسجيل '+when(x.registration_ends_at));
    for(const x of teams)node(e('teams'),'li',x.title+' · '+(everyName.get(x.season)||'موسم سابق')+' · '+label[x.state]);
    for(const x of seasons.filter(x=>openIds.includes(x.id)))node(e('season-select'),'option',x.title).value=x.id;
@@ -63,7 +66,7 @@
     if(cmd)try{response=await rpc(s,g,cmd)}catch{}
     const dt=await read(s,g);if(!guard(s,g))return;
     cached=dt;paint(s,g,dt);
-    if(!cmd){say('قُرئت المواسم والفرق من الخادم.');return;}
+    if(!cmd){say(!dt.seasons.length?'لا توجد مواسم متاحة حالياً؛ ينشئ المالك الموسم قبل فتح الفرق والتحديات.':!dt.teams.length?'قُرئت المواسم؛ لا توجد فرق مرتبطة بحسابك بعد.':'قُرئت المواسم والفرق من الخادم.');return;}
     const valid=cmd.op==='season_create'?season(response)&&dt.seasons.some(x=>x.id===response.id&&x.title===cmd.title):
      team(response)&&(cmd.op==='team_draft'?dt.teams.some(x=>x.id===response.id&&x.state==='draft'):dt.queue.some(x=>x.id===cmd.team_id&&x.state===(cmd.op==='team_freeze'?'frozen':'approved')));
     say(valid?'تأكّد التغيير من سجل الخادم.':'لم يتأكد التغيير من قراءة السجل. راجع القائمة قبل إعادة المحاولة.');
