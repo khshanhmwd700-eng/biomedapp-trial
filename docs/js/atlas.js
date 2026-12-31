@@ -1712,12 +1712,22 @@
   }
   if(uid&&rank&&has('1','view')){
    const inlinePane=node(lesson,'div');inlinePane.className='bio-context-actions';title.after(inlinePane);
-   if(row)entry(inlinePane,row,true);
+   if(row){node(inlinePane,'p',Number.isInteger(row.meta?.base)?'هذه نسخة جهاز معتمدة ومسجلة. تعديلها يمر بالمراجعة؛ إخفاؤها أو نقلها للسلة لا يحذف البطاقة الأصلية.':'هذه بطاقة جهاز مسجلة على الخادم؛ إدارة الحالة حسب صلاحية الحساب.');entry(inlinePane,row,true);}
    else if(Number.isInteger(index)&&index>=0&&devices[index]){
     const actionBar=node(inlinePane,'div');actionBar.className='tiles';const form=node(inlinePane,'div');
     const seed={base:index,title:name,body:principle,department:area,parts,task,fault,yes,no};
-    if(has('1','edit')&&has('1','add'))editButton=button(actionBar,'تحرير بطاقة الجهاز للمراجعة',()=>compose(form,'1','جهاز',null,seed));
-    if(has('1','add'))suggestButton=button(actionBar,'اقتراح تعديل',()=>{compose(form,'1','اقتراح تعديل',null,{title:('اقتراح تعديل: '+name).slice(0,180),body:principle,base:index,originalKind:'جهاز',department:area});node(form,'p','اقتراح مستقل للمراجعة؛ لا يغيّر الأصل تلقائياً.');});
+    node(inlinePane,'small','بطاقة أصلية ضمن الحزمة العلمية. يمكن إرسال نسخة معدلة للمراجعة؛ لا يمكن حذف الأصل من واجهة الإدارة.');
+    const who=uid,role=rank,g=generation,here=revision;
+    const same=()=>who===uid&&role===rank&&g===generation&&here===revision&&inlinePane.isConnected;
+    const check=async(edit)=>same()&&await verifiedAtlasAuthority(role,'add','1')&&(!edit||await verifiedAtlasAuthority(role,'edit','1'))&&same();
+    if(has('1','edit')&&has('1','add'))editButton=button(actionBar,'تحرير بطاقة الجهاز للمراجعة',async()=>{
+     if(!await check(true)){if(same())node(form,'output','تعذّر تأكيد صلاحية التعديل.');return;}
+     compose(form,'1','جهاز',null,seed,()=>check(true));
+    });
+    if(has('1','add'))suggestButton=button(actionBar,'اقتراح تعديل',async()=>{
+     if(!await check(false)){if(same())node(form,'output','تعذّر تأكيد صلاحية الاقتراح.');return;}
+     compose(form,'1','اقتراح تعديل',null,{title:('اقتراح تعديل: '+name).slice(0,180),body:principle,base:index,originalKind:'جهاز',department:area},()=>check(false));node(form,'p','اقتراح مستقل للمراجعة؛ لا يغيّر الأصل تلقائياً.');
+    });
    }
   }
   if(uid&&rank&&has('5','view')&&has('5','add'))reportButton=button(lesson,'تقرير فحص خاص',()=>compose(lesson,'5','personal',null,{title:name,category:'تقرير فحص',body:task+'\nالملاحظة: '+fault+'\nالنتيجة: '}));
@@ -1810,7 +1820,7 @@
  const descriptions=['ابدأ رحلة التعلّم، أو ابحث في فهرس الموسوعة.','اختَر جولة المستشفى الافتراضي، أو اقرأ دليل الأقسام والأجهزة وتمارين الهندسة والصيانة على نفس الصفحة.','غيّر المتغيرات وقارن النتائج في نماذج تعليمية مبسطة.','تصفح المراجع وفسّر مصطلحات الأجهزة.','راجع أساسياتك ثم اختبر فهمك.','ارجع إلى ملاحظاتك والمواد المحفوظة.','شارك في الموسم الجامعي أو راجع سجل التدريب المنفصل.','استعرض أعمال الطلبة ووثّق مشروعك.','تابع مهارات التدريب واستعد للتوظيف.','تعرّف إلى الفريق وطرق المساهمة في الموسوعة.','الوصول حسب الرتبة وحالة الحساب.'];
  descriptions[ARCHIVE_ROUTE]='استكشف فروع الطب الحياتي وموضوعاتها مرتبة بحسب تصنيفها العلمي.';
  const routed=new Set(actions.flat().map(([,fn])=>'open'+fn+'()'));
- ['openDevelopersTeamModal()', 'openTeamHub()', 'openTeamPrompt()', 'openUniversityChallengesSection()', 'openArabUniversitiesSection()', 'openStudentGuideModal()', 'openRankRequestModal()', 'openGhModal()'].forEach(action=>routed.add(action));
+ ['openDevelopersTeamModal()', 'openTeamHub()', 'openTeamPrompt()', 'openUniversityChallengesSection()', 'openArabUniversitiesSection()', 'openStudentGuideModal()', 'openRankRequestModal()', 'openGhModal()', 'openPendingModal()', 'openAddDeptModal()', 'openManageDeptsModal()', 'openQuickAddModal()', 'openActivityLogModal()', 'openBroadcastNotificationModal()'].forEach(action=>routed.add(action));
  for(const el of document.querySelectorAll('.drawer-items button,.drawer-items a,.bottom-overview-bar button')){
   if(routed.has(el.getAttribute('onclick'))||['./lab3d.html','./prosthetics-factory.html'].includes(el.getAttribute('href')))el.classList.add('atlas-routed')
  }
@@ -2471,17 +2481,8 @@
   ]);
   resetCopyPanel(i);
   if(i===10){
-   show('جارٍ التحقق من صلاحيات الحساب…');
-   const [review,manage]=await Promise.all(['canReview','canManageDepts'].map(allowed));
    if(revision!==current)return;
-   show(review||manage?'اختر أداة الإدارة':'لا توجد صلاحيات إدارية مؤكدة لهذا الحساب.');
-   for(const [fn,label,perm] of [['openPendingModal','المراجعة','canReview'],['openManageDeptsModal','الأقسام','canManageDepts'],['openActivityLogModal','السجل','canReview']]){
-    if(perm==='canReview'?review:manage)card(label,async()=>{
-     const ok=await allowed(perm);
-     if(current!==revision)return;
-     if(ok&&typeof window[fn]==='function')window[fn]();else page(10);
-    })
-   }
+   show('أدوات الإدارة بحسب الصلاحيات الحالية موضّحة أدناه. إدارة الأعضاء والسجل للمالك وحده.');
   }
  }
  async function league(){
@@ -2672,7 +2673,7 @@
   if(row.meta.availability&&row.meta.availability!=='متاح'&&rank!=='owner'){area.replaceChildren();node(area,'p',row.meta.availability)}
  }
  async function refresh(){
-  const id=++generation;sectionContext.querySelector('#bioHomePermissionMenu')?.remove();renderHomeNews([],false,!sbClient);
+  const id=++generation;wipeAccountAlerts();sectionContext.querySelector('#bioHomePermissionMenu')?.remove();renderHomeNews([],false,!sbClient);
   let user;
   try{
    user=(await sbClient.auth.getUser()).data?.user;
@@ -2698,7 +2699,7 @@
     if(id!==generation)return;
     if(!access.error&&access.data&&typeof access.data==='object')rights=access.data;else {rank='';records=[];hidden=[];}
    }
-   drawMenu();if(view==='6')await page(6);else mount();arrive(user,name);countAlerts();renderHomeNews(records,!!uid&&rank==='owner',false,Boolean(uid));return true
+   drawMenu();if(view==='6')await page(6);else mount();arrive(user,name);countAlerts();void refreshAccountAlerts().then(()=>{if(id===generation)countAlerts();});renderHomeNews(records,!!uid&&rank==='owner',false,Boolean(uid));return true
   }catch{if(id===generation){if(!attempted)arrive(user,'');area.replaceChildren();sectionContext.replaceChildren();sectionContext.hidden=true;if(view!=='11')node(area,'small',user?'خدمة المحتوى الإضافي غير متصلة. الأدوات الأساسية متاحة.':'سجّل الدخول للوصول إلى محتوى حسابك وحقيبتك الخاصة.').className='bioConnectivityNotice';}return false}
  }
  async function save(payload,p){
@@ -2798,11 +2799,24 @@
   if(row.state==='private'||rank==='owner'&&['published','hidden'].includes(row.state)){
    const history=node(box,'div');button(bar,'النسخ السابقة',()=>versions(history,row))
   }
-  const change=state=>save({...row,state},box);
+  const actor0=uid,role0=rank,gen0=generation,rev0=revision;
+  const currentEntry=()=>actor0&&actor0===uid&&role0===rank&&gen0===generation&&rev0===revision&&box.isConnected&&records.some(x=>x.id===row.id&&x.updated===row.updated&&x.state===row.state);
+  const entryGuard=async(...ops)=>{
+   if(!currentEntry())return false;
+   for(const op of ops)if(!await verifiedAtlasAuthority(role0,op,row.section)||!currentEntry())return false;
+   return true;
+  };
+  const guardMessage=()=>{if(box.isConnected)node(box,'output','لم تُؤكد الصلاحية الحالية أو تغيّر السجل؛ حدّث القسم.');};
+  const change=async state=>{
+   if(!await entryGuard(...(state==='published'?['review','approve']:['review']))||row.author===actor0){guardMessage();return;}
+   return save({...row,state},box);
+  };
   const editorialState=async(state,message,ask)=>{
    const actor=uid, current=records.find(x=>x.id===row.id);
    const allowed=managed?has(row.section,'manage'):state==='published'?has(row.section,'publish'):has(row.section,'edit')&&(state!=='trash'||has(row.section,'delete'));
    if(!actor||busy||!current||current.updated!==row.updated||current.state!==row.state||!allowed)return;
+   const ops=managed?['manage']:state==='published'?['publish']:state==='trash'?['edit','delete']:['edit'];
+   if(!await entryGuard(...ops)){guardMessage();return;}
    if(ask&&!confirm(ask))return;
    busy=true;const pending=node(box,'output','جارٍ تحديث حالة المحتوى…');
    try{
@@ -2811,6 +2825,7 @@
     if(!await refresh())throw Error();
     const confirmed=records.some(x=>x.id===row.id&&x.state===state);
     if(row.kind==='جهاز'&&['1','12'].includes(view))await page(Number(view));
+    if(row.kind==='مراجعة أرشيفية'&&activeArchive()&&row.meta?.ref==='items/'+activeDeptKey+'/'+String(activeItemId)&&typeof renderItemDetail==='function')renderItemDetail(activeDeptKey,activeItemId,true);
     if(actor===uid&&confirmed)
      node(area,'output',message);
     else if(actor===uid)node(area,'output','ما تأكّدت من الحالة بعد التحديث. راجع السجل قبل إعادة المحاولة.');
@@ -2831,8 +2846,12 @@
    const n=field(box,'قيمة الدخل',1,'number'),o=node(box,'output');n.oninput=()=>o.textContent=(Number(n.value)*Number(m.factor)).toFixed(3)+' '+m.unit;n.oninput()
   }
   const managed=['settings','section'].includes(row.kind),canEdit=managed?has(row.section,'manage'):has(row.section,'edit'),canPublish=managed?has(row.section,'manage'):has(row.section,'publish');
-  if((row.state==='private'&&row.author===uid)||(canEdit&&row.kind!=='مراجعة أرشيفية'&&['published','hidden'].includes(row.state))||(row.author===uid&&has(row.section,'add')&&['pending','rejected'].includes(row.state)&&row.kind!=='report'))button(bar,'تعديل',()=>compose(box,row.section,row.kind,row));
-  if(rank&&uid&&row.state==='published'&&has(row.section,'view')&&has(row.section,'add')&&!['settings','section','report','اقتراح تعديل'].includes(row.kind))button(bar,'اقتراح تعديل',()=>{const form=node(box,'div');compose(form,row.section,'اقتراح تعديل',null,{title:('اقتراح تعديل: '+row.title).slice(0,180),body:row.body,parent:row.id,originalKind:row.kind});node(form,'p','اقتراح مستقل للمراجعة؛ لا يغيّر الأصل تلقائياً.');});
+  if((row.state==='private'&&row.author===uid)||(canEdit&&['published','hidden'].includes(row.state))||(row.author===uid&&has(row.section,'add')&&['pending','rejected'].includes(row.state)&&row.kind!=='report'))button(bar,'تعديل',async()=>{
+   const op=row.state==='private'?'view':managed?'manage':['pending','rejected'].includes(row.state)?'add':'edit';
+   if(!await entryGuard(op)){guardMessage();return;}
+   compose(box,row.section,row.kind,row,{},()=>entryGuard(op));
+  });
+  if(rank&&uid&&row.state==='published'&&has(row.section,'view')&&has(row.section,'add')&&!['settings','section','report','اقتراح تعديل'].includes(row.kind))button(bar,'اقتراح تعديل',async()=>{if(!await entryGuard('add')){guardMessage();return;}const form=node(box,'div');compose(form,row.section,'اقتراح تعديل',null,{title:('اقتراح تعديل: '+row.title).slice(0,180),body:row.body,parent:row.id,originalKind:row.kind},()=>entryGuard('add'));node(form,'p','اقتراح مستقل للمراجعة؛ لا يغيّر الأصل تلقائياً.');});
   const base=row.kind==='جهاز'&&Number.isInteger(m.base)&&Boolean(devices[m.base]);
   if(['published','hidden','trash'].includes(row.state)){
    if(canEdit&&row.state==='published')button(bar,base?'إخفاء النسخة المعدّلة':'إخفاء',()=>editorialState('hidden',base?'أُخفيت النسخة المعدّلة؛ الأصل محفوظ.':'المحتوى مخفي الآن.'));
@@ -2907,12 +2926,12 @@ function archive(panel,key){
  }
  function desktopAlerts(){
   if(!uid||!('Notification' in window)||Notification.permission!=='granted'||!remembered(keyFor('notify')))return;
-  const pending=alerts().filter(a=>!remembered(keyFor('read.'+a.id))&&!remembered(keyFor('sent.'+a.id)));
+  const pending=alerts().filter(a=>!remembered(alertKey(a))&&!remembered(keyFor('sent.'+a.id,a.personal?a.who:actor)));
   if(!pending.length)return;
   try{
    const who=uid,notice=new Notification('BIOMEDAPP',{body:'لديك مستجدات في الموسوعة. افتح الإشعارات لمراجعتها.',tag:'biomedapp'});
    notice.onclick=()=>{if(who===uid){window.focus();bell.click()}notice.close()};
-   pending.forEach(a=>remember(keyFor('sent.'+a.id)))
+   pending.forEach(a=>remember(keyFor('sent.'+a.id,a.personal?a.who:actor)))
   }catch{}
  }
  function notificationPreferences(actions){
@@ -2933,7 +2952,40 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
   if(!rank)return op==='view';
   return rights[section]?.[op]===true
  }
- function adminReadable(){return Boolean(review()&&has('10','view')&&(has('10','review')||has('10','manage')))}
+ function adminReadable(){return Boolean(uid&&rank&&has('10','view')&&(has('10','review')||has('10','manage')))}
+ async function verifiedAtlasAuthority(expected,op,sec){
+  const who=uid,g=generation;
+  if(!who||!rank||rank!==expected)return false;
+  const same=()=>uid===who&&rank===expected&&generation===g;
+  try{
+   const live=await sbClient.auth.getUser();if(live.error||live.data?.user?.id!==who||!same())return false;
+   const [rr,rights0]=await Promise.all([sbClient.rpc('bio_rank'),sbClient.rpc('bio_rights',{sections:[sec]})]);
+   if(rr.error||rr.data!==expected||rights0.error||rights0.data?.[sec]?.view!==true||rights0.data?.[sec]?.[op]!==true||!same())return false;
+   if(expected==='owner'&&(typeof window.verifyCanonicalOwnerSession!=='function'||!await window.verifyCanonicalOwnerSession(who)))return false;
+   return same();
+  }catch{return false;}
+ }
+ window.biomedOpenVerifiedNews=async()=>{
+  if(!await verifiedAtlasAuthority('owner','manage','0')){showToast('الخبر العام متاح للمالك بعد التحقق.');return false;}
+  await openVerifiedBulletin();return true;
+ };
+ window.biomedOpenVerifiedAdmin=async(kind)=>{
+  const who=uid,role=rank,g=generation;
+  if(!who||!role){showToast('سجّل الدخول ثم تحقق من صلاحياتك.');return false;}
+  const same=()=>who===uid&&role===rank&&generation===g;
+  if(kind==='activity'){
+   if(!await verifiedAtlasAuthority('owner','manage','10')){showToast('سجل الإدارة متاح للمالك بعد التحقق.');return false;}
+   await navigateSection(10);
+   if(same()&&view==='10')area.querySelector('[data-verified-admin-activity]')?.click();
+   return same();
+  }
+  await navigateSection(0);
+  if(!same()||view!=='0')return false;
+  const menu=sectionContext.querySelector('#bioHomePermissionMenu');
+  if(!menu){showToast('لا توجد صلاحيات إدارية مؤكدة لهذا الحساب.');return false;}
+  menu.scrollIntoView({block:'start'});menu.querySelector('button')?.focus();
+  return true;
+ };
  function ownerConsole(container){
   const card=node(container,'div');card.className='ownerPanel';
   node(card,'small','BIOMEDAPP   /   OWNER CONTROL CENTER');
@@ -2959,8 +3011,9 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
   button(tools,'الهوية والترحيب',()=>{panel.replaceChildren();compose(panel,'0','settings',records.find(x=>x.section==='0'&&x.kind==='settings'&&x.state!=='trash'),{title:titles[0],body:descriptions[0]})});
   button(tools,'إضافة خبر مستقل',()=>void openVerifiedBulletin());
   button(tools,'تحرير شريط المستجدات',()=>void openVerifiedTicker());
+  button(tools,'إدارة أعضاء الموسوعة',()=>{if(rank==='owner'&&uid)location.assign('./account.html?members=1#owner-tools')});
   button(tools,'إدارة الجامعات والفرق',()=>location.assign('./account.html#afo-panel'));
-  button(tools,'طلبات المراجعة',()=>{panel.replaceChildren();const queue=records.filter(x=>x.state==='pending');node(panel,'p','بانتظار المراجعة • '+queue.length);queue.forEach(x=>entry(panel,x))});
+  button(tools,'طلبات المراجعة',()=>{panel.replaceChildren();const queue=records.filter(x=>x.state==='pending'&&x.author!==uid&&has(x.section,'view')&&has(x.section,'review'));node(panel,'p','بانتظار المراجعة المستقلة • '+queue.length);queue.forEach(x=>entry(panel,x))});
   button(tools,'سلة المحذوفات',()=>{panel.replaceChildren();const trash=records.filter(x=>x.state==='trash');node(panel,'p','عناصر محذوفة • '+trash.length);trash.forEach(x=>entry(panel,x))});
   let pending=false;
   async function control(cmd){
@@ -3093,8 +3146,20 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
  // Contextual controls stay above the section's long cards. All mutations retain
  // their existing server RPC/review rules; the UI rechecks live actor and rights.
  window.biomedAtlasArchiveEditActions=function(container,deptKey,itemId,item){
-  if(!container||!item||!uid||!rank||!activeArchive()||!has('1','view')||!has('1','add')||!safeRouteKey(deptKey)||!safeRouteKey(String(itemId))||String(item.id)!==String(itemId))return;
+  if(!container||!item||!activeArchive()||!safeRouteKey(deptKey)||!safeRouteKey(String(itemId))||String(item.id)!==String(itemId))return;
   const actor=uid,role=rank,g=generation,ref='items/'+deptKey+'/'+String(itemId);
+  container.querySelector('[data-archive-revision-overlay]')?.remove();
+  const status=node(container.querySelector('.detail-card')||container,'section');status.className='spec-item';status.dataset.archiveRevisionOverlay='';
+  node(status,'small','مادة أصلية ضمن الحزمة العلمية؛ لا يُحذف الأصل من واجهة الإدارة. المراجعة المسجلة منفصلة عنه.');
+  if(!uid||!rank||!has('1','view'))return;
+  const current=records.filter(x=>x.section==='1'&&x.kind==='مراجعة أرشيفية'&&x.state==='published'&&x.meta?.ref===ref).sort((a,b)=>String(b.updated).localeCompare(String(a.updated)))[0];
+  if(current){
+   node(status,'h3','مراجعة معتمدة من الموسوعة • '+current.title);
+   node(status,'p',current.body).style.whiteSpace='pre-wrap';
+   if(typeof current.meta?.source==='string'&&current.meta.source)node(status,'p','المصدر: '+current.meta.source);
+   entry(status,current,true);
+  }
+  if(!has('1','add'))return;
   const title=String(item.title||'مادة علمية').trim().slice(0,180);if(!title)return;
   const fields={description:'التعريف',history:'التاريخ',physics:'آلية العمل',purpose:'الهدف والتطبيقات',signalFlow:'مسار الإشارة',versions:'الأنواع',prosCons:'المزايا والمحددات',faults:'الأعطال والسلامة',companies:'المصنّعون',manufacturing:'التصنيع',capability:'القدرات',labNote:'ملاحظة تعليمية',careTip:'ملاحظة صيانة',quizQ:'سؤال المراجعة',quizA:'الإجابة'};
   const body=Object.entries(fields).filter(([k])=>typeof item[k]==='string'&&item[k].trim()).map(([k,label])=>label+' — '+item[k]).join('\n\n').slice(0,11500);
@@ -3103,7 +3168,7 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
   const p=node(bar,'div');
   const same=()=>actor===uid&&role===rank&&g===generation&&activeArchive()&&activeDeptKey===deptKey&&String(activeItemId)===String(itemId)&&bar.isConnected;
   const live=async()=>{if(!same())return false;try{const [u,r,access]=await Promise.all([sbClient.auth.getUser(),sbClient.rpc('bio_rank'),sbClient.rpc('bio_rights',{sections:['1','14']})]);return same()&&!u.error&&u.data?.user?.id===actor&&!r.error&&r.data===role&&!access.error&&access.data?.['1']?.view===true&&access.data?.['1']?.add===true&&access.data?.['14']?.view===true;}catch{return false;}};
-  const b=button(bar,has('1','edit')?deviceText('تعديل المادة للمراجعة','Edit item for review'):deviceText('اقتراح تعديل هذه المادة','Suggest an edit to this item'),async()=>{if(b.disabled)return;b.disabled=true;p.replaceChildren();try{if(!await live())throw Error();compose(p,'1','مراجعة أرشيفية',null,{ref,title,body,...(source?{source}:{})},live);node(p,'p','تبقى المادة الأصلية محفوظة حتى يراجع المختص اقتراحك.');}catch{if(bar.isConnected)node(p,'output','تعذّر تأكيد صلاحية الاقتراح. افتح المادة من جديد.');}finally{if(b.isConnected)b.disabled=false;}});
+  const b=button(bar,has('1','edit')?deviceText('تعديل المادة للمراجعة','Edit item for review'):deviceText('اقتراح تعديل هذه المادة','Suggest an edit to this item'),async()=>{if(b.disabled)return;b.disabled=true;p.replaceChildren();try{if(!await live())throw Error();compose(p,'1','مراجعة أرشيفية',null,{ref,title:current?.title||title,body:current?.body||body,...((current?.meta?.source||source)?{source:current?.meta?.source||source}:{})},live);node(p,'p','تبقى المادة الأصلية محفوظة؛ تنشر المراجعة المعدلة بعد اعتماد مستقل.');}catch{if(bar.isConnected)node(p,'output','تعذّر تأكيد صلاحية الاقتراح. افتح المادة من جديد.');}finally{if(b.isConnected)b.disabled=false;}});
   const report=button(bar,deviceText('إبلاغ عن خطأ علمي','Report a scientific error'),async()=>{
    if(report.disabled)return;report.disabled=true;p.replaceChildren();
    try{if(!await live())throw Error();compose(p,'1','اقتراح تعديل',null,{title:('بلاغ خطأ علمي: '+title).slice(0,180),body:'',ref,originalKind:'مراجعة أرشيفية',...(source?{source}:{})},live);node(p,'p','اكتب الخطأ ومصدر التصحيح إن وجد؛ البلاغ اقتراح مستقل للمراجعة ولا يغيّر الأصل تلقائياً.');}
@@ -3274,22 +3339,27 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
   }
 
   if(uid&&rank&&has('5','view')&&has('5','add')&&[1,5,8].includes(i))button(bar,'سجل خاص',()=>compose(panel,'5','personal',null,{category:({1:'تقرير فحص',2:'تقرير تجربة',8:'سيرة ذاتية'})[i]}))
-  const rows=records.filter(x=>i===10&&review()?x.state!=='private':x.section===key&&x.kind!=='settings'&&(x.state!=='trash'||editor()));
+  const rows=records.filter(x=>i===10&&adminReadable()?x.state!=='private'&&has(x.section,'view')&&(x.state==='pending'?has(x.section,'review')&&x.author!==uid:['published','hidden','trash'].includes(x.state)?has(x.section,'edit')||has(x.section,'manage')||has(x.section,'publish'):false):x.section===key&&x.kind!=='settings'&&(x.state!=='trash'||has(key,'edit')||has(key,'manage')));
   if(i===10&&rank==='owner'){
    ownerConsole(area);
    node(area,'p','المحتوى '+rows.length+' • المراجعة '+rows.filter(x=>x.state==='pending').length+' • السلة '+rows.filter(x=>x.state==='trash').length);
-   button(bar,'سجل الإدارة',async()=>{
+   const activityButton=button(bar,'سجل الإدارة',async()=>{
+    const who=uid,g=generation,here=revision;const same=()=>who===uid&&g===generation&&here===revision&&view==='10'&&panel.isConnected;
+    if(!await verifiedAtlasAuthority('owner','manage','10')||!same())return;
     const r=await sbClient.rpc('biomedapp_atlas_activity_v1');
-    panel.replaceChildren();if(r.error)return node(panel,'p','تعذر قراءة السجل');
+    if(!same())return;
+    panel.replaceChildren();if(r.error||!Array.isArray(r.data))return node(panel,'p','تعذر قراءة سجل الإدارة من الخادم');
+    if(!r.data.length)node(panel,'p','لا توجد أحداث إدارة مسجلة في السجل المعتمد.');
     for(const x of r.data){
      const line=node(panel,'p',[x.admin_name,x.operation,new Date(x.at_time).toLocaleString('ar')].join(' • '));
-     if(x.operation.startsWith('update:')&&x.operation!=='update:private')button(line,'استعادة النسخة السابقة',async()=>{
-      if(!confirm('استعادة النسخة السابقة المعتمدة؟'))return;
+     if(String(x.operation||'').startsWith('update:')&&x.operation!=='update:private')button(line,'استعادة النسخة السابقة',async()=>{
+      if(!same()||!await verifiedAtlasAuthority('owner','manage','10')||!same()||!confirm('استعادة النسخة السابقة المعتمدة؟'))return;
       const r=await sbClient.rpc('bio_revert',{event_id:x.id});
+      if(!same())return;
       if(r.error||!r.data)node(line,'output','لا توجد نسخة قابلة للاستعادة.');else await refresh()
      })
     }
-   })
+   });activityButton.dataset.verifiedAdminActivity='';
   }
   if(i===5&&rank){
    const plans=schedule();
@@ -3382,8 +3452,12 @@ const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='
     }
    });
   }
-  const audit=group('المراجعة والسجل','راجع آخر تعديلات الأقسام وترتيب البطاقات والمستجدات.');
-  button(audit,'سجل النشاطات',()=>{welcome.close();void openActivityLogModal();});
+  const audit=group('الحسابات والمراجعة','إدارة الأعضاء من الحساب، والمراجعات والسجل من الإدارة الموثقة.');
+  if(rank==='owner'&&uid){
+   button(audit,'إدارة أعضاء الموسوعة',()=>location.assign('./account.html?members=1#owner-tools'));
+   button(audit,'المراجعة والإدارة',async()=>{welcome.close();if(await verifiedAtlasAuthority('owner','manage','10'))await navigateSection(10);});
+   button(audit,'سجل الإدارة',()=>{welcome.close();void window.biomedOpenVerifiedAdmin('activity');});
+  }
   const pending=node(actions,'details');pending.className='bioOwnerConsoleGroup';node(pending,'summary','ميزات مو متاحة من هذه اللوحة بعد');
   node(pending,'p','صور الأقسام وإغلاقها، غرف وأجهزة المستشفى، قوالب الشهادات، سلة المحذوفات، والرتب. ما تنفتح إلا بعد التحقق من حفظها وصلاحياتها على الخادم.');
   button(actions,'إغلاق',()=>welcome.close());
@@ -3567,28 +3641,79 @@ const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='
    return {x,start,end,delta:start-now}
   }).sort((a,b)=>a.start-b.start)
  }
+ let accountAlertRows=[],accountAlertState='idle',accountAlertTurn=0;
+ function wipeAccountAlerts(){accountAlertTurn++;accountAlertRows=[];accountAlertState='idle';}
+ async function refreshAccountAlerts(){
+  const who=uid,role=rank,g=generation,turn=++accountAlertTurn;
+  const same=()=>turn===accountAlertTurn&&uid===who&&rank===role&&generation===g;
+  accountAlertRows=[];
+  if(!who||!role||!sbClient){accountAlertState='idle';return false;}
+  accountAlertState='loading';
+  try{
+   const live=await sbClient.auth.getUser();
+   if(!same())return false;
+   if(live.error||live.data?.user?.id!==who)throw Error();
+   const verified=await sbClient.rpc('bio_rank');
+   if(!same())return false;
+   if(verified.error||verified.data!==role)throw Error();
+   const r=await sbClient.from('notifications').select('id,title,body,target_user,created_at')
+     .eq('target_user',who).is('deleted_at',null).order('created_at',{ascending:false}).limit(50);
+   if(!same())return false;
+   if(r.error||!Array.isArray(r.data))throw Error();
+   accountAlertRows=r.data.filter(x=>x.target_user===who&&typeof x.id==='string'&&typeof x.title==='string').map(x=>({
+    id:'account.'+x.id,text:x.title,body:typeof x.body==='string'?x.body:'',personal:true,who
+   }));
+   accountAlertState='ready';return true;
+  }catch{if(same()){accountAlertRows=[];accountAlertState='error';}return false;}
+ }
  function alerts(){
   const due=schedule().filter(p=>p.delta<86400000).map(p=>({id:p.x.id+p.x.updated,text:(p.delta<0?'فات الموعد • ':'خلال 24 ساعة • ')+p.x.title,i:5}));
   for(const x of records)if(x.state==='published'&&['خبر بطولة','إعلان'].includes(x.kind)&&Number(x.section)>=0&&Number(x.section)<10&&Number.isInteger(Number(x.section))&&!hidden.includes(x.section))due.push({id:x.id+x.updated,text:x.title,i:Number(x.section)});
+  if(uid&&rank)due.push(...accountAlertRows.filter(x=>x.who===uid));
   return due
  }
+ const alertKey=a=>keyFor('read.'+a.id,a.personal?a.who:actor);
  function countAlerts(){
-  desktopAlerts();const n=alerts().filter(a=>!remembered(keyFor('read.'+a.id))).length;
+  desktopAlerts();const n=alerts().filter(a=>!remembered(alertKey(a))).length;
   bell.querySelector('span').textContent='الإشعارات'+(n?' • '+n:'');bell.setAttribute('aria-label',bell.querySelector('span').textContent)
  }
  const guideShortcut=button(tools,'دليل الاستخدام المصوّر',()=>openAtlasTool('./quick-guide.html'),shortcutIcon.guide);
  guideShortcut.dataset.guideTool='';guideShortcut.querySelector('span').textContent='دليل الاستخدام';
  button(tools,'الدعم والحقوق',()=>window.openSupportRightsSection(),shortcutIcon.support).dataset.legacy=support[1];
- const bell=button(tools,'الإشعارات',()=>{
-  const items=alerts(),actions=panel('الإشعارات',items.length?'مواعيدي المحلية وإعلانات الأقسام المنشورة':'لا توجد مواعيد محلية أو إعلانات أقسام في هذه القائمة حالياً.',6);
-  notificationPreferences(actions);for(const a of items){
-   const b=button(actions,'',()=>{remember(keyFor('read.'+a.id));countAlerts();welcome.close();navigateSection(a.i)});
-   b.querySelector('span').textContent=(remembered(keyFor('read.'+a.id))?'':'● ')+a.text;b.setAttribute('aria-label',b.textContent)
-  }
-  if(items.length)button(actions,'تحديد الكل كمقروء',()=>{items.forEach(a=>remember(keyFor('read.'+a.id)));countAlerts();welcome.close()});
-  button(actions,'إغلاق',()=>welcome.close())
+ const bell=button(tools,'الإشعارات',async()=>{
+  const who=uid,role=rank,g=generation;
+  const actions=panel('الإشعارات','رسائل الحساب من الخادم ومواعيد الحساب وإعلانات الأقسام.',6);
+  const same=()=>who===uid&&role===rank&&g===generation&&welcome.open&&actions.isConnected;
+  const list=node(actions,'div');
+  const render=()=>{
+   list.replaceChildren();
+   const items=alerts();
+   if(who&&role)node(list,'p',accountAlertState==='loading'?'جارٍ قراءة إشعارات الحساب من الخادم…':accountAlertState==='ready'?'إشعارات الحساب مؤكدة من الخادم. علامات القراءة على هذا المتصفح فقط.':'تعذر تحديث إشعارات الحساب من الخادم. المواعيد والإعلانات منفصلة.').className='notice';
+   else node(list,'p','سجّل الدخول لقراءة إشعارات حسابك.');
+   const personal=items.filter(a=>a.personal),local=items.filter(a=>!a.personal);
+   if(who&&role&&accountAlertState==='ready'&&!personal.length)node(list,'p','لا توجد إشعارات حساب مسجلة حالياً.');
+   if(personal.length)node(list,'h4','إشعارات الحساب');
+   for(const a of personal){
+    const box=node(list,'section');box.className='spec-item';node(box,'strong',a.text);node(box,'p',a.body);
+    const mark=button(box,remembered(alertKey(a))?'مقروء على هذا المتصفح':'تحديد كمقروء',()=>{
+     if(!same())return;remember(alertKey(a));countAlerts();render();
+    });mark.disabled=remembered(alertKey(a));
+   }
+   if(local.length)node(list,'h4','المواعيد وإعلانات الأقسام');else node(list,'p','لا توجد مواعيد أو إعلانات أقسام في هذه القائمة حالياً.');
+   for(const a of local){
+    const b=button(list,'',()=>{if(!same())return;remember(alertKey(a));countAlerts();welcome.close();navigateSection(a.i)});
+    b.querySelector('span').textContent=(remembered(alertKey(a))?'':'● ')+a.text;b.setAttribute('aria-label',b.textContent);
+   }
+   if(items.length)button(list,'تحديد الكل كمقروء على هذا المتصفح',()=>{if(!same())return;items.forEach(a=>remember(alertKey(a)));countAlerts();render()});
+  };
+  notificationPreferences(actions);
+  if(who&&role)accountAlertState='loading';
+  render();
+  button(actions,'تحديث من الخادم',async()=>{if(!same()||!who||!role)return;const work=refreshAccountAlerts();render();await work;if(same()){render();countAlerts();}}).disabled=!who||!role;
+  button(actions,'إغلاق',()=>welcome.close());
+  if(who&&role){await refreshAccountAlerts();if(same()){render();countAlerts();}}
  },shortcutIcon.alerts);
- setInterval(()=>{if(!document.hidden)countAlerts()},60000);
+ setInterval(()=>{if(!document.hidden){if(uid&&rank)void refreshAccountAlerts().then(()=>countAlerts());else countAlerts();}},60000);
 
  async function restoreAtlasLocation(params){
   const key=params.get('area');
@@ -3681,7 +3806,7 @@ const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='
  });
  if(typeof sbClient!=='undefined')sbClient?.auth?.onAuthStateChange?.((event)=>{
   if(!['SIGNED_OUT','SIGNED_IN','USER_UPDATED','MFA_CHALLENGE_VERIFIED'].includes(event))return;
-  generation++;welcome.close();actor=display='';hidden=[];records=[];rank=uid='';countAlerts();area.replaceChildren();lesson.replaceChildren();drawMenu();page(0);setTimeout(refresh,0)
+  generation++;wipeAccountAlerts();welcome.close();welcome.replaceChildren();actor=display='';hidden=[];records=[];rights={};rank=uid='';countAlerts();area.replaceChildren();lesson.replaceChildren();drawMenu();page(0);setTimeout(refresh,0)
  });
 
 })();

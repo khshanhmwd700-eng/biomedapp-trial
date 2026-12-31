@@ -7,7 +7,6 @@ const REQUESTABLE_ROLES = ["contributor", "reviewer", "editor", "content_manager
 const RED_BANNER_MAX_VIEWS = 3;
 const VAPID_PUBLIC_KEY = "";
 const DEFAULT_TELEGRAM_URL = typeof TELEGRAM_CHANNEL_URL !== "undefined" ? TELEGRAM_CHANNEL_URL : "https://t.me/Biomedapp";
-const DEV_RANK_REQUESTS_KEY = "biomedapp_dev_rank_requests_v1";
 
 const DTL_ENTRIES_KEY = "biomedapp_devices_tech_limbs_v1";
 const UNI_CHALLENGES_KEY = "biomedapp_uni_challenges_v1";
@@ -85,62 +84,11 @@ async function syncAfterDeptChange(activityText) {
 }
 
 function renderExternalNotifications() {
-  const existing = document.getElementById("externalNotificationsBanner");
-  if (existing) existing.remove();
-
-  const store = typeof loadStore === "function" ? loadStore() : null;
-  if (!store || !Array.isArray(store.notifications) || !store.notifications.length) return;
-
-  const dismissedKey = "biomedapp_dismissed_notifs_v1";
-  let dismissed = [];
-  try { dismissed = JSON.parse(localStorage.getItem(dismissedKey) || "[]"); } catch (_) {}
-
-  const userId = typeof getSessionUserSafe === "function" ? getSessionUserSafe()?.id ?? null : null;
-  const visible = store.notifications
-    .filter((n) => n && (n.target_user == null || n.target_user === userId) && !dismissed.includes(n.id))
-    .slice(0, 2);
-  if (!visible.length) return;
-
-  const banner = document.createElement("div");
-  banner.id = "externalNotificationsBanner";
-  banner.style.cssText = [
-    "background:linear-gradient(135deg,#10243A,#243B53)",
-    "color:#FFFFFF",
-    "border:2px solid #19B8B0",
-    "border-radius:14px",
-    "padding:12px 14px",
-    "margin:10px auto",
-    "max-width:1120px",
-    "box-shadow:0 10px 24px rgba(16,36,58,0.28)",
-    "font-size:0.86rem",
-    "line-height:1.6"
-  ].join(";");
-
-  banner.innerHTML = visible.map((n) => `
-    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:8px;">
-      <div style="flex:1;">
-        <div style="font-weight:900; color:#D6A84B; margin-bottom:4px;">🔔 ${safeAppEscapeText(n.title || "إشعار")}</div>
-        <div style="color:#E2E8F0;">${safeAppEscapeText(n.body || "")}</div>
-      </div>
-      <button type="button" onclick="dismissExternalNotification('${escapeJsAttr(n.id)}')" style="background:rgba(255,255,255,0.14); color:#fff; border:none; border-radius:8px; padding:3px 9px; cursor:pointer; font-size:0.78rem;">✕</button>
-    </div>
-  `).join("");
-
-  const home = document.getElementById("homeSection");
-  if (home && home.parentNode) home.parentNode.insertBefore(banner, home);
-  else document.body.prepend(banner);
+  document.getElementById("externalNotificationsBanner")?.remove();
 }
-
-function dismissExternalNotification(id) {
-  try {
-    const key = "biomedapp_dismissed_notifs_v1";
-    const list = JSON.parse(localStorage.getItem(key) || "[]");
-    if (!list.includes(id)) list.push(id);
-    localStorage.setItem(key, JSON.stringify(list));
-  } catch (_) {}
-  renderExternalNotifications();
+function dismissExternalNotification() {
+  document.getElementById("externalNotificationsBanner")?.remove();
 }
-
 window.dismissExternalNotification = dismissExternalNotification;
 
 function shouldShowGuestTeamJoinModal() {
@@ -179,95 +127,22 @@ function skipGuestTeamPrompt() {
   }
 }
 
-function getDeveloperRankRequests() {
-  return readJsonStorageArray(DEV_RANK_REQUESTS_KEY);
-}
-
-function saveDeveloperRankRequests(list) {
-  try {
-    localStorage.setItem(DEV_RANK_REQUESTS_KEY, JSON.stringify(Array.isArray(list) ? list : []));
-  } catch (_) {}
-}
-
+function getDeveloperRankRequests() { return []; }
+function saveDeveloperRankRequests() { return false; }
 function renderDeveloperRankRequestsPreview() {
   const box = document.getElementById("developerRankRequestsPreview");
-  if (!box) return;
-  const list = getDeveloperRankRequests();
-  if (!list.length) {
-    box.innerHTML = `<div class="spec-item"><p>لا توجد طلبات رتب مسجلة محلياً بعد.</p></div>`;
-    return;
-  }
-  box.innerHTML = list
-    .slice(0, 8)
-    .map(
-      (r) => `
-      <div class="spec-item" style="margin-bottom:8px;">
-        <strong>${safeAppEscapeText(r.personName)} — رتبة: ${safeAppEscapeText(r.role)}</strong>
-        <p style="margin:4px 0;">الغرض: ${safeAppEscapeText(r.purpose)}</p>
-        <div style="font-size:0.75rem; color:var(--text-muted);">${safeAppEscapeText(r.createdAt)}${r.email ? ` • ${safeAppEscapeText(r.email)}` : ""}</div>
-      </div>
-    `
-    )
-    .join("");
+  if (box) box.textContent = "طلبات الرتب الرسمية تُعرض في الحساب من الخادم.";
 }
-
 function openDevelopersTeamModal() {
   closeBox("drawerBackdrop");
-  const modal = document.getElementById("developersTeamModal");
-  if (!modal) return;
-  const nameEl = document.getElementById("devReqPersonName");
-  const emailEl = document.getElementById("devReqEmail");
-  const state = typeof getEffectiveUserState === "function" ? getEffectiveUserState() : null;
-  if (nameEl && !nameEl.value && state?.profile?.full_name) {
-    nameEl.value = state.profile.full_name;
-  }
-  if (emailEl && !emailEl.value && (state?.user?.email || state?.profile?.email)) {
-    emailEl.value = state.user?.email || state.profile?.email || "";
-  }
-  renderDeveloperRankRequestsPreview();
-  modal.classList.add("open");
+  location.assign("./account.html#brrank-mine");
 }
-
 async function submitDeveloperRankApplication(event) {
-  if (event && typeof event.preventDefault === "function") event.preventDefault();
-  const personName = (document.getElementById("devReqPersonName")?.value || "").trim().slice(0, 140);
-  const role = String(document.getElementById("devReqRole")?.value || "contributor").trim().toLowerCase().replace(/\s+/g, "_");
-  const purpose = (document.getElementById("devReqPurpose")?.value || "").trim().slice(0, 1200);
-  if (!personName || !purpose || !REQUESTABLE_ROLES.includes(role)) {
-    showToast("يرجى إدخال الاسم والرتبة المقبولة وسبب الطلب.");
-    return false;
-  }
-  if (typeof sbClient === "undefined" || !sbClient) { showToast("الخادم غير متاح؛ لم يُرسل الطلب."); return false; }
-  try {
-    const { data: authData, error: authError } = await sbClient.auth.getUser();
-    const user = authData?.user;
-    if (authError || !user?.id) { showToast("يرجى تسجيل الدخول قبل إرسال طلب الرتبة."); return false; }
-    const { data: inserted, error: insertError } = await sbClient.rpc("biomedapp_submit_rank_request", {
-      p_requested_role: role,
-      p_note: "غرض الطلب: " + purpose
-    });
-    if (insertError) throw insertError;
-    if (!inserted?.id || inserted.status !== "pending") throw new Error("لم يؤكد الخادم تسجيل الطلب.");
-    const record = { id: inserted.id, personName: personName || user.user_metadata?.full_name || user.email, email: user.email, role: role, purpose: purpose, createdAt: new Date().toLocaleString("ar-IQ") };
-    const currentList = getDeveloperRankRequests();
-    currentList.unshift(record);
-    saveDeveloperRankRequests(currentList.slice(0, 50));
-    if (typeof recordCloudActivity === "function") {
-      try { await recordCloudActivity("طلب رتبة لفريق المطورين (" + record.personName + " — " + role + ")"); }
-      catch (logError) { console.warn("Rank request activity log failed:", logError); }
-    }
-    const purposeEl = document.getElementById("devReqPurpose");
-    if (purposeEl) purposeEl.value = "";
-    renderDeveloperRankRequestsPreview();
-    showToast("تم إرسال طلب الرتبة لفريق مطورين الموسوعة بنجاح");
-    return true;
-  } catch (error) {
-    console.error("Developer rank request failed:", error);
-    showToast("تعذر إرسال طلب الرتبة: " + (error?.message || "خطأ غير معروف."));
-    return false;
-  }
+  event?.preventDefault?.();
+  closeBox("developersTeamModal");
+  location.assign("./account.html#brrank-mine");
+  return false;
 }
-
 window.showGuestTeamJoinIfNeeded = showGuestTeamJoinIfNeeded;
 window.skipGuestTeamPrompt = skipGuestTeamPrompt;
 window.openDevelopersTeamModal = openDevelopersTeamModal;
@@ -678,57 +553,19 @@ function renderNewUserRedAlertBanner() {
 }
 
 async function openBroadcastModal() {
-  const allowed = await ensureActionAllowed(
-    "canBroadcast",
-    typeof canSendGlobalBroadcast === "function" ? canSendGlobalBroadcast : null,
-    "إرسال الإشعارات العامة للجميع متاح لصاحب صلاحية المالك (Owner) فقط."
-  );
-  if (!allowed) return;
   closeBox("drawerBackdrop");
-  document.getElementById("broadcastNotificationModal")?.classList.add("open");
-}
-
-let broadcastSubmitting = false;
-async function sendBroadcastNotification(payloadOrTitle, bodyArg) {
-  if (typeof sbClient === "undefined" || !sbClient) { showToast("الخادم غير متاح؛ لم يُرسل التبليغ."); return false; }
-  if (broadcastSubmitting) return false;
-  broadcastSubmitting = true;
-  const submit = document.getElementById("broadcastSubmitBtn");
-  if (submit) submit.disabled = true;
-  try {
-    if (!await verifyLiveOwnerAuthority("تعذر التحقق من صلاحية المالك الفعالة؛ لم يُرسل التبليغ.")) return false;
-    const isObj = payloadOrTitle && typeof payloadOrTitle === "object";
-    const title = String(isObj ? (payloadOrTitle.title || document.getElementById("broadcastTitleInput")?.value || "") : (payloadOrTitle || document.getElementById("broadcastTitleInput")?.value || "")).trim().slice(0, 140);
-    const message = String(isObj ? (payloadOrTitle.message || payloadOrTitle.body || document.getElementById("broadcastMessageInput")?.value || "") : (bodyArg || document.getElementById("broadcastMessageInput")?.value || "")).trim().slice(0, 500);
-    if (!title && !message) { showToast("يرجى كتابة عنوان أو نص التبليغ أولاً"); return false; }
-    const finalTitle = title || "تبليغ موسوعة الطب الحياتي";
-    const finalBody = message || "تم نشر تحديث جديد للأعضاء.";
-    const { data: inserted, error: insertError } = await sbClient.rpc("biomedapp_publish_broadcast", {
-      p_title: finalTitle, p_body: finalBody
-    });
-    if (insertError) throw insertError;
-    if (!inserted?.id || inserted.is_external !== true) throw new Error("لم يؤكد الخادم تسجيل التبليغ.");
-    if (typeof recordCloudActivity === "function") {
-      try { await recordCloudActivity("إرسال تبليغ عام (" + finalTitle + "): " + finalBody); }
-      catch (logError) { console.warn("Broadcast activity log failed:", logError); }
-    }
-    const tEl = document.getElementById("broadcastTitleInput");
-    const bEl = document.getElementById("broadcastMessageInput");
-    if (tEl) tEl.value = "";
-    if (bEl) bEl.value = "";
-    closeBox("broadcastNotificationModal");
-    showToast("تم تسجيل التبليغ العام داخل الموسوعة.");
-    return true;
-  } catch (error) {
-    console.error("Broadcast notification failed:", error);
-    showToast("تعذر إرسال التبليغ العام: " + (error?.message || "خطأ غير معروف."));
+  if (typeof window.biomedOpenVerifiedNews !== "function") {
+    showToast("الإشعار الجماعي الخاص غير متاح؛ الأخبار العامة مستقلة في الرئيسية.");
     return false;
-  } finally {
-    broadcastSubmitting = false;
-    if (submit) submit.disabled = false;
   }
+  await window.biomedOpenVerifiedNews();
+  return false;
 }
-
+async function sendBroadcastNotification() {
+  showToast("مسار التبليغات القديم غير متاح؛ افتح محرر الأخبار في الرئيسية.");
+  closeBox("broadcastNotificationModal");
+  return false;
+}
 window.openBroadcastModal = openBroadcastModal;
 window.sendBroadcastNotification = sendBroadcastNotification;
 window.deliverNotificationToDevice = deliverNotificationToDevice;
@@ -1481,28 +1318,9 @@ async function savePendingTeamRequest() {
 }
 
 function openPendingModal() {
-  const allowed = isActionAllowed("canReview", typeof canReview === "function" ? canReview : null);
-  if (!allowed) return;
   closeBox("drawerBackdrop");
-  const store = typeof loadStore === "function" ? loadStore() : null;
-  const box = document.getElementById("pendingRequestsList");
-  if (!box || !store) return;
-  box.innerHTML = (store.pendingRequests || []).length
-    ? (store.pendingRequests || [])
-        .map((r) => {
-          const typeLabel =
-            r.reqType === "project"
-              ? "مشروع طلابي"
-              : r.reqType === "edit_item"
-                ? "تعديل محتوى قائم"
-                : r.reqType === "scientific_error_report"
-                  ? "بلاغ خطأ علمي"
-                  : "مقترح / مسودة جهاز";
-          return `<div class="spec-item" style="margin-bottom:8px;"><strong>${safeAppEscapeText(r.title)} (${typeLabel})</strong><p>${safeAppEscapeText(r.description || r.problem || "")}</p>${r.contributor || r.author ? `<div style="font-size:0.78rem; color:var(--accent-dark); margin-top:4px;">المساهم: ${safeAppEscapeText(r.contributor || r.author)}${r.publishedByUni || r.uni ? ` • ${safeAppEscapeText(r.publishedByUni || r.uni)}` : ""}</div>` : ""}<div style="margin-top:8px; display:flex; gap:8px;"><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="approveRequest('${escapeJsAttr(r.id)}')">اعتماد ونشر</button><button type="button" class="danger-btn" onclick="rejectRequest('${escapeJsAttr(r.id)}')">إعادة / رفض</button></div></div>`;
-        })
-        .join("")
-    : `<div class="spec-item"><p>لا توجد مقترحات أو تعديلات أو مشاريع بانتظار المراجعة حالياً.</p></div>`;
-  document.getElementById("pendingModal")?.classList.add("open");
+  if (typeof window.biomedOpenVerifiedAdmin === "function") return window.biomedOpenVerifiedAdmin("review");
+  showToast("تعذّر فتح الإدارة الموثقة. حدّث الصفحة.");
 }
 
 async function approveRequest(id) {
@@ -1692,86 +1510,21 @@ function normalizeActivityEntry(row = {}) {
   };
 }
 
-async function fetchCloudActivityLogs() {
-  const localLogs = ((typeof loadStore === "function" ? loadStore()?.auditLog : []) || []).map(normalizeActivityEntry);
-  if (typeof sbClient === "undefined" || !sbClient) return localLogs;
-
-  try {
-    const { data, error } = await sbClient.rpc("biomedapp_get_activity_logs");
-    if (error || !Array.isArray(data)) {
-      console.warn("Activity logs fetch warning:", error?.message || "Invalid server response");
-      return localLogs;
-    }
-
-    const cloudMapped = data.map(normalizeActivityEntry);
-    const seenKeys = new Set(cloudMapped.map((x) => `${x.actor}|${x.action}|${x.time}`));
-    const merged = [...cloudMapped];
-
-    localLogs.forEach((loc) => {
-      const k = `${loc.actor}|${loc.action}|${loc.time}`;
-      if (!seenKeys.has(k)) {
-        seenKeys.add(k);
-        merged.push(loc);
-      }
-    });
-
-    return merged.length ? merged : localLogs;
-  } catch (_) {
-    return localLogs;
-  }
-}
-
+async function fetchCloudActivityLogs() { return []; }
 async function openActivityLogModal() {
   closeBox("drawerBackdrop");
-  const cloudLogs = await fetchCloudActivityLogs();
-  latestCloudAuditLogs = cloudLogs;
-
-  const sel = document.getElementById("activityMemberFilter");
-  if (sel) {
-    const prevVal = sel.value || "ALL";
-    const actors = [...new Set(cloudLogs.map((a) => a.actor).filter(Boolean))];
-    sel.innerHTML =
-      `<option value="ALL">كل الأعضاء</option>` +
-      actors.map((a) => `<option value="${safeAppEscapeText(a)}">${safeAppEscapeText(a)}</option>`).join("");
-    if (actors.includes(prevVal)) sel.value = prevVal;
-  }
-  renderActivityLog();
-  document.getElementById("activityLogModal")?.classList.add("open");
+  if (typeof window.biomedOpenVerifiedAdmin === "function") return window.biomedOpenVerifiedAdmin("activity");
+  showToast("تعذّر فتح سجل الإدارة الموثق. حدّث الصفحة.");
 }
-
 function renderActivityLog() {
-  const store = typeof loadStore === "function" ? loadStore() : null;
-  const chosen = document.getElementById("activityMemberFilter")?.value || "ALL";
   const box = document.getElementById("auditLogList");
-  if (!box) return;
-
-  const fallbackList = ((store?.auditLog) || []).map(normalizeActivityEntry);
-  const sourceList = latestCloudAuditLogs.length ? latestCloudAuditLogs : fallbackList;
-  const list = sourceList.filter((a) => chosen === "ALL" || a.actor === chosen);
-
-  box.innerHTML = list.length
-    ? list
-        .map(
-          (a) =>
-            `<div class="spec-item"><strong>${safeAppEscapeText(a.action)}</strong><p style="font-size:0.78rem; color:var(--text-muted);">القائم بالنشاط: <strong>${safeAppEscapeText(a.actor || "عضو")}</strong>${a.roleLabel ? ` (${safeAppEscapeText(a.roleLabel)})` : ""}${a.time ? ` • الوقت: ${safeAppEscapeText(a.time)}` : ""}</p></div>`
-        )
-        .join("")
-    : `<div class="spec-item"><p>لا توجد نشاطات مسجلة لهذا الاختيار.</p></div>`;
+  if (box) box.textContent = "السجل القديم غير متاح. افتح سجل الإدارة الموثق من لوحة المالك.";
 }
 
 function openManageDeptsModal() {
-  const allowed = isActionAllowed("canManageDepts", typeof canManageDepts === "function" ? canManageDepts : null);
-  if (!allowed) return;
-  const store = typeof loadStore === "function" ? loadStore() : null;
-  const box = document.getElementById("manageDeptsList");
-  if (!box || !store) return;
-  box.innerHTML = (store.departments || [])
-    .map(
-      (d) =>
-        `<div class="spec-item"><strong>${safeAppEscapeText(d.title)}</strong><p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;">${safeAppEscapeText(d.note || "")}</p><div style="display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="themed-btn" style="padding:4px 9px; font-size:0.76rem;" onclick="renameDeptPrompt('${escapeJsAttr(d.key)}')">تعديل الاسم/الوصف</button><button type="button" class="danger-btn" onclick="deleteDept('${escapeJsAttr(d.key)}')">حذف القسم</button></div></div>`
-    )
-    .join("");
-  document.getElementById("manageDeptsModal")?.classList.add("open");
+  closeBox("drawerBackdrop");
+  if (typeof window.biomedOpenVerifiedAdmin === "function") return window.biomedOpenVerifiedAdmin("manage");
+  showToast("تعذّر فتح الإدارة الموثقة. حدّث الصفحة.");
 }
 
 async function renameDeptPrompt(key) {
@@ -1819,9 +1572,9 @@ async function deleteDept(key) {
 }
 
 function openAddDeptModal() {
-  const allowed = isActionAllowed("canManageDepts", typeof canManageDepts === "function" ? canManageDepts : null);
-  if (!allowed) return;
-  document.getElementById("addDeptModal")?.classList.add("open");
+  closeBox("drawerBackdrop");
+  if (typeof window.biomedOpenVerifiedAdmin === "function") return window.biomedOpenVerifiedAdmin("manage");
+  showToast("تعذّر فتح الإدارة الموثقة. حدّث الصفحة.");
 }
 
 async function saveNewDepartment() {
@@ -1858,14 +1611,9 @@ async function saveNewDepartment() {
 }
 
 function openQuickAddModal() {
-  const allowed = isActionAllowed("canEditContent", typeof canEditContent === "function" ? canEditContent : null);
-  if (!allowed) return;
-  const store = typeof loadStore === "function" ? loadStore() : null;
-  const sel = document.getElementById("quickDeptSelect");
-  if (sel && store) {
-    sel.innerHTML = (store.departments || []).map((d) => `<option value="${safeAppEscapeText(d.key)}">${safeAppEscapeText(d.title)}</option>`).join("");
-  }
-  document.getElementById("quickAddModal")?.classList.add("open");
+  closeBox("drawerBackdrop");
+  if (typeof window.biomedOpenVerifiedAdmin === "function") return window.biomedOpenVerifiedAdmin("add");
+  showToast("تعذّر فتح الإدارة الموثقة. حدّث الصفحة.");
 }
 
 function goSelectedDeptForAdd() {

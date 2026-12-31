@@ -801,7 +801,7 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button type="button" class="themed-btn" onclick="openDevelopersTeamModal()">إدارة فريق الموسوعة</button>
             <button type="button" class="themed-btn" onclick="openTeamPrompt()">تقديم مساهمة</button>
-            <button type="button" class="themed-btn" onclick="openBroadcastNotificationModal()">إشعار للأعضاء</button>
+            
             <button type="button" class="themed-btn perm-item auth-logged-in" onclick="syncCloudNow()">مزامنة سحابية</button>
           </div>
         </div>
@@ -812,7 +812,7 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
             <span id="hubMembersCountPill" class="pulse-pill">عدد أعضاء الفريق: 0</span>
             <span id="hubPendingCountPill" class="pulse-pill">بانتظار المراجعة: 0</span>
             <span id="hubAuditCountPill" class="pulse-pill">النشاطات المسجلة: 0</span>
-            <button type="button" class="themed-btn perm-item perm-review" style="padding:4px 10px; font-size:0.76rem;" onclick="openActivityLogModal()">عرض سجل النشاطات</button>
+            
           </div>
         </div>
 
@@ -1198,13 +1198,13 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
         <section class="drawer-group" data-drawer-group="management" aria-labelledby="drawerGroup-management">
           <h2 class="drawer-group-title" id="drawerGroup-management">الفريق والإدارة</h2>
           <button type="button" class="themed-btn atlas-routed" hidden onclick="openTeamHub()">لوحة إدارة الفريق والحسابات</button>
-          <button type="button" class="themed-btn perm-item perm-review" onclick="openPendingModal()">المراجعة والاعتماد (<span id="drawerPendingCount">0</span>)</button>
+          <span id="drawerPendingCount" hidden>0</span>
           <span id="homePendingCount" hidden>0</span>
-          <button type="button" class="themed-btn perm-item perm-depts" onclick="openAddDeptModal()">+ قسم جديد</button>
-          <button type="button" class="themed-btn perm-item perm-depts" onclick="openManageDeptsModal()">إدارة الأقسام</button>
-          <button type="button" class="themed-btn perm-item perm-edit" onclick="openQuickAddModal()">إضافة محتوى علمي</button>
-          <button type="button" class="themed-btn perm-item perm-review" onclick="openActivityLogModal()">سجل نشاطات الفريق</button>
-          <button type="button" class="themed-btn perm-item perm-review" onclick="openBroadcastNotificationModal()">إرسال إشعار عام للأعضاء</button>
+          
+          
+          
+          
+          
           <!-- Legacy GitHub credentials and raw store backup are not exposed in the pilot. -->
         </section>
       </div>
