@@ -4,7 +4,7 @@ window.BiomedHomeBulletins=(()=>{
  const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(x);
  const valid=x=>x&&uuid(x.id)&&Number.isSafeInteger(x.revision)&&x.revision>0&&typeof x.title==='string'&&[...x.title].length<=140&&typeof x.body==='string'&&[...x.body].length<=2000&&typeof x.published_public==='boolean'&&typeof x.updated_at==='string'&&Number.isFinite(Date.parse(x.updated_at));
  const tr=(a,b)=>document.documentElement.lang?.startsWith('en')?b:a;
- function create({client,host,editorHost,addButton,feed,closeTicker}){
+ function create({client,host,editorHost,manageHost=host,addButton,feed,closeTicker}){
   const rpc=(name,args)=>client.rpc(name,args);
   const add=(p,t,txt)=>{const n=document.createElement(t);if(txt!==undefined)n.textContent=txt;p.append(n);return n};
   function btn(p,t,fn){const b=add(p,'button',t);b.type='button';b.addEventListener('click',fn);return b}
@@ -20,23 +20,23 @@ window.BiomedHomeBulletins=(()=>{
   const speak=t=>{feedback.textContent=t;feedback.hidden=!t};
   const sync=()=>{save.disabled=busy||!!pending;title.readOnly=body.readOnly=busy||!!pending;visibility.disabled=cancel.disabled=busy||!!pending;retry.hidden=!pending;retry.disabled=busy};
   const close=()=>{if(busy||pending)return;form.hidden=true;draft=null;speak('')};
-  const wipe=()=>{generation++;rows=[];actor=null;owner=false;busy=false;pending=null;draft=null;form.hidden=true;title.value=body.value='';visibility.checked=false;speak('');addButton.hidden=true;host.replaceChildren();sync()};
+  const wipe=()=>{generation++;rows=[];actor=null;owner=false;busy=false;pending=null;draft=null;form.hidden=true;title.value=body.value='';visibility.checked=false;speak('');addButton.hidden=true;host.replaceChildren();if(manageHost!==host)manageHost.replaceChildren();sync()};
   async function user(){try{const t=await client.auth.getUser();return !t.error&&uuid(t.data?.user?.id)?t.data.user.id:null}catch{return null}}
   async function getFeed(id){const x=await rpc(id?'biomedapp_home_bulletins_v1':'biomedapp_public_home_bulletins_v1',id?{cmd:{op:'read'}}:undefined);if(x.error||!Array.isArray(x.data?.items)||x.data.items.length>30||!x.data.items.every(valid))throw Error();return x.data.items;}
   async function getOwner(id){if(!id)return false;try{const x=await rpc('biomedapp_home_bulletins_v1',{cmd:{op:'owner'}});return !x.error&&x.data?.owner===true}catch{return false}}
   function render(){
-   host.replaceChildren();addButton.hidden=!owner;
+   host.replaceChildren();if(manageHost!==host)manageHost.replaceChildren();addButton.hidden=!owner;
    if(!rows.length){add(host,'p',tr('لا توجد أخبار منشورة حالياً.','No news has been published yet.'));return}
    for(const x of rows){
     const article=add(host,'article');article.className='bioHomeNewsItem';const date=add(article,'time',new Intl.DateTimeFormat(document.documentElement.lang?.startsWith('en')?'en':'ar-IQ',{dateStyle:'medium',timeZone:'Asia/Baghdad'}).format(new Date(x.updated_at)));date.dateTime=new Date(x.updated_at).toISOString();
     const h=add(article,'h4',x.title);h.setAttribute('data-no-ui-translation','');
     const b=add(article,'p',x.body);b.setAttribute('data-no-ui-translation','');b.className='bioBulletinText';
-    if(owner){const tools=add(article,'div');tools.className='bioHomeNewsActions';btn(tools,tr('تعديل الخبر','Edit news'),()=>void open(x));btn(tools,tr('إخفاء الخبر','Hide news'),()=>void hide(x));}
+    if(owner){const actionRoot=manageHost===host?article:add(manageHost,'section');if(manageHost!==host){actionRoot.className='bioAcademicNewsRecord';add(actionRoot,'h4',x.title).setAttribute('data-no-ui-translation','');}const tools=add(actionRoot,'div');tools.className='bioHomeNewsActions';btn(tools,tr('تعديل الخبر','Edit news'),()=>void open(x));btn(tools,tr('إخفاء الخبر','Hide news'),()=>void hide(x));}
    }
   }
   async function load(){
    if(busy||pending)return false;
-   const g=++generation;owner=false;addButton.hidden=true;
+   const g=++generation;owner=false;addButton.hidden=true;if(manageHost!==host)manageHost.replaceChildren();
    const id=await user();if(g!==generation)return false;
    if(actor!==id){actor=id;rows=[];form.hidden=true;draft=null;speak('');host.replaceChildren()}
    try{

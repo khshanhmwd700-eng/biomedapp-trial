@@ -1,0 +1,96 @@
+/* BIOMEDAPP | Academic edition. Presentation only: no authority, route or data changes.
+   The teaching content comes first; existing contextual actions follow it in the DOM. */
+:root{
+  --academic-navy:#102840;--academic-deep:#091b30;--academic-teal:#086c67;
+  --academic-gold:#c9a76b;--academic-champagne:#f4d99e;--academic-paper:#f3f6fa;
+  --academic-ink:#16334d;--academic-muted:#526b7d;--academic-line:#d5e0e8;
+}
+html[data-theme="dark"],body.dark-mode{
+  --academic-paper:#0a1c30;--academic-ink:#eff7fd;--academic-muted:#b8cad9;--academic-line:#36546c;
+}
+html body header.top-header{border-block-end:2px solid #c9a76b!important;box-shadow:0 3px 14px #0e29471a}
+html body header.top-header .header-inner{padding-block:clamp(10px,1.3vw,17px)!important;gap:12px!important}
+html body header.top-header .brand-title{font-size:clamp(1.05rem,2vw,1.45rem);font-weight:850;line-height:1.55;letter-spacing:0}
+html body header.top-header .brand-sub{font-size:.77rem;line-height:1.5;font-weight:600}
+html body header.top-header :is(.menu-btn,.header-account-btn){border:1px solid #c9a76b!important;border-radius:12px;box-shadow:none!important;min-height:44px}
+html body header.top-header .header-right>div{flex:1;min-width:0;overflow-wrap:normal;word-break:normal}
+html body header.top-header .header-left{min-width:0;align-items:center}
+/* The title never collapses into individual characters; retain wrapped control row on phones. */
+@media(max-width:680px){
+  html body header.top-header .header-inner{grid-template-columns:minmax(0,1fr)!important;gap:8px!important;padding:10px 12px!important}
+  html body header.top-header .header-right{display:flex!important;align-items:center;gap:10px!important;max-width:100%;width:100%!important}
+  html body header.top-header .header-right>div{min-width:0;width:auto}
+  html body header.top-header .brand-title{font-size:clamp(1rem,4.7vw,1.17rem);white-space:normal;word-break:normal;line-height:1.5}
+  html body header.top-header .header-left{width:100%!important;max-width:100%!important;justify-self:stretch;justify-content:flex-end!important;flex-wrap:wrap!important}
+  html body header.top-header .biomed-language{flex:none}
+  html body header.top-header .header-account-btn{min-width:92px}
+}
+/* Royal navy masthead with a restrained metallic edge, generous spacing and ivory type. */
+html body #homeSection>.bioHomeNews:not([hidden]){
+  background:radial-gradient(ellipse at 98% -10%,#286b68 0%,transparent 68%),linear-gradient(125deg,#081b30 0%,#102b48 62%,#143c50 100%);
+  border:1px solid #b89a65;border-radius:24px;padding:clamp(19px,4vw,47px);gap:clamp(14px,2.7vw,28px);
+  box-shadow:0 18px 34px #0b27462a;position:relative;
+}
+html body #homeSection>.bioHomeNews::before{opacity:.23}
+html body #homeSection .bioHomeNewsBrand>small{font-size:.79rem;letter-spacing:.23em;color:var(--academic-champagne);font-weight:750}
+html body #homeSection .bioHomeNewsBrand>h2{font-size:clamp(1.65rem,4.1vw,3rem);line-height:1.46;letter-spacing:0;font-weight:850;margin:.5rem 0 .4rem;color:#fcfdff}
+html body #homeSection .bioHomeNewsBrand>p{font-size:clamp(.94rem,1.6vw,1.12rem);line-height:1.7;color:#c9e8e4}
+html body #homeSection .bioHomeNewsBrand .bioHomeNewsActions{gap:9px;margin-top:20px}
+html body #homeSection .bioHomeNewsBrand .bioHomeNewsActions>button{min-height:49px;border-radius:11px;padding:10px 14px;color:#10243a;background:linear-gradient(135deg,#f9e4b7,#dec18a);border:1px solid #e8cf9b;font-weight:800;box-shadow:0 6px 12px #06152135}
+html body #homeSection .bioHomeNewsBrand .bioHomeNewsActions>button+button{background:#ffffff09;color:#f5fbff;border-color:#86acae;box-shadow:none}
+html body #homeSection .bioHomeNewsFeed{border-color:#a4b9b74d;background:#061b30b0;border-radius:15px;align-self:start;padding:12px 15px}
+html body #homeSection .bioHomeNewsFeed>summary{color:#f5d99e;font-size:1rem}
+html body #homeSection .bioNewsTicker{border-color:#a4b9b74d;background:#091f33;border-radius:10px;padding:5px 10px}
+html body #homeSection .bioNewsTickerPause{border-color:#8ba9ad;min-height:44px}
+/* Purposeful search, section grid and print-like headings. Preserve route availability. */
+html body #homeSection #atlasSearch{margin:4px 0 12px}
+html body #homeSection #atlasSearch input{border:1px solid var(--academic-line);border-radius:16px;box-shadow:0 5px 18px #122c4110;min-height:52px;font-size:16px;padding:12px 16px;color:var(--academic-ink);background:var(--academic-paper)}
+html body #homeSection #bioAtlas{border-radius:22px;border-color:var(--academic-line);box-shadow:0 10px 29px #0e29470f}
+html body #homeSection #bioAtlas>article{background:var(--academic-paper);padding:clamp(13px,3vw,32px);line-height:1.8}
+html body #homeSection #bioAtlas>article>h2{font-size:clamp(1.35rem,2.3vw,2rem);font-weight:850;letter-spacing:0;color:var(--academic-ink);line-height:1.45}
+html body #homeSection #bioAtlas>article .intro{color:var(--academic-muted)}
+html body #homeSection #bioAtlas>article>.bioDashboard{gap:clamp(10px,1.4vw,18px);grid-template-columns:repeat(2,minmax(0,1fr))}
+html body #homeSection #bioAtlas>article>.bioDashboard>.bioShelfLabel{margin:22px 0 2px;padding:0 0 9px;font-size:clamp(1rem,1.7vw,1.3rem);line-height:1.55;letter-spacing:0;border-bottom:1px solid var(--academic-line);color:var(--academic-ink)}
+html body #homeSection #bioAtlas>article>.bioDashboard>.bioShelfLabel::before{background:var(--academic-teal);height:1.15em;width:3px}
+html body #homeSection #bioAtlas>article>.bioDashboard>.bioShelfLabel::after{background:linear-gradient(270deg,#c7a773,transparent)}
+html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard{
+  border-radius:17px;min-height:clamp(174px,20vw,245px);padding:16px;gap:6px;box-shadow:0 7px 19px #0e294725;
+  transition:box-shadow .2s ease,filter .2s ease;isolation:isolate;
+}
+html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard::before{
+  background:linear-gradient(180deg,#071d3150 0%,#091e3108 26%,#0b24475c 45%,#06182de0 75%,#06182dfc 100%);}
+html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard:not(:has(img))::before{
+  background:linear-gradient(140deg,#183c53,#092039 82%);}
+html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard::after{opacity:.68;animation-duration:8s}
+html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard>span{font-size:clamp(1.02rem,1.6vw,1.32rem);line-height:1.45;font-weight:850;color:#fff!important;text-shadow:0 1px 5px #071727}
+html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard>small{font-size:clamp(.78rem,1vw,.94rem);color:#e0eaf2!important;line-height:1.45}
+html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard:is(:hover,:focus-visible){box-shadow:0 9px 24px #0c2e4a42;filter:saturate(1.06)}
+html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard:focus-visible{outline:3px solid #c59c50;outline-offset:3px}
+@media(max-width:620px){
+  html body #homeSection>.bioHomeNews:not([hidden]){border-radius:18px;padding:19px 15px;grid-template-columns:minmax(0,1fr)}
+  html body #homeSection #bioAtlas>article{padding:12px}
+  html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard{min-height:165px;border-radius:13px;padding:11px;gap:4px}
+  html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard[data-shelf-wide]{min-height:175px}
+}
+@media(max-width:350px){html body #homeSection #bioAtlas>article>.bioDashboard{grid-template-columns:minmax(0,1fr)}}
+/* Secondary controls maintain the existing whole-button wave and native disabled states. */
+html body #bioAtlas>article>.tiles:not(.bioDashboard)>button,html body #bioAtlas .bioTools>button{border-radius:13px;line-height:1.55;min-height:52px;box-shadow:0 4px 11px #0f274414}
+html body #bioAtlas .bioTools{padding-block:8px;gap:10px}
+html body #bioAtlas .bioAcademicOwnerTools:not(:has(>button:not([hidden]))){display:none!important}
+html body #bioAtlas .bioAcademicNewsAdmin:not([hidden]){border:1px solid var(--academic-line);border-radius:15px;margin-block:16px 8px;padding:15px;background:var(--mast-sheet);color:var(--academic-ink)}
+html body #bioAtlas .bioAcademicNewsAdmin .bioHomeNewsActions{gap:8px;flex-wrap:wrap}
+html body #bioAtlas .bioAcademicNewsAdmin .bioHomeNewsActions>button{background:#102d50;color:#fff;border:1px solid #b99b63;min-height:44px;min-width:0;white-space:normal}
+html body #bioAtlas .bioAcademicNewsAdmin .bioNewsTickerEditor{color:#f3fbff;background:#0d273b}
+html body #bioAtlas .bioAcademicNewsAdmin .bioNewsTickerEditor h3{color:#f9e0aa!important}
+html body #bioAtlas .bioAcademicNewsAdmin .bioNewsTickerFeedback{color:var(--academic-ink)}
+html body #bioAtlas .bioAcademicNewsRecord{margin-block:10px;padding:10px;border:1px solid var(--academic-line);border-radius:12px}
+html body #bioAtlas .bioAcademicNewsRecord h4{margin:0;overflow-wrap:anywhere}
+html body #bioAtlas .bioHomePermissionMenu{border-color:var(--academic-line);border-radius:15px;padding:clamp(12px,2vw,20px);margin-top:15px}
+/* Attribution intentionally lives only below all right-side menu controls. It is not sticky. */
+html body #drawerBackdrop:is(#drawerBackdrop) .drawer-footer-credit{flex:none;text-align:right;padding:16px 5px 24px;margin-block-start:12px;position:static}
+html body #drawerBackdrop .drawer-footer-credit>span{display:block;font-size:.76rem;line-height:1.65}
+html body #drawerBackdrop .bioUniversityCredit{display:block;font-size:.75rem;line-height:1.65;color:#b9cddd;font-weight:400;margin-block-start:7px;overflow-wrap:normal;word-break:normal}
+html body #drawerBackdrop:is(#drawerBackdrop) #mainRoutes .bioDrawerDisclosure{border-radius:13px}
+html body #drawerBackdrop:is(#drawerBackdrop) #mainRoutes .bioDrawerDisclosure>summary{font-weight:750;line-height:1.5}
+html body #drawerBackdrop:is(#drawerBackdrop) #mainRoutes .bioDrawerBody{gap:6px;padding-block:8px}
+@media(prefers-reduced-motion:reduce){html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard::after{animation:none!important}html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard{transition:none}}

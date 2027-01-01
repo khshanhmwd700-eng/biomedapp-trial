@@ -542,8 +542,8 @@
  for(const b of home.querySelectorAll('.info-box strong'))if(b.textContent.includes('قيد الإنشاء'))b.textContent='شارك في تطوير الموسوعة مع الفريق الطلابي.';
  const q=s=>root.querySelector(s),nav=q('nav'),tiles=q('.tiles'),lesson=q('.lesson');
  const copyPreview=document.createElement('div');
- copyPreview.className='bioSectionEdit';copyPreview.hidden=true;tiles.before(copyPreview);
- const sectionContext=document.createElement('section');sectionContext.className='bioSectionEdit';sectionContext.hidden=true;tiles.before(sectionContext);
+ copyPreview.className='bioSectionEdit';copyPreview.hidden=true;q('article').append(copyPreview);
+ const sectionContext=document.createElement('section');sectionContext.className='bioSectionEdit';sectionContext.hidden=true;q('article').append(sectionContext);
  let copyRows=new Map(),copyOwner=false,copyEpoch=0,copyFallback='';
  const canCopy=i=>Number.isInteger(i)&&i>=0&&i<=14&&i!==1&&i!==10&&i!==11;
  const copyTitle=(i,original)=>{const title=copyRows.get(i)?.title;return i===1&&title==='المستشفى الافتراضي'?'المدينة الطبية':title??original};
@@ -685,6 +685,17 @@
  const newsBody=node(newsArea,'div');newsBody.className='bioHomeNewsItems';
  const bulletinHost=node(newsBody,'div'),legacyNewsHost=node(newsBody,'div');
  const newsActions=node(brandLine,'div');newsActions.className='bioHomeNewsActions';
+ // Keep editorial actions out of the public-facing masthead. The same server-checked
+ // controls and forms remain accessible at the end of the home page.
+ const newsAdminArea=node(q('article'),'section');newsAdminArea.className='bioAcademicNewsAdmin';newsAdminArea.hidden=true;newsAdminArea.dataset.home='false';
+ const newsAdminTitle=node(newsAdminArea,'h3','إدارة الأخبار والمستجدات');newsAdminTitle.className='bioAcademicNewsTitle';
+ const newsManageActions=node(newsAdminArea,'div');newsManageActions.className='bioHomeNewsActions';
+ const bulletinManageHost=node(newsAdminArea,'div'),legacyNewsManageHost=node(newsAdminArea,'div');
+ function syncNewsAdminVisibility(){
+  const active=newsAdminArea.dataset.home==='true'&&Boolean(newsManageActions.querySelector('button:not([hidden])')||bulletinManageHost.childElementCount||legacyNewsManageHost.childElementCount||newsAdminArea.querySelector(':scope > form:not([hidden]),:scope > .bioNewsTickerFeedback:not([hidden])'));
+  if(newsAdminArea.hidden===active)newsAdminArea.hidden=!active;
+ }
+ new MutationObserver(syncNewsAdminVisibility).observe(newsAdminArea,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
  const ticker=node(introHero,'div');ticker.className='bioNewsTicker';ticker.setAttribute('aria-label','شريط أخبار الموسوعة');
  const tickerTag=node(ticker,'span','المستجدات');tickerTag.className='bioNewsTickerTag';tickerTag.setAttribute('aria-hidden','true');
  const tickerViewport=node(ticker,'div');tickerViewport.className='bioNewsTickerViewport';tickerViewport.setAttribute('aria-hidden','true');
@@ -697,11 +708,11 @@
   const label=paused?'استئناف الحركة':'إيقاف الحركة';
   tickerPause.querySelector('span').textContent=label;tickerPause.setAttribute('aria-label',label);tickerPause.setAttribute('aria-pressed',String(paused));tickerPause.title=label
  });tickerPause.className='bioNewsTickerPause';tickerPause.setAttribute('aria-pressed','false');
- const tickerEditor=node(introHero,'form');tickerEditor.className='bioNewsTickerEditor';tickerEditor.hidden=true;
+ const tickerEditor=node(newsAdminArea,'form');tickerEditor.className='bioNewsTickerEditor';tickerEditor.hidden=true;
  const tickerHeading=node(tickerEditor,'h3','نشر خبر في الشريط');
  const tickerText=field(tickerEditor,'نص الشريط','','textarea');tickerText.maxLength=460;tickerText.required=true;
  const tickerSubmit=node(tickerEditor,'button','نشر للزوار والأعضاء');tickerSubmit.type='submit';
- const tickerFeedback=node(introHero,'p');tickerFeedback.className='bioNewsTickerFeedback';tickerFeedback.hidden=true;tickerFeedback.setAttribute('role','status');
+ const tickerFeedback=node(newsAdminArea,'p');tickerFeedback.className='bioNewsTickerFeedback';tickerFeedback.hidden=true;tickerFeedback.setAttribute('role','status');
  let tickerCanEdit=false,tickerRow=null,tickerBase=null,tickerSaving=false,tickerEpoch=0,tickerPending=null;
  let publicTickerKnown=false,publicTickerText=null;
  let tickerStatus='loading';
@@ -736,7 +747,7 @@
  home.prepend(homeWelcome);
  // News is shown only from its real feed. No synthetic fallback announcements.
  function renderHomeNews(feed=[],owner=false,previewFallback=false,authenticated=false){
-  legacyNewsHost.replaceChildren();
+  legacyNewsHost.replaceChildren();legacyNewsManageHost.replaceChildren();
   const now=Date.now();
   const dated=feed.filter(r=>r&&r.state==='published'&&r.kind==='إعلان'&&r.section==='0'
    &&typeof r.title==='string'&&r.title.trim()&&typeof r.updated==='string'
@@ -751,7 +762,7 @@
     const text=record.body.trim();node(item,'p',text.slice(0,360)+(text.length>360?'…':''));
    }
    const authoritative=records.find(x=>x.id===record.id&&x.updated===record.updated&&x.state==='published');
-   if(uid&&rank&&has('0','view')&&authoritative)entry(item,authoritative,true);
+   if(uid&&rank&&has('0','view')&&authoritative){const group=node(legacyNewsManageHost,'section');group.className='bioAcademicNewsRecord';node(group,'h4',record.title);entry(group,authoritative,true);if(!group.querySelector('button,a'))group.remove();}
   }
   // The news list does not write to, mirror, or derive the moving strip.
   displayTicker();
@@ -1037,9 +1048,9 @@
  const assistantTool='./scientific-assistant.html';
  const homeScientificAssistant=button(newsActions,'المساعد العلمي',()=>openAtlasTool(assistantTool),icon(3));
  homeScientificAssistant.id='homeScientificAssistant';
- const newsOwner=button(newsActions,'إضافة خبر',()=>{});
+ const newsOwner=button(newsManageActions,'إضافة خبر',()=>{});
  newsOwner.hidden=true;
- const bulletinModule=typeof sbClient!=='undefined'&&sbClient&&window.BiomedHomeBulletins?.create({client:sbClient,host:bulletinHost,editorHost:introHero,addButton:newsOwner,feed:newsArea,closeTicker:()=>{if(!tickerSaving&&!tickerPending){tickerEditor.hidden=true;tickerBase=null;tickerNotice('')}}});
+ const bulletinModule=typeof sbClient!=='undefined'&&sbClient&&window.BiomedHomeBulletins?.create({client:sbClient,host:bulletinHost,editorHost:newsAdminArea,manageHost:bulletinManageHost,addButton:newsOwner,feed:newsArea,closeTicker:()=>{if(!tickerSaving&&!tickerPending){tickerEditor.hidden=true;tickerBase=null;tickerNotice('')}}});
  async function openVerifiedBulletin(){
   if(view!=='0')await navigateSection(0);
   if(view==='0')await bulletinModule?.open();
@@ -1061,7 +1072,7 @@
   tickerNotice(tickerPending?'الحفظ السابق غير مؤكّد. تحقّق من ظهوره قبل إعادة النشر.':'');
   tickerEditor.hidden=false;syncTickerControls();(tickerPending?tickerRecheck:tickerText).focus();
  }
- const tickerCreate=button(newsActions,'تحرير شريط المستجدات',()=>void openVerifiedTicker());
+ const tickerCreate=button(newsManageActions,'تحرير شريط المستجدات',()=>void openVerifiedTicker());
  const tickerRecheck=button(tickerEditor,'تحقّق من ظهور النص',()=>void verifyTicker());
  tickerRecheck.hidden=true;
  const tickerCancel=button(tickerEditor,'إلغاء',()=>{if(!tickerSaving){tickerEditor.hidden=true;tickerBase=null;tickerNotice('')}});
@@ -1517,8 +1528,8 @@
   const drawerLabels=[
    ['science','الموسوعة العلمية'],['training','التدريب والمحاكاة'],
    ['universities','شبكة الجامعات'],['student','حقيبة الطالب'],
-   ['account','الحساب والإعدادات'],['admin','إدارة الموسوعة'],
-   ['preview','القراءة والأدوات المحلية']
+   ['account','الحساب والإعدادات'],['preview','القراءة والأدوات المحلية'],
+   ['admin','إدارة الموسوعة']
   ];
   const routeGroup=i=>[1,2,13].includes(i)?'training':[6,7,11].includes(i)?'universities':[5,4,8].includes(i)?'student':i===10?'admin':'science';
   const legacyGroup=(el,source)=>{
@@ -1583,7 +1594,7 @@
    // Owner button is shown only when the original server-backed entry is visible.
    if(typeof ownerConsoleButton!=='undefined'&&!ownerConsoleButton.hidden){
     const copy=button(drawerGroups.get('admin').body,'لوحة تحكم المالك',()=>{window.closeBox('drawerBackdrop');ownerConsoleButton.click()});
-    copy.dataset.drawerRouteCopy='';
+    copy.dataset.drawerRouteCopy='';copy.dataset.ownerConsoleCopy='';
    }
    updateDrawerVisibility();
   };
@@ -2383,7 +2394,7 @@
   const backwardLabel='العودة إلى '+titles[lastAtlasParent(i)];
   setBackLabel(sectionBack,backwardLabel);
   sectionBack.dataset.parentLabel=backwardLabel;
-  introHero.hidden=i!==0;homeWelcome.hidden=i!==0||remembered(homeWelcomeKey);tiles.classList.toggle('bioDashboard',i===0);
+  introHero.hidden=i!==0;newsAdminArea.dataset.home=String(i===0);syncNewsAdminVisibility();homeWelcome.hidden=i!==0||remembered(homeWelcomeKey);tiles.classList.toggle('bioDashboard',i===0);
   tiles.classList.toggle('bioIllustratedCatalogue',i===12);setSectionArt(i);
   if(archiveBack)archiveBack.hidden=true;
   q('.intro').textContent=i===11?'':descriptions[i];view=String(i);refreshLayoutControl();mount();if(i===11||i===ARCHIVE_ROUTE){resetCopyPanel(i);return;}
@@ -2739,7 +2750,7 @@
   if(!has(row.id,"view"))return;
   clearAtlasLocation();page(0);
   copyPreview.hidden=true;copyPreview.replaceChildren();
-  sectionBack.hidden=false;introHero.hidden=true;homeWelcome.hidden=true;tiles.classList.remove('bioDashboard');tiles.replaceChildren();view=row.id;q('h2').textContent=row.title;q('.intro').textContent=row.body;q('h2').setAttribute('data-no-ui-translation','');q('.intro').setAttribute('data-no-ui-translation','');
+  sectionBack.hidden=false;introHero.hidden=true;newsAdminArea.dataset.home='false';syncNewsAdminVisibility();homeWelcome.hidden=true;tiles.classList.remove('bioDashboard');tiles.replaceChildren();view=row.id;q('h2').textContent=row.title;q('.intro').textContent=row.body;q('h2').setAttribute('data-no-ui-translation','');q('.intro').setAttribute('data-no-ui-translation','');
   links.concat(extras).forEach(b=>b.setAttribute('aria-current',String(b.title===row.title)));mount();
   if(row.meta.availability&&row.meta.availability!=='متاح'&&rank!=='owner'){area.replaceChildren();node(area,'p',row.meta.availability)}
  }
@@ -3214,7 +3225,7 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
    await refresh();return {status:'confirmed'};
   }catch{return {status:'uncertain'};}finally{busy=false;}
  };
- // Contextual controls stay above the section's long cards. All mutations retain
+ // Contextual controls follow the section's educational content. All mutations retain
  // their existing server RPC/review rules; the UI rechecks live actor and rights.
  window.biomedAtlasArchiveEditActions=function(container,deptKey,itemId,item){
   if(!container||!item||!activeArchive()||!safeRouteKey(deptKey)||!safeRouteKey(String(itemId))||String(item.id)!==String(itemId))return;
@@ -3385,7 +3396,7 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
   }
   if(config){q('.intro').textContent=config.body;q('.intro').toggleAttribute('data-no-ui-translation',config.body!==descriptions[i]);fileLink(area,config.meta)}
   const bar=node(area,'div');bar.className='tiles';const panel=node(area,'div');
-  // Section management/addition now surface in the contextual header.
+  // Section management/addition surface in the contextual controls below the learning content.
   // Archive recommendations appear in the contextual toolbar under actual rights.
   if(i===3&&rank==='owner'&&uid){
    const owner=uid,currentView=revision,currentSession=generation;
@@ -3458,9 +3469,11 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
  }
 const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='rtl';welcome.setAttribute('aria-labelledby','bioWelcomeTitle');
  const tools=document.createElement('div');tools.className='bioTools';tools.setAttribute('role','group');tools.setAttribute('aria-label','اختصارات الموسوعة');q('article').append(tools);
- const ownerConsoleButton=button(tools,'لوحة تحكم المالك',openOwnerConsole,icon(10));ownerConsoleButton.hidden=true;
+ const ownerTools=node(q('article'),'div');ownerTools.className='bioTools bioAcademicOwnerTools';ownerTools.hidden=true;
+ const ownerConsoleButton=button(ownerTools,'لوحة تحكم المالك',openOwnerConsole,icon(10));ownerConsoleButton.hidden=true;
  function refreshOwnerConsole(){
-  ownerConsoleButton.hidden=!sbClient||!(copyOwner||homeLayoutEditable||tickerCanEdit);
+  ownerConsoleButton.hidden=!sbClient||!(copyOwner||homeLayoutEditable||tickerCanEdit);ownerTools.hidden=ownerConsoleButton.hidden;
+  if(ownerConsoleButton.hidden)document.querySelector('[data-owner-console-copy]')?.remove();
  }
  async function openOwnerConsole(){
   if(!sbClient||!(copyOwner||homeLayoutEditable||tickerCanEdit)||ownerConsoleButton.disabled)return;
@@ -3781,6 +3794,8 @@ const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='
   button(actions,'إغلاق',()=>welcome.close());
   if(who&&role){await refreshAccountAlerts();if(same()){render();countAlerts();}}
  },shortcutIcon.alerts);
+ // Public learning/navigation first; administrative and role-specific tools last.
+ q('article').append(tools,copyPreview,sectionContext,newsAdminArea,ownerTools,homeLayoutPanel);
  setInterval(()=>{if(!document.hidden){if(uid&&rank)void refreshAccountAlerts().then(()=>countAlerts());else countAlerts();}},60000);
 
  async function restoreAtlasLocation(params){
@@ -3866,7 +3881,7 @@ const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='
     if(['SIGNED_OUT','SIGNED_IN','USER_UPDATED','MFA_CHALLENGE_VERIFIED'].includes(event)){bulletinModule?.wipe();tickerRow=null;publicTickerKnown=false;publicTickerText=null;tickerStatus='loading';}
     copyEpoch++;homeLayoutEpoch++;tickerEpoch++;
     resetCopyCapability();homeLayoutEditable=false;refreshLayoutControl();tickerCanEdit=false;tickerPending=null;tickerBase=null;
-    tickerEditor.hidden=true;tickerText.value='';displayTicker();refreshOwnerConsole();
+    tickerEditor.hidden=true;tickerText.value='';tickerNotice('');displayTicker();refreshOwnerConsole();
     setTimeout(()=>{void loadSectionCopy();void loadHomeLayout();void refreshTicker();void bulletinModule?.load();},0);
    });
   }

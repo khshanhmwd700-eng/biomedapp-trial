@@ -13,10 +13,10 @@
   <script defer src="./js/branch-practice.js?v=195"></script>
   <script defer src="./js/research-library.js?v=382-audit"></script>
   <script defer src="./js/calculator-history.js?v=55"></script>
-  <script defer src="./js/biomed-language.js?v=382-audit"></script>
+  <script defer src="./js/biomed-language.js?v=384-academic"></script>
   <script defer src="./js/atlas-device-content-en.js?v=164"></script>
-  <script defer src="./js/home-bulletins.js?v=370-audit"></script>
-  <script defer id="atlasMainScript" src="./js/atlas.js?v=382-audit"></script>
+  <script defer src="./js/home-bulletins.js?v=384-academic"></script>
+  <script defer id="atlasMainScript" src="./js/atlas.js?v=384-academic"></script>
   <style id="biomed-skip-content-css">
     #biomedSkipLink:not(:focus){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
     #biomedSkipLink:focus{position:fixed;inset-block-start:.5rem;inset-inline-start:.5rem;z-index:45;display:flex;align-items:center;justify-content:center;gap:.45rem;flex-wrap:wrap;max-width:calc(100vw - 1rem);min-height:44px;padding:.4rem .75rem;border-radius:.5rem;background:#10243a;color:#fff;outline:3px solid #f3c777;text-decoration:underline}
@@ -296,6 +296,7 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
  .biomed-language button{padding-inline:.32rem}
 }
 </style>
+<link rel="stylesheet" href="./css/academic-interface.css?v=384-academic">
 <style>.bio-context-actions{padding:10px;margin:10px 0;border:1px solid #b9ced5;border-radius:12px;background:#edf5f5;color:#102d50}.bio-context-actions:empty{display:none}.bio-context-actions .tiles{display:flex;flex-wrap:wrap;gap:8px}.bio-context-actions button{min-height:42px;white-space:normal}.bio-context-actions output{display:block}</style></head>
 <body><a id="biomedSkipLink" href="#biomedMainContent" onclick="if([...document.querySelectorAll('.modal-backdrop.open,.drawer-backdrop.open,dialog[open]')].some(x=>x.getClientRects().length&amp;&amp;getComputedStyle(x).visibility!=='hidden'))return false;const main=document.getElementById('biomedMainContent');if(!main)return true;main.focus({preventScroll:true});main.scrollIntoView({block:'start',behavior:'instant'});return false"><span lang="ar">انتقل إلى المحتوى الرئيسي</span><span aria-hidden="true">·</span><span lang="en" dir="ltr">Skip to main content</span></a>
   <!-- واجهة الانضمام للفريق للزوار غير المسجلين مع زر تخطي -->
@@ -337,7 +338,6 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
             <button type="button" data-biomed-lang="en" lang="en" aria-pressed="false">English</button>
           </div>
           <a href="./account.html" class="themed-btn header-account-btn" aria-label="الحساب والملف الشخصي"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M3 22v-2a9 7 0 0 1 18 0v2"/></svg>الحساب</a>
-          <a id="owner-member-shortcut" class="themed-btn" href="./account.html?members=1#owner-tools" hidden>إدارة أعضاء الموسوعة</a>
           <span id="headerUniBadge" class="emblem-badge" style="display:none;"><span class="emblem-dot"></span><span id="headerUniText"></span></span>
           <span id="headerCollegeBadge" class="emblem-badge" style="display:none;"><span class="emblem-dot"></span><span id="headerCollegeText"></span></span>
         </div>
@@ -1197,6 +1197,7 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
         </section>
         <section class="drawer-group" data-drawer-group="management" aria-labelledby="drawerGroup-management">
           <h2 class="drawer-group-title" id="drawerGroup-management">الفريق والإدارة</h2>
+          <a id="owner-member-shortcut" class="themed-btn" href="./account.html?members=1#owner-tools" hidden>إدارة أعضاء الموسوعة</a>
           <button type="button" class="themed-btn atlas-routed" hidden onclick="openTeamHub()">لوحة إدارة الفريق والحسابات</button>
           <span id="drawerPendingCount" hidden>0</span>
           <span id="homePendingCount" hidden>0</span>
@@ -1209,7 +1210,8 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
         </section>
       </div>
       <div class="drawer-footer-credit">
-        موسوعة الطب الحياتي — منصة علمية وتعاونية
+        <span>موسوعة الطب الحياتي — منصة علمية وتعاونية</span>
+        <small class="bioUniversityCredit">تم تطوير الموسوعة من قبل طلبة جامعة الشطرة</small>
       </div>
     </aside>
   </div>

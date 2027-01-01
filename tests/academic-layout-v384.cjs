@@ -1,0 +1,37 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const dir=path.join(__dirname,'../docs'),read=p=>fs.readFileSync(path.join(dir,p),'utf8');
+const html=read('index.html'),atlas=read('js/atlas.js'),css=read('css/academic-interface.css'),language=read('js/biomed-language.js');
+assert.equal((html.match(/تم تطوير الموسوعة من قبل طلبة جامعة الشطرة/g)||[]).length,1);
+assert(html.indexOf('id="owner-member-shortcut"')>html.indexOf('data-drawer-group="management"'));
+assert(html.indexOf('bioUniversityCredit')>html.indexOf('id="owner-member-shortcut"'));
+assert(!html.match(/<header[\s\S]*?<\/header>/)[0].includes('owner-member-shortcut'));
+assert.match(html,/id="owner-member-shortcut"[^>]+\bhidden\b/);
+assert.match(atlas,/q\('article'\)\.append\(tools,copyPreview,sectionContext,newsAdminArea,ownerTools,homeLayoutPanel\)/);
+assert.match(atlas,/newsOwner=button\(newsManageActions/);assert.match(atlas,/tickerCreate=button\(newsManageActions/);
+assert.match(atlas,/\['preview','القراءة والأدوات المحلية'\],\s*\['admin','إدارة الموسوعة'\]/);
+assert.match(atlas,/if\(!uid\|\|!rank\|\|!rights\['0'\]\|\|!has\('0','view'\)\)return/);
+assert.match(atlas,/sbClient\.rpc\('bio_rights',\{sections:\[scope\]\}\)/);
+assert.match(css,/\.bioUniversityCredit\{display:block;font-size:\.75rem/);
+assert.match(css,/\.drawer-footer-credit\{[^}]*position:static/);
+assert.match(css,/prefers-reduced-motion:reduce/);
+assert.match(language,/Developed by students of Al-Shatrah University/);
+class Element{constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.hidden=false;this.listeners={};this.attributes={};this.textContent='';this.value='';}append(...children){this.children.push(...children)}replaceChildren(){this.children=[]}addEventListener(e,fn){this.listeners[e]=fn}setAttribute(k,v){this.attributes[k]=v}focus(){this.focused=true}}
+const el=t=>new Element(t),document={documentElement:{lang:'ar'},createElement:el};
+const context={window:{},document,URLSearchParams,location:{search:''},Intl,Date,crypto:require('node:crypto').webcrypto,confirm:()=>false};
+vm.runInNewContext(read('js/home-bulletins.js'),context);
+const item={id:'11111111-1111-4111-8111-111111111111',revision:1,title:'خبر تجريبي',body:'محتوى تدريبي',published_public:true,updated_at:'2026-12-24T00:00:00Z'};
+const id='22222222-2222-4222-8222-222222222222';let actor=null,isOwner=false,failure=false,calls=[];
+const client={auth:{getUser:async()=>({data:{user:actor?{id:actor}:null}})},rpc:async(name,args)=>{calls.push({name,op:args?.cmd?.op});if(failure)return{error:{}};if(args?.cmd?.op==='owner')return{data:{owner:isOwner}};return{data:{items:[item]}}}};
+const host=el('div'),editorHost=el('section'),manageHost=el('div'),addButton=el('button'),feed=el('details');
+const api=context.window.BiomedHomeBulletins.create({client,host,editorHost,manageHost,addButton,feed});
+const flatten=e=>[e,...e.children.flatMap(flatten)];const buttons=e=>flatten(e).filter(x=>x.tagName==='BUTTON');
+(async()=>{
+ await api.load();assert.equal(addButton.hidden,true);assert.equal(buttons(host).length,0);assert.equal(manageHost.children.length,0);assert(flatten(host).some(x=>x.textContent===item.title));
+ actor=id;isOwner=true;await api.load();assert.equal(addButton.hidden,false);assert.equal(buttons(host).length,0);assert.equal(buttons(manageHost).length,2);assert(flatten(manageHost).some(x=>x.textContent===item.title));
+ await api.open(item);assert(editorHost.children.some(x=>x.tagName==='FORM'&&!x.hidden));assert.equal(feed.open,true);assert.equal(calls.filter(x=>['publish','hide'].includes(x.op)).length,0);
+ api.wipe();assert.equal(manageHost.children.length,0);assert.equal(addButton.hidden,true);assert(editorHost.children.every(x=>x.hidden));
+ await api.load();assert.equal(buttons(manageHost).length,2);actor=null;isOwner=false;await api.load();assert.equal(buttons(manageHost).length,0);assert.equal(addButton.hidden,true);assert.equal(buttons(host).length,0);
+ actor=id;isOwner=true;await api.load();failure=true;await api.load();assert.equal(buttons(manageHost).length,0);assert.equal(addButton.hidden,true);assert.equal(buttons(host).length,0);
+ console.log('PASS: footer and actual document order; owner controls only at bottom; guest/member/switch/failure visibility; no unauthorized news mutation; reduced motion and responsive CSS.');
+})().catch(err=>{console.error(err);process.exitCode=1});

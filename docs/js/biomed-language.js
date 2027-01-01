@@ -103,7 +103,9 @@
     "المراجعة والاعتماد (":"Review and Approval (","+ قسم جديد":"+ New Section","إدارة الأقسام":"Manage Sections",
     "+ جهاز / موضوع":"+ Device or Topic","سجل نشاطات الفريق":"Team Activity Log",
     "إرسال إشعار عام للأعضاء":"Send a Member Announcement","النسخ الاحتياطي وإعدادات GitHub":"Backups and GitHub Settings",
-    "موسوعة الطب الحياتي — منصة علمية وتعاونية":"Biomedical Engineering Encyclopedia — a collaborative learning platform"
+    "موسوعة الطب الحياتي — منصة علمية وتعاونية":"Biomedical Engineering Encyclopedia — a collaborative learning platform",
+    "تم تطوير الموسوعة من قبل طلبة جامعة الشطرة":"Developed by students of Al-Shatrah University",
+    "إدارة الأخبار والمستجدات":"News and updates administration"
   }));
   for(const [ar,en] of [
     ["كتب ومصادر إضافية","Additional Books and Resources"],["دوري الجامعات السابق","Past University League"],
@@ -816,7 +818,7 @@
   const targets = [
     "title", "#bioWelcome", ".top-header :is(.brand-title,.brand-sub,.menu-btn,.header-account-btn)",
     "#atlasBoot :is(h2,p,button,a)", "#drawerBackdrop :is(.drawer-head,.drawer-items,.drawer-footer-credit,#mainRoutes)",
-    ".bioHomeWelcome", ".bioHomeNewsBrand", ".bioHomeNewsFeed > summary", ".bioNewsTickerTag", ".bioNewsTickerPause", ".bioNewsTickerEditor", ".bioNewsTickerFeedback",
+    ".bioHomeWelcome", ".bioHomeNewsBrand", ".bioAcademicNewsAdmin", ".bioHomeNewsFeed > summary", ".bioNewsTickerTag", ".bioNewsTickerPause", ".bioNewsTickerEditor", ".bioNewsTickerFeedback",
     ".bioTools", "#bioAtlas .ownerPanel :is(h3,small,button,summary,label,output)", "#bioAtlas [data-biomed-mfa-ui]", "#bioAtlas > nav", "#bioAtlas > article > :is(h2,.intro,.bioAtlasBack,.toolFind,small)",
     "#bioAtlas :is(.bioShelfLabel,.bioShelfLead,.bioSectionNotice,[data-city-group],[data-ward-exercise])", "#bioAtlas .bioHomeCard", "#bioAtlas .tiles > button",
     "#bioAtlas article .tiles > [data-classroom-access]", "#bioAtlas .studio > [data-classroom-access]", "#bioAtlas #bio-account-study-scope", "#bioAtlas .studio > .bioConnectivityNotice", "#atlasSearch > input", "#atlasSearch > div > button",
