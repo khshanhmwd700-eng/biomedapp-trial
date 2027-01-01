@@ -677,7 +677,7 @@
  const introHero=document.createElement('section');
  introHero.className='bioHomeNews';introHero.setAttribute('aria-labelledby','bioHeroTitle');introHero.hidden=true;
  const brandLine=node(introHero,'div');brandLine.className='bioHomeNewsBrand';
- node(brandLine,'small','BIOMEDAPP');
+ const brandWordmark=node(brandLine,'small');brandWordmark.className='bioRoyalWordmark';brandWordmark.setAttribute('aria-label','BIOMEDAPP');node(brandWordmark,'span','BIOMED');node(brandWordmark,'span','APP');
  const brandTitle=node(brandLine,'h2','موسوعة الطب الحياتي');brandTitle.id='bioHeroTitle';
  node(brandLine,'p','العلم، التقنية، الحياة');
  const newsArea=node(introHero,'details');newsArea.className='bioHomeNewsFeed';
@@ -1155,13 +1155,18 @@
  function renderDashboard(){
   tiles.replaceChildren();
   // The owner's stored order and group membership are retained; only the presentation changes.
-  for(const [group,ids] of viewHomeLayout()){
+  const arranged=window.BiomedToolVisuals?.homeGrid(viewHomeLayout(),homeDefault)||viewHomeLayout();
+  for(const [group,ids] of arranged){
    const set=navSets.find(g=>g.key===group);
    if(!set)continue;
-   const available=ids.filter(i=>i==='lab3d'?readable(2):readable(Number(i)));
+   const available=ids.filter(i=>i==='lab3d'?readable(2):i==='league'?readable(6):readable(Number(i)));
    if(!available.length)continue;
    const h=node(tiles,'h3',set.label);h.className='bioShelfLabel';h.tabIndex=-1;h.dataset.shelf=set.key;
    for(const id of available){
+    if(id==='league'){
+     const b=button(tiles,'دوري الجامعات',()=>{if(readable(6))openAtlasTool('./university-league.html')});
+     b.prepend(artImage('./assets/section-covers/v77/university-league.svg','bioLeagueCover'));b.dataset.homeRoute='league';b.dataset.shelf=set.key;b.classList.add('bioHomeCard','bioLeagueCard');node(b,'small','المنافسات الشهرية وترتيب المواسم');continue;
+    }
     if(id==='lab3d'){
      const b=button(tiles,'النمذجة ثلاثية الأبعاد',()=>openAtlasTool('./lab3d.html'));
      b.prepend(previewCover(sectionCovers.lab3d));b.dataset.homeRoute='lab3d';b.dataset.shelf=set.key;b.classList.add('bioHomeCard');node(b,'small','مجسّمات وتجارب تفاعلية');continue;

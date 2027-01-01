@@ -56,10 +56,16 @@
  const fallback={1:'hospital',2:'scope',3:'book',4:'quiz',5:'bag',6:'university',7:'folder',8:'bag',9:'people',11:'calendar',12:'pulse',13:'joint',14:'book'};
  function profile(label,view){const m=items.find(r=>r[0].test(String(label||'')));return m?{icon:m[1],tone:m[2],ar:m[3],en:m[4]}:{icon:fallback[view]||'folder',tone:'neutral',ar:'',en:''};}
  function icon(key){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="'+(paths[key]||paths.folder)+'"/></svg>';}
+ // The owner-configured order is never overwritten. Only the canonical default gets the new 3-row presentation.
+ function homeGrid(layout,canonical){
+  const source=Array.isArray(layout)?layout:canonical;
+  if(JSON.stringify(source)===JSON.stringify(canonical))return [['knowledge',['14','12','1','2']],['practice',['13','lab3d','3','11']],['community',['6','league','7','5']]];
+  return source.map(([key,ids])=>[key,ids.flatMap(id=>String(id)==='6'?[id,'league']:[id])]);
+ }
  const decorated=new Set();
  function apply(button,label,view){const p=profile(label,view);button.dataset.toolVisual=p.icon;button.dataset.toolTone=p.tone;button.classList.add('bioSemanticTool');
   if(p.ar&&Number(view)!==1){const small=document.createElement('small');small.className='bioSemanticHint';small.setAttribute('data-no-ui-translation','');small.setAttribute('aria-hidden','true');small.textContent=document.documentElement.lang.startsWith('en')?p.en:p.ar;button.append(small);decorated.add({button,small,p});}return button;
  }
  if(typeof window!=='undefined')window.addEventListener('biomed-language-change',()=>{for(const r of decorated){if(!r.button.isConnected){decorated.delete(r);continue}r.small.textContent=document.documentElement.lang.startsWith('en')?r.p.en:r.p.ar;}});
- root.BiomedToolVisuals={profile,icon,apply};if(typeof module!=='undefined'&&module.exports)module.exports=root.BiomedToolVisuals;
+ root.BiomedToolVisuals={profile,icon,apply,homeGrid};if(typeof module!=='undefined'&&module.exports)module.exports=root.BiomedToolVisuals;
 })(typeof window!=='undefined'?window:globalThis);
