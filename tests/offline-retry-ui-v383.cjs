@@ -5,7 +5,7 @@ class Element{constructor(){this.value='';this.children=[];this.listeners={};thi
 const nodes=new Map();const doc={documentElement:{},createElement:()=>new Element(),getElementById:id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id)}};
 let groups=Object.fromEntries(Object.keys(manifest.groups).map(x=>[x,x!=='beam-bending-lab.html']));let calls=[],fail=false;
 class MessageChannel{constructor(){this.port1={close(){}};this.port2={reply:data=>this.port1.onmessage({data})}}}
-const controller={postMessage:(data,[port])=>{calls.push(data.type);queueMicrotask(()=>{if(data.type==='PUBLIC_OFFLINE_RETRY_V1'&&!fail)groups=Object.fromEntries(Object.keys(groups).map(x=>[x,true]));port.reply({type:data.type,reader:true,groups:{...groups},photos:21,totalPhotos:21})})}};
+const controller={postMessage:(data,[port])=>{calls.push(data.type);queueMicrotask(()=>{if(data.type==='PUBLIC_OFFLINE_RETRY_V1'&&!fail)groups=Object.fromEntries(Object.keys(groups).map(x=>[x,true]));port.reply({type:data.type,reader:true,groups:{...groups},photos:21,totalPhotos:21,version:'biomed-encyclopedia-v383r2-public-education'})})}};
 const listeners={},navigator={onLine:true,serviceWorker:{controller,addEventListener:(n,f)=>listeners[n]=f}};const window={addEventListener:(n,f)=>listeners[n]=f};
 vm.runInNewContext(source,{document:doc,window,navigator,location:{search:''},URLSearchParams,MessageChannel,setTimeout,clearTimeout,console});
 const tick=()=>new Promise(resolve=>setImmediate(resolve));

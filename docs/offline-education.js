@@ -1,4 +1,4 @@
-(()=>{'use strict';const e=id=>document.getElementById(id),el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=String(text);return n};let en=new URLSearchParams(location.search).get('bioLang')==='en';let offlineStatus=null,checking=false,statusRequest=0,retrying=false,retryNotice=null;
+(()=>{'use strict';const e=id=>document.getElementById(id),el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=String(text);return n};let en=new URLSearchParams(location.search).get('bioLang')==='en';let offlineStatus=null,checking=false,statusRequest=0,retrying=false,retryNotice=null;const CURRENT_OFFLINE_VERSION="biomed-encyclopedia-v383r2-public-education";
 const names={devices:['الأجهزة الطبية','Medical devices'],imaging:['التصوير الطبي','Medical imaging'],prosthetics:['الأطراف الصناعية والمساند','Prosthetics'],electronics:['الإلكترونيات الطبية','Medical electronics'],biosignals:['الإشارات الحيوية','Biosignals'],imgproc:['معالجة الصور','Image processing'],labequip:['معدات المختبرات','Laboratory equipment'],clinical:['الهندسة السريرية','Clinical engineering'],biomaterials:['المواد الحيوية','Biomaterials'],biomechanics:['الميكانيك الحيوي','Biomechanics'],informatics:['المعلوماتية الطبية','Medical informatics'],robotics:['الروبوتات الطبية','Medical robotics'],orthotics:['الأجهزة التقويمية','Orthotics'],rehab:['هندسة التأهيل','Rehabilitation engineering'],dictionary:['القاموس','Glossary']};
 const labs=[['scientific-assistant.html','المساعد العلمي المحلي','Local scientific assistant'],['beam-bending-lab.html','انحناء العارضة','Beam bending'],['common-mode-noise-lab.html','الضوضاء المشتركة','Common-mode noise'],['prosthetics-joint-lab.html','المفصل الصناعي','Prosthetic joint'],['prosthetics-load-balance-lab.html','توزيع الحمل','Load balance'],['prosthetics-fixture-check.html','التحقق من التركيب','Fixture check'],['quantizer-range-lab.html','الكمّ والمدى','Quantization'],['sampling-twins-lab.html','أخذ العينات','Sampling'],['sensor-calibration-lab.html','معايرة الحساسات','Calibration'],['signal-transients-lab.html','الإشارات العابرة','Signal transients']];
 const t=(a,b)=>en?b:a,clean=x=>typeof x==='string'?x:'',key=s=>clean(s).normalize('NFKC').toLowerCase().replace(/[ـ\u064b-\u065f]/g,'');
@@ -12,17 +12,19 @@ function renderLabStatus(){
  const status=e('offline-status'),links=e('lab-links');links.replaceChildren();
  const groups=offlineStatus?.groups;
  const retry=e('retry-download');
- const incomplete=!offlineStatus?.reader||!labs.every(([url])=>groups?.[url]===true)||offlineStatus.photos!==offlineStatus.totalPhotos;
+ const support=typeof navigator.serviceWorker?.register==='function',controller=navigator.serviceWorker?.controller;
+ const needsSetup=!controller||offlineStatus?.version!==CURRENT_OFFLINE_VERSION;
+ const incomplete=needsSetup||!offlineStatus?.reader||!labs.every(([url])=>groups?.[url]===true)||offlineStatus.photos!==offlineStatus.totalPhotos;
  if(!retrying&&!checking&&retryNotice==='complete'&&incomplete)retryNotice='error';
- retry.hidden=!(retrying||(!checking&&incomplete&&navigator.serviceWorker?.controller));
+ retry.hidden=!(retrying||(!checking&&incomplete&&(support||controller)));
  retry.disabled=retrying||checking||navigator.onLine===false;
- retry.textContent=retrying?t('جارٍ إكمال التنزيل…','Completing downloads…'):t('إكمال تنزيل المختبرات','Complete lab downloads');
- e('retry-status').textContent=retrying?t('يُعاد تنزيل الملفات العامة الناقصة فقط. قد يحتاج ذلك بعض الوقت.','Downloading only missing public files. This may take a moment.'):retryNotice==='complete'?t('اكتمل حفظ الملفات التعليمية.','Educational files are saved.'):retryNotice==='partial'?t('ما زالت بعض الملفات ناقصة. حاول مجدداً عندما يكون الاتصال أفضل.','Some files are still missing. Retry when your connection improves.'):retryNotice==='error'?t('تعذّر تأكيد إكمال التنزيل. تحقق من الاتصال ثم حاول مجدداً.','Could not confirm download completion. Check your connection and retry.'):'';
+ retry.textContent=retrying?t('جارٍ إكمال التنزيل…','Completing downloads…'):(!controller?t('تهيئة الحفظ بلا إنترنت','Set up offline downloads'):needsSetup?t('تحديث الحفظ بلا إنترنت','Update offline downloads'):t('إكمال تنزيل المختبرات','Complete lab downloads'));
+ e('retry-status').textContent=retrying?t('جارٍ تجهيز الملفات التعليمية العامة. قد يحتاج ذلك بعض الوقت.','Preparing public educational files. This may take a moment.'):retryNotice==='complete'?t('اكتمل حفظ الملفات التعليمية.','Educational files are saved.'):retryNotice==='partial'?t('ما زالت بعض الملفات ناقصة. حاول مجدداً عندما يكون الاتصال أفضل.','Some files are still missing. Retry when your connection improves.'):retryNotice==='error'?t('تعذّر تأكيد إكمال التنزيل. تحقق من الاتصال ثم حاول مجدداً.','Could not confirm download completion. Check your connection and retry.'):'';
  if(checking)status.textContent=t('جارٍ التحقق من الملفات المحفوظة…','Checking downloaded files…');
- else if(!offlineStatus)status.textContent=t('لم يتأكد اكتمال الحفظ على هذا المتصفح. افتح الموسوعة باتصال ثم أعد التحقق.','Offline download has not been verified in this browser. Open the encyclopedia online and check again.');
+ else if(!offlineStatus)status.textContent=t('لم يتأكد اكتمال الحفظ على هذا المتصفح. عند توفر الاتصال اضغط تهيئة الحفظ.','Offline storage has not been verified. When online, select Set up offline downloads.');
  else{
   const n=labs.filter(([url])=>groups[url]===true).length;
-  status.textContent=(offlineStatus.reader?t('مواد القراءة الأساسية محفوظة.','Core reader files are saved.'):t('ملفات القراءة الأساسية غير مكتملة.','Core reader files are incomplete.'))+' '+t('المختبرات المحفوظة: ','Saved labs: ')+n+'/'+labs.length+' · '+t('الصور الاختيارية: ','Optional images: ')+offlineStatus.photos+'/'+offlineStatus.totalPhotos;
+  status.textContent=(offlineStatus.reader?t('مواد القراءة الأساسية محفوظة.','Core reader files are saved.'):t('ملفات القراءة الأساسية غير مكتملة.','Core reader files are incomplete.'))+' '+t('المختبرات المحفوظة: ','Saved labs: ')+n+'/'+labs.length+' · '+t('الصور الاختيارية: ','Optional images: ')+offlineStatus.photos+'/'+offlineStatus.totalPhotos+(needsSetup?t(' · يمكنك تحديث الحفظ مع بقاء النسخة المحفوظة حتى يكتمل التحديث.',' · You can update downloads; previously saved files remain until the update completes.'):'');
  }
  for(const [url,ar,eng]of labs){
   const saved=groups?.[url]===true;
@@ -40,13 +42,46 @@ function workerRequest(controller,type,timeout){return new Promise((resolve,reje
  channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve(event.data)};
  try{controller.postMessage({type},[channel.port2]);}catch(err){clearTimeout(timer);channel.port1.close();reject(err);}
 });}
+// Wait only for an activated controller, never infer readiness from registration alone.
+function waitForController(previous,registration){
+ const sw=navigator.serviceWorker;
+ return new Promise((resolve,reject)=>{
+  let watched=null;const done=(error,controller)=>{clearTimeout(timer);sw.removeEventListener('controllerchange',check);registration.removeEventListener('updatefound',check);watched?.removeEventListener('statechange',check);error?reject(error):resolve(controller)};
+  function check(){
+   const current=sw.controller;
+   if(current&&current!==previous){done(null,current);return;}
+   if(watched?.state==='redundant'){done(Error('Offline update not installed'));return;}
+   const candidate=registration.installing||registration.waiting||registration.active;
+   if(candidate&&candidate!==watched){watched?.removeEventListener('statechange',check);watched=candidate;watched.addEventListener('statechange',check);}
+   if(watched?.state==='redundant'){done(Error('Offline update not installed'));}
+  }
+  const timer=setTimeout(()=>done(Error('Offline setup not confirmed')),240000);
+  sw.addEventListener('controllerchange',check);registration.addEventListener('updatefound',check);check();
+ });
+}
+async function setupOrUpdate(previous){
+ const sw=navigator.serviceWorker;
+ const registration=await sw.register('./sw.js',{scope:'./',updateViaCache:'none'});
+ if(sw.controller&&sw.controller!==previous)return sw.controller;
+ if(previous&&!registration.installing&&!registration.waiting)await registration.update();
+ else if(!previous&&!registration.active&&!registration.installing&&!registration.waiting)await registration.update();
+ if(sw.controller&&sw.controller!==previous)return sw.controller;
+ if(previous&&!registration.installing&&!registration.waiting&&registration.active===previous)throw Error('Offline update not installed');
+ return waitForController(previous,registration);
+}
 async function retryDownloads(){
- const controller=navigator.serviceWorker?.controller;
- if(retrying||checking||!controller||navigator.onLine===false)return;
+ let controller=navigator.serviceWorker?.controller;
+ if(retrying||checking||(!controller&&typeof navigator.serviceWorker?.register!=='function')||navigator.onLine===false)return;
  retrying=true;retryNotice=null;++statusRequest;renderLabStatus();
  try{
+  if(!controller||offlineStatus?.version!==CURRENT_OFFLINE_VERSION){
+   controller=await setupOrUpdate(controller);
+   const status=await workerRequest(controller,'PUBLIC_OFFLINE_STATUS_V1',3000);
+   if(controller!==navigator.serviceWorker?.controller||!validReport(status,'PUBLIC_OFFLINE_STATUS_V1')||status.version!==CURRENT_OFFLINE_VERSION)throw Error('Offline update not verified');
+   offlineStatus=status;
+  }
   const report=await workerRequest(controller,'PUBLIC_OFFLINE_RETRY_V1',240000);
-  if(controller!==navigator.serviceWorker?.controller||!validReport(report,'PUBLIC_OFFLINE_RETRY_V1'))throw Error('Unverified download status');
+  if(controller!==navigator.serviceWorker?.controller||!validReport(report,'PUBLIC_OFFLINE_RETRY_V1')||report.version!==CURRENT_OFFLINE_VERSION)throw Error('Unverified download status');
   offlineStatus=report;
   retryNotice=report.reader&&labs.every(([url])=>report.groups[url])&&report.photos===report.totalPhotos?'complete':'partial';
  }catch{retryNotice='error';}
@@ -66,5 +101,5 @@ async function checkOfflineStatus(){
 }
 e('retry-download').addEventListener('click',retryDownloads);
 e('lang').addEventListener('click',()=>{en=!en;labels()});e('search').addEventListener('input',render);e('category').addEventListener('change',render);
-window.addEventListener('online',checkOfflineStatus);window.addEventListener('offline',renderLabStatus);navigator.serviceWorker?.addEventListener('controllerchange',checkOfflineStatus);
-labels();void checkOfflineStatus();})();
+window.addEventListener('online',()=>{if(!navigator.serviceWorker?.controller&&!retrying)return retryDownloads();return checkOfflineStatus();});window.addEventListener('offline',renderLabStatus);navigator.serviceWorker?.addEventListener('controllerchange',checkOfflineStatus);
+labels();if(!navigator.serviceWorker?.controller&&navigator.onLine!==false&&typeof navigator.serviceWorker?.register==='function')void retryDownloads();else void checkOfflineStatus();})();

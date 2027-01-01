@@ -1,8 +1,8 @@
 /* BIOMEDAPP v354 public offline education only. No account/session/owner/private caches. */
-const CACHE_NAME='biomed-encyclopedia-v383-public-education';
+const CACHE_NAME='biomed-encyclopedia-v383r2-public-education';
 const SCOPE=new URL(self.registration.scope);
 const absolute=p=>new URL(p,SCOPE).href;
-const ASSETS={"core":["offline-education.html","offline-education.css?v=383-retry","offline-education.js?v=383-retry","js/scientific-content-en.js?v=184","js/scientific-assistant-local.js?v=382","js/catalogue-photos.js?v=200","assets/brand/entry-app-192-v70.png","assets/brand/entry-app-512-v70.png","manifest.json"],"groups":{"scientific-assistant.html":["css/section-back.css?v=151","js/atlas-return.js?v=102","js/scientific-assistant-language.js?v=140","js/scientific-assistant-local.js?v=382","js/scientific-assistant.js?v=139","js/scientific-content-en.js?v=184","preview-records.css","scientific-assistant.html"],"beam-bending-lab.html":["beam-bending-lab.html","css/section-back.css?v=151","js/atlas-return.js?v=1","js/beam-bending-core.mjs","js/beam-bending-lab-language.js?v=142","js/beam-bending-lab.mjs?v=reset125","js/biomed-lab-language.js?v=382-audit","vendor/three/three.module.min.js"],"common-mode-noise-lab.html":["common-mode-noise-lab.html","css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/common-mode-noise-lab-language.js?v=142"],"prosthetics-joint-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/prosthetics-joint-lab-language.js?v=370","prosthetics-joint-lab.html"],"prosthetics-load-balance-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/prosthetics-load-balance-lab-language.js?v=370","prosthetics-load-balance-lab.html"],"prosthetics-fixture-check.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/prosthetics-fixture-check-language.js?v=145","prosthetics-fixture-check.html"],"quantizer-range-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/quantizer-range-lab-language.js?v=142","quantizer-range-lab.html"],"sampling-twins-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/sampling-twins-lab-language.js?v=142","sampling-twins-lab.html"],"sensor-calibration-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/sensor-calibration-lab-language.js?v=142","sensor-calibration-lab.html"],"signal-transients-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/signal-transients-lab-language.js?v=370","signal-transients-lab.html"]},"photos":["assets/photos/review/ankle-foot-orthosis.jpg","assets/photos/review/audiometer.jpg","assets/photos/review/balance.jpg","assets/photos/review/infrared-thermometer.jpg","assets/photos/review/lab-incubator.jpg","assets/photos/review/ph-meter.jpg","assets/photos/review/smart-wheelchair.jpg","assets/photos/review/vernier-caliper.jpg","assets/photos/v188-device-03.webp","assets/photos/v188-device-05.webp","assets/photos/v188-device-06.webp","assets/photos/v188-device-11.webp","assets/photos/v188-device-17.webp","assets/photos/v188-device-20.webp","assets/photos/v188-device-21.webp","assets/photos/v188-device-22.webp","assets/photos/v191-device-19.webp","assets/photos/v192-device-12.webp","assets/photos/v192-device-13.webp","assets/photos/v192-device-23.webp","assets/photos/v200-device-04.webp"]};
+const ASSETS={"core":["offline-education.html","offline-education.css?v=383-retry","offline-education.js?v=383-retry-r2","js/scientific-content-en.js?v=184","js/scientific-assistant-local.js?v=382","js/catalogue-photos.js?v=200","assets/brand/entry-app-192-v70.png","assets/brand/entry-app-512-v70.png","manifest.json"],"groups":{"scientific-assistant.html":["css/section-back.css?v=151","js/atlas-return.js?v=102","js/scientific-assistant-language.js?v=140","js/scientific-assistant-local.js?v=382","js/scientific-assistant.js?v=139","js/scientific-content-en.js?v=184","preview-records.css","scientific-assistant.html"],"beam-bending-lab.html":["beam-bending-lab.html","css/section-back.css?v=151","js/atlas-return.js?v=1","js/beam-bending-core.mjs","js/beam-bending-lab-language.js?v=142","js/beam-bending-lab.mjs?v=reset125","js/biomed-lab-language.js?v=382-audit","vendor/three/three.module.min.js"],"common-mode-noise-lab.html":["common-mode-noise-lab.html","css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/common-mode-noise-lab-language.js?v=142"],"prosthetics-joint-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/prosthetics-joint-lab-language.js?v=370","prosthetics-joint-lab.html"],"prosthetics-load-balance-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/prosthetics-load-balance-lab-language.js?v=370","prosthetics-load-balance-lab.html"],"prosthetics-fixture-check.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/prosthetics-fixture-check-language.js?v=145","prosthetics-fixture-check.html"],"quantizer-range-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/quantizer-range-lab-language.js?v=142","quantizer-range-lab.html"],"sampling-twins-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/sampling-twins-lab-language.js?v=142","sampling-twins-lab.html"],"sensor-calibration-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/sensor-calibration-lab-language.js?v=142","sensor-calibration-lab.html"],"signal-transients-lab.html":["css/section-back.css?v=151","js/atlas-return.js?v=1","js/biomed-lab-language.js?v=382-audit","js/signal-transients-lab-language.js?v=370","signal-transients-lab.html"]},"photos":["assets/photos/review/ankle-foot-orthosis.jpg","assets/photos/review/audiometer.jpg","assets/photos/review/balance.jpg","assets/photos/review/infrared-thermometer.jpg","assets/photos/review/lab-incubator.jpg","assets/photos/review/ph-meter.jpg","assets/photos/review/smart-wheelchair.jpg","assets/photos/review/vernier-caliper.jpg","assets/photos/v188-device-03.webp","assets/photos/v188-device-05.webp","assets/photos/v188-device-06.webp","assets/photos/v188-device-11.webp","assets/photos/v188-device-17.webp","assets/photos/v188-device-20.webp","assets/photos/v188-device-21.webp","assets/photos/v188-device-22.webp","assets/photos/v191-device-19.webp","assets/photos/v192-device-12.webp","assets/photos/v192-device-13.webp","assets/photos/v192-device-23.webp","assets/photos/v200-device-04.webp"]};
 
 const roots=new Set([absolute('./'),absolute('index.html')]);
 const groupEntries=Object.entries(ASSETS.groups);
@@ -60,7 +60,7 @@ async function cacheReport(cache){
  const reader=(await Promise.all(ASSETS.core.slice(0,6).map(cached))).every(Boolean);
  const groups=Object.fromEntries(await Promise.all(groupEntries.map(async([page,files])=>[page,(await Promise.all(files.map(cached))).every(Boolean)])));
  const photos=(await Promise.all(ASSETS.photos.map(cached))).filter(Boolean).length;
- return {reader,groups,photos,totalPhotos:ASSETS.photos.length};
+ return {reader,groups,photos,totalPhotos:ASSETS.photos.length,version:CACHE_NAME};
 }
 async function downloadOptional(cache){
  const labPages=new Set(groupEntries.map(([page])=>absolute(page)));
@@ -84,12 +84,31 @@ function retryDownloads(){
  })().finally(()=>{retryInFlight=null;});
  return retryInFlight;
 }
+// Never replace a previously working offline lab with an incomplete revision.
+// Do not copy previous responses into the new cache: even identical URLs can
+// have changed bytes. Keep the old worker/cache active and let a later update
+// retry the missing downloads in the new version's own cache.
+async function ensureNoUpgradeRegression(cache,report){
+ const previousNames=new Set(['biomed-encyclopedia-v382r1-public-education','biomed-encyclopedia-v383-public-education']);
+ for(const name of await caches.keys()){
+  if(!previousNames.has(name))continue;
+  const previous=await caches.open(name);
+  for(const [page,files] of groupEntries){
+   if(report.groups[page])continue;
+   if((await Promise.all(files.map(f=>previous.match(absolute(f))))).every(Boolean))throw Error('Preserving previously saved lab until update completes');
+  }
+  for(const photo of ASSETS.photos){
+   const url=absolute(photo);if(!(await cache.match(url))&&await previous.match(url))throw Error('Preserving previously saved photo until update completes');
+  }
+ }
+}
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE_NAME);
   const mandatory=ASSETS.core.slice(0,6).map(absolute);
   if((await pool(mandatory,url=>downloadPublic(cache,url))).length)throw Error('Offline reader did not finish downloading');
-  await downloadOptional(cache);
+  const report=await downloadOptional(cache);
+  await ensureNoUpgradeRegression(cache,report);
   await self.skipWaiting();
  })());
 });
