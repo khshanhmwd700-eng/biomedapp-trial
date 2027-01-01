@@ -149,3 +149,17 @@ html body #bioAtlas>article>.tiles:not(.bioDashboard)>button.bioSemanticTool>sma
 html body #bioAtlas :is(.bioSectionArt,.bioSectionEdit,.bioHomePermissionMenu,.spec-item){border-color:var(--academic-line)}
 html body #drawerBackdrop:is(#drawerBackdrop) .drawer{--drawer-row:#11283b;--drawer-border:#3c5065;--drawer-gold:#e7c583}
 @media(max-width:720px){html body #homeSection #bioAtlas>article .bioHomeNews:not([hidden]){padding:15px 11px;min-height:166px}html body #homeSection[data-atlas-page="0"] #bioAtlas>article>.bioDashboard>button.bioHomeCard{grid-template-rows:90px minmax(3.5rem,auto) minmax(2.5rem,auto);border-radius:11px}html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard>span{padding-inline:8px;font-size:.86rem}html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard>small{padding-inline:8px;font-size:.72rem}}
+/* Keep legal copy legible in both modes and keep desktop navigation in view. */
+html body .app-footer{background:var(--mast-sheet)!important;border-color:var(--mast-rule)!important;color:var(--academic-muted)!important;text-align:center}
+html body .app-footer strong{color:var(--academic-ink)!important}
+html body .app-footer a{color:var(--mast-accent)!important;text-decoration-thickness:1px;text-underline-offset:3px}
+@media(min-width:1000px){@supports(overflow:clip){html body #homeSection #bioAtlas{overflow:clip}html body #homeSection #bioAtlas>nav{position:sticky;inset-block-start:5.25rem;align-self:flex-start;max-height:calc(100dvh - 5.75rem);overflow-y:auto;scrollbar-width:thin}}}
+/* The four ordinary shortcuts are distinguished, without changing owner/action state. */
+#bioAtlas .bioTools:not(.bioAcademicOwnerTools)>button:nth-of-type(1){--shortcut-accent:#a8cdf1;--shortcut-tone:#1b3c58}
+#bioAtlas .bioTools:not(.bioAcademicOwnerTools)>button:nth-of-type(2){--shortcut-accent:#e9cf95;--shortcut-tone:#4d402b}
+#bioAtlas .bioTools:not(.bioAcademicOwnerTools)>button:nth-of-type(3){--shortcut-accent:#9dd6cb;--shortcut-tone:#1e4944}
+#bioAtlas .bioTools:not(.bioAcademicOwnerTools)>button:nth-of-type(4){--shortcut-accent:#dbbee9;--shortcut-tone:#453453}
+html body #bioAtlas .bioTools:not(.bioAcademicOwnerTools)>button:not(:disabled):not([hidden]):not([data-primary]):not([data-danger]){background:#10283b!important;color:#fff!important;border-color:#546b7f!important;box-shadow:none}
+html body #bioAtlas .bioTools:not(.bioAcademicOwnerTools)>button:not(:disabled):not([hidden]):not([data-primary]):not([data-danger])::before{background:linear-gradient(90deg,#10283b,var(--shortcut-tone,#263b4e),#10283b,var(--shortcut-tone,#263b4e),#10283b)!important;opacity:.72;animation-duration:24s}
+html body #bioAtlas .bioTools:not(.bioAcademicOwnerTools)>button:not(:disabled):not([hidden]):not([data-primary]):not([data-danger])>svg{color:var(--shortcut-accent,#ddd)!important;border-color:var(--shortcut-accent,#ddd)!important;background:#10283b!important}
+@media(prefers-reduced-motion:reduce){html body #bioAtlas .bioTools:not(.bioAcademicOwnerTools)>button::before{animation:none!important}}
