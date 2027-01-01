@@ -13,7 +13,7 @@
   <script defer src="./js/branch-practice.js?v=195"></script>
   <script defer src="./js/research-library.js?v=382-audit"></script>
   <script defer src="./js/calculator-history.js?v=55"></script>
-  <script defer src="./js/biomed-language.js?v=386-royal"></script>
+  <script defer src="./js/biomed-language.js?v=387-mobile"></script>
   <script defer src="./js/atlas-device-content-en.js?v=164"></script>
   <script defer src="./js/home-bulletins.js?v=384-academic"></script>
   <script defer src="./js/dashboard-tool-visuals.js?v=386-royal"></script>
@@ -298,7 +298,7 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
 }
 </style>
 <link rel="stylesheet" href="./css/academic-interface.css?v=384-academic">
-<link rel="stylesheet" href="./css/dashboard-academic.css?v=386-royal">
+<link rel="stylesheet" href="./css/dashboard-academic.css?v=387-mobile">
 <style>.bio-context-actions{padding:10px;margin:10px 0;border:1px solid #b9ced5;border-radius:12px;background:#edf5f5;color:#102d50}.bio-context-actions:empty{display:none}.bio-context-actions .tiles{display:flex;flex-wrap:wrap;gap:8px}.bio-context-actions button{min-height:42px;white-space:normal}.bio-context-actions output{display:block}</style></head>
 <body><a id="biomedSkipLink" href="#biomedMainContent" onclick="if([...document.querySelectorAll('.modal-backdrop.open,.drawer-backdrop.open,dialog[open]')].some(x=>x.getClientRects().length&amp;&amp;getComputedStyle(x).visibility!=='hidden'))return false;const main=document.getElementById('biomedMainContent');if(!main)return true;main.focus({preventScroll:true});main.scrollIntoView({block:'start',behavior:'instant'});return false"><span lang="ar">انتقل إلى المحتوى الرئيسي</span><span aria-hidden="true">·</span><span lang="en" dir="ltr">Skip to main content</span></a>
   <!-- واجهة الانضمام للفريق للزوار غير المسجلين مع زر تخطي -->
@@ -336,11 +336,14 @@ html[lang=en] #bioAtlas .lesson,html[lang=en] #bioAtlas .bioSectionEditPane,html
         </div>
         <div class="header-left" id="headerIdentityBadges">
           <button id="bioDashboardTheme" type="button" class="themed-btn bioDashboardTheme" aria-label="تبديل الوضع الليلي / النهاري" title="تبديل الوضع الليلي / النهاري" onclick="window.toggleThemeMode?.()"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"/></svg></button>
-          <div class="biomed-language" role="group" aria-label="اللغة / Language" dir="ltr">
-            <button type="button" data-biomed-lang="ar" lang="ar" aria-pressed="true">عربي</button>
-            <button type="button" data-biomed-lang="en" lang="en" aria-pressed="false">English</button>
-          </div>
-          <a href="./account.html" class="themed-btn header-account-btn" aria-label="الحساب والملف الشخصي"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M3 22v-2a9 7 0 0 1 18 0v2"/></svg>الحساب</a>
+          <details class="bioLanguagePicker">
+            <summary aria-label="اللغة / Language" title="اللغة / Language"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5.5 6.5h13M5.5 17.5h13"/></svg><span class="bioLanguageCode" aria-hidden="true"><span lang="ar">ع</span><span lang="en">EN</span></span></summary>
+            <div class="biomed-language" role="group" aria-label="اللغة / Language" dir="ltr">
+              <button type="button" data-biomed-lang="ar" lang="ar" aria-pressed="true">عربي</button>
+              <button type="button" data-biomed-lang="en" lang="en" aria-pressed="false">English</button>
+            </div>
+          </details>
+          <a href="./account.html" class="themed-btn header-account-btn" aria-label="الحساب والملف الشخصي"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M3 22v-2a9 7 0 0 1 18 0v2"/></svg><span class="bioHeaderAccountLabel">الحساب</span></a>
           <span id="headerUniBadge" class="emblem-badge" style="display:none;"><span class="emblem-dot"></span><span id="headerUniText"></span></span>
           <span id="headerCollegeBadge" class="emblem-badge" style="display:none;"><span class="emblem-dot"></span><span id="headerCollegeText"></span></span>
         </div>

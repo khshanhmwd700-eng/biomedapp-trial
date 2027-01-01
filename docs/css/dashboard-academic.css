@@ -163,3 +163,64 @@ html body #bioAtlas .bioTools:not(.bioAcademicOwnerTools)>button:not(:disabled):
 html body #bioAtlas .bioTools:not(.bioAcademicOwnerTools)>button:not(:disabled):not([hidden]):not([data-primary]):not([data-danger])::before{background:linear-gradient(90deg,#10283b,var(--shortcut-tone,#263b4e),#10283b,var(--shortcut-tone,#263b4e),#10283b)!important;opacity:.72;animation-duration:24s}
 html body #bioAtlas .bioTools:not(.bioAcademicOwnerTools)>button:not(:disabled):not([hidden]):not([data-primary]):not([data-danger])>svg{color:var(--shortcut-accent,#ddd)!important;border-color:var(--shortcut-accent,#ddd)!important;background:#10283b!important}
 @media(prefers-reduced-motion:reduce){html body #bioAtlas .bioTools:not(.bioAcademicOwnerTools)>button::before{animation:none!important}}
+
+/* Compact identity and responsive mobile rhythm — v387. */
+html body header.top-header{position:relative;z-index:20}
+html body header.top-header .bioLanguagePicker{position:relative;flex:0 0 auto;min-width:0}
+html body header.top-header .bioLanguagePicker>summary{list-style:none;display:flex;align-items:center;justify-content:center;gap:3px;box-sizing:border-box;min-width:44px;min-height:44px;padding:5px 7px;background:#102840;color:#f2d394;border:1px solid #bca164;border-radius:10px;cursor:pointer}
+.bioLanguagePicker>summary::-webkit-details-marker{display:none}
+.bioLanguagePicker>summary svg{width:20px;height:20px;flex:none}
+.bioLanguagePicker .bioLanguageCode{font-size:.64rem;line-height:1;font-weight:800}
+html[lang=ar] .bioLanguageCode>span[lang=en],html[lang=en] .bioLanguageCode>span[lang=ar]{display:none}
+html body header.top-header .bioLanguagePicker>.biomed-language{position:absolute;inset-block-start:calc(100% + 6px);inset-inline-end:0;display:grid;min-width:120px;padding:5px;gap:3px;background:var(--mast-sheet);color:var(--mast-ink);border:1px solid var(--mast-rule);box-shadow:0 8px 20px #0003;z-index:30}
+html body header.top-header .bioLanguagePicker:not([open])>.biomed-language{display:none}
+html body header.top-header .bioLanguagePicker>summary:focus-visible{outline:2px solid #bd9654;outline-offset:3px}
+html body #homeSection #bioAtlas>article .bioHomeNewsBrand .bioRoyalWordmark{display:flex;direction:ltr;justify-content:flex-end;gap:0;letter-spacing:.015em;font-family:Arial,sans-serif;white-space:nowrap;line-height:1.04}
+html[lang=en] body #homeSection #bioAtlas>article .bioHomeNewsBrand .bioRoyalWordmark{justify-content:flex-start}
+@media(max-width:720px){
+ html body header.top-header .header-inner{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;gap:6px!important;padding:7px 8px!important;flex-wrap:nowrap!important}
+ html body header.top-header .header-right{grid-column:1!important;grid-row:1!important;width:auto!important;max-width:100%!important;gap:5px!important;min-width:0!important}
+ html body header.top-header .header-right>div{flex:1 1 0;min-width:0}
+ html body header.top-header .brand-title{font-size:clamp(.79rem,3.55vw,1.03rem)!important;line-height:1.4;margin:0!important;white-space:normal;word-break:normal;overflow-wrap:normal;font-weight:850}
+ html body header.top-header .brand-sub{display:none!important}
+ html body header.top-header .header-left{display:flex!important;grid-column:2!important;grid-row:1!important;width:auto!important;min-width:0!important;max-width:100%!important;gap:4px!important;flex-wrap:wrap!important;justify-content:flex-end!important}
+ html body header.top-header :is(.menu-btn,.header-account-btn,.bioDashboardTheme,.bioLanguagePicker>summary){width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:5px!important;border-radius:10px!important;gap:1px!important}
+ html body header.top-header .header-account-btn .bioHeaderAccountLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ html body header.top-header .bioDashboardTheme svg{width:20px;height:20px}
+ html body header.top-header .bioLanguagePicker>.biomed-language{inset-inline-end:0}
+ html body header.top-header .header-left .emblem-badge{max-width:100%;font-size:.66rem}
+ html body header.top-header .header-inner:has(.emblem-badge[style*="inline"]) .header-left{grid-column:1/-1!important;grid-row:2!important}
+ html body main.container{padding:7px 6px 20px!important}
+ html body #homeSection[data-atlas-page="0"] #bioAtlas{border-radius:13px}
+ html body #homeSection[data-atlas-page="0"] #bioAtlas>article{padding:8px!important}
+ html body #homeSection[data-atlas-page="0"] #bioAtlas>article>#atlasSearch{margin:0 0 7px!important}
+ html body #homeSection[data-atlas-page="0"] #bioAtlas>article>#atlasSearch input{min-height:44px!important;padding:8px 10px!important;border-radius:10px;font-size:16px}
+ html body #homeSection #bioAtlas>article .bioHomeNews:not([hidden]){padding:13px 10px 9px!important;min-height:0;gap:8px;border-radius:12px;margin-bottom:9px}
+ html body #homeSection #bioAtlas>article .bioHomeNewsBrand{max-width:100%;width:100%;text-align:center}
+ html body #homeSection #bioAtlas>article .bioHomeNewsBrand .bioRoyalWordmark{justify-content:center!important;font-size:clamp(1.45rem,7.1vw,2.1rem);margin-inline:auto}
+ html body #homeSection #bioAtlas>article .bioHomeNewsBrand>h2{font-size:clamp(1rem,4.7vw,1.25rem)!important;line-height:1.3!important;margin:6px 0 1px!important}
+ html body #homeSection #bioAtlas>article .bioHomeNewsBrand>p{font-size:.78rem!important;line-height:1.45!important;margin:0!important}
+ html body #homeSection #bioAtlas>article .bioHomeNewsBrand .bioHomeNewsActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0 0!important}
+ html body #homeSection #bioAtlas>article .bioHomeNewsBrand .bioHomeNewsActions>button{padding:6px!important;min-height:44px!important;min-width:0!important;font-size:.81rem!important;gap:4px;line-height:1.4;border-radius:9px}
+ html body #homeSection #bioAtlas>article .bioHomeNewsBrand .bioHomeNewsActions>button svg{width:18px;height:18px;flex:none}
+ html body #homeSection #bioAtlas>article .bioNewsTicker{grid-template-columns:auto minmax(0,1fr) auto!important;gap:4px;padding:3px 4px!important;min-height:0;align-items:center;margin:0!important;border-radius:9px}
+ html body #homeSection #bioAtlas>article .bioNewsTickerTag{grid-column:auto!important;font-size:.7rem;white-space:nowrap}
+ html body #homeSection #bioAtlas>article .bioNewsTickerTrack>span{font-size:.73rem;padding-inline:5px}
+ html body #homeSection #bioAtlas>article .bioNewsTickerPause{position:relative!important;display:grid;place-items:center;min-height:44px!important;min-width:44px!important;width:44px!important;padding:4px!important;background:#14364b!important;color:#eed29a!important;border:1px solid #627e90!important;border-radius:7px;box-shadow:none!important;font-size:0!important}
+ html body #homeSection #bioAtlas>article .bioNewsTickerPause>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ html body #homeSection #bioAtlas>article .bioNewsTickerPause::before{content:"Ⅱ";font-size:17px;font-weight:800}
+ html body #homeSection #bioAtlas>article .bioNewsTickerPause[aria-pressed=true]::before{content:"▶";font-size:15px}
+ html body #homeSection #bioAtlas>article .bioNewsTickerPause[hidden]{display:none!important}
+ html body #homeSection[data-atlas-page="0"] #bioAtlas>article>h2{margin:5px 0 2px;font-size:1.05rem}
+ html body #homeSection[data-atlas-page="0"] #bioAtlas>article>.intro{font-size:.75rem;line-height:1.5;margin:0 0 7px}
+ html body #homeSection[data-atlas-page="0"] #bioAtlas>article>.bioDashboard{gap:7px}
+ html body #homeSection[data-atlas-page="0"] #bioAtlas>article>.bioDashboard>button.bioHomeCard{grid-template-rows:clamp(66px,21vw,100px) minmax(2.4rem,auto) minmax(1.75rem,auto);min-height:0!important;border-radius:10px;gap:0!important}
+ html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard>span{font-size:.83rem;line-height:1.35;padding:5px 7px 1px!important}
+ html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard>small{font-size:.69rem;line-height:1.35;padding:0 7px 6px!important}
+}
+@media(max-width:350px){
+ html body header.top-header .header-inner{grid-template-columns:minmax(0,1fr)!important}
+ html body header.top-header .header-left{grid-column:1!important;grid-row:2!important;justify-content:center!important}
+ html body header.top-header .brand-title{font-size:1rem!important}
+}
+@media(prefers-reduced-motion:reduce){html body #homeSection #bioAtlas>article .bioNewsTickerPause{display:none!important}}

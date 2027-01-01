@@ -907,7 +907,7 @@
     if(records)for(const [attr,state] of records)if(source.getAttribute(attr)===state.shown)clone.setAttribute(attr,state.source);
     for(let i=0;i<source.childNodes.length;i++)if(clone.childNodes[i])originalClone(source.childNodes[i],clone.childNodes[i]);
   }
-  function choose(button){ setLanguage(button.dataset.biomedLang); }
+  function choose(button){ setLanguage(button.dataset.biomedLang); const picker=button.closest?.(".bioLanguagePicker"); if(picker){picker.open=false;picker.querySelector("summary")?.focus();} }
   function setLanguage(next){
     if(next!=="ar"&&next!=="en")return;
     try{localStorage.setItem(key,next);}catch{}
