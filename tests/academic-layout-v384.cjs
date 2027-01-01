@@ -7,7 +7,7 @@ assert(html.indexOf('id="owner-member-shortcut"')>html.indexOf('data-drawer-grou
 assert(html.indexOf('bioUniversityCredit')>html.indexOf('id="owner-member-shortcut"'));
 assert(!html.match(/<header[\s\S]*?<\/header>/)[0].includes('owner-member-shortcut'));
 assert.match(html,/id="owner-member-shortcut"[^>]+\bhidden\b/);
-assert.match(atlas,/q\('article'\)\.append\(tools,copyPreview,sectionContext,newsAdminArea,ownerTools,homeLayoutPanel\)/);
+assert.match(atlas,/q\('article'\)\.append\(homeSummary,tools,copyPreview,sectionContext,newsAdminArea,ownerTools,homeLayoutPanel\)/);
 assert.match(atlas,/newsOwner=button\(newsManageActions/);assert.match(atlas,/tickerCreate=button\(newsManageActions/);
 assert.match(atlas,/\['preview','القراءة والأدوات المحلية'\],\s*\['admin','إدارة الموسوعة'\]/);
 assert.match(atlas,/if\(!uid\|\|!rank\|\|!rights\['0'\]\|\|!has\('0','view'\)\)return/);

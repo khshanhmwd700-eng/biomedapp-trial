@@ -1,0 +1,87 @@
+/* BIOMEDAPP / executive academic dashboard. Keeps every existing route, role gate and theme. */
+:root{--dash-navy:#091a2b;--dash-panel:#0f263b;--dash-edge:#456078;--dash-gold:#e5c27b;--dash-ivory:#edf4fa;--dash-muted:#c6d6e5}
+html body #homeSection #bioAtlas{--dash-shadow:0 10px 24px #07172722}
+/* Dashboard occupies the main workspace beside the genuine navigation, not a decorative mockup. */
+html body #homeSection[data-atlas-page="0"] #bioAtlas{max-width:1480px;background:var(--dash-navy);border:1px solid #3b5068;border-radius:20px;align-items:stretch}
+html body #homeSection[data-atlas-page="0"] #bioAtlas>article{background:radial-gradient(ellipse at 70% 0%,#193649 0%,transparent 42%),#091b2b!important;color:var(--dash-ivory);padding:clamp(12px,1.8vw,22px);min-width:0}
+html body #homeSection #bioAtlas>nav{background:linear-gradient(180deg,#091827,#10263c 78%,#081827);border-inline-end:1px solid #3b5366;width:218px;padding:12px 10px;box-shadow:none}
+html body #homeSection #bioAtlas>nav.narrow{width:63px}
+html body #homeSection #bioAtlas>nav .bioNavLabel{background:#ffffff08;color:#dfc184;font-size:.73rem;border-inline-start:2px solid #bca164}
+html body #homeSection #bioAtlas>nav button[data-route]{min-height:44px;font-weight:650;font-size:.87rem;line-height:1.55;border-radius:10px}
+html body #homeSection #bioAtlas>nav button[aria-current=true]{background:linear-gradient(120deg,#e9cc86,#c8a55e)!important;color:#10243a!important;box-shadow:none!important;border-color:#e4c378}
+html body #homeSection #bioAtlas>nav button[aria-current=true] svg{color:#10243a}
+html body #homeSection[data-atlas-page="0"] #bioAtlas>article>h2{font-size:clamp(1.05rem,2vw,1.4rem);color:var(--dash-gold);margin:.65rem 0 .1rem;line-height:1.5}
+html body #homeSection[data-atlas-page="0"] #bioAtlas>article>.intro{font-size:.87rem;color:var(--dash-muted);margin:0 0 .8rem}
+/* Search remains the application's real search, in a compact workspace row. */
+html body #homeSection #bioAtlas>article>#atlasSearch{margin:0 0 12px;max-width:none}
+html body #homeSection[data-atlas-page="0"] #bioAtlas>article>#atlasSearch input{background:#0e2236!important;color:#fff!important;border-color:#536c83;box-shadow:none;min-height:46px;border-radius:13px;font-size:16px}
+html body #homeSection[data-atlas-page="0"] #bioAtlas>article>#atlasSearch input::placeholder{color:#c4d2df}
+html body #homeSection #bioAtlas>article>#atlasSearch input:focus-visible{outline:2px solid #efcd87;outline-offset:2px}
+html body #homeSection #bioAtlas>article .bioHomeNews:not([hidden]){position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0 0 15px;min-height:190px;isolation:isolate;overflow:hidden;padding:clamp(18px,2.7vw,34px);border:1px solid #7e7055;border-radius:18px;background:linear-gradient(270deg,#081a2be8 8%,#081a2bdc 42%,#0a1c3150 100%),url('../assets/section-covers/v77/devices.jpg') center 46%/cover no-repeat,#0b2138;color:#fff;box-shadow:0 6px 16px #00000036}
+html[lang=en] body #homeSection #bioAtlas>article .bioHomeNews:not([hidden]){background:linear-gradient(90deg,#081a2bf0 0%,#081a2bdc 42%,#0a1c3135 100%),url('../assets/section-covers/v77/devices.jpg') center 46%/cover no-repeat,#0b2138}
+html body #homeSection #bioAtlas>article .bioHomeNews::after{content:'';position:absolute;inset:auto -12% -40% 42%;border-radius:50%;height:62%;border:2px solid #e4c27b7d;box-shadow:0 -4px 0 #bd96542f,0 -10px 0 #bd965418;rotate:-12deg;z-index:-1;pointer-events:none}
+html body #homeSection #bioAtlas>article .bioHomeNewsBrand{max-width:78%;margin:0;align-self:start}
+html body #homeSection #bioAtlas>article .bioHomeNewsBrand>small{font-size:clamp(1.7rem,3.8vw,3rem);line-height:1;letter-spacing:.045em;font-weight:900;color:#f0d091;text-shadow:0 2px 6px #0008}
+html body #homeSection #bioAtlas>article .bioHomeNewsBrand>h2{font-size:clamp(1.14rem,2.1vw,1.7rem);font-weight:850;line-height:1.52;color:#fff!important;margin:.35rem 0 .1rem}
+html body #homeSection #bioAtlas>article .bioHomeNewsBrand>p{color:#ebc674!important;font-weight:650;font-size:.99rem}
+html body #homeSection #bioAtlas>article .bioHomeNewsBrand .bioHomeNewsActions{margin-top:12px}
+html body #homeSection #bioAtlas>article .bioHomeNewsBrand .bioHomeNewsActions>button{min-height:44px;box-shadow:none}
+html body #homeSection #bioAtlas>article .bioNewsTicker{margin-top:4px;background:#06182ec4;min-height:35px;font-size:.82rem}
+/* Continuous grid with real group order and screen-reader section headings. No full-width orphan cards. */
+html body #homeSection[data-atlas-page="0"] #bioAtlas>article>.bioDashboard{position:relative;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(9px,1.2vw,15px);align-items:stretch}
+html body #homeSection #bioAtlas>article>.bioDashboard>.bioShelfLabel:not([hidden]){position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;white-space:nowrap;clip-path:inset(50%);border:0}
+html body #homeSection #bioAtlas>article>.bioDashboard>.bioShelfLabel:focus{position:static;width:auto;height:auto;clip-path:none;grid-column:1/-1;color:var(--dash-gold);margin:0 0 2px;white-space:normal;outline:2px solid var(--dash-gold);padding:4px 6px}
+html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard{
+ position:relative;display:grid!important;grid-column:auto!important;grid-template-rows:clamp(77px,9vw,125px) minmax(2.95em,auto) minmax(2.5em,auto);align-content:start;align-items:stretch;justify-items:stretch;gap:0;min-width:0;min-height:0;padding:0!important;overflow:hidden;background:linear-gradient(150deg,#142c40,#0b1c2d)!important;border:1px solid #9a8b70;border-radius:13px;box-shadow:0 6px 15px #0004;color:#fff!important;text-align:start;isolation:isolate;
+}
+html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard>img{display:block;position:static;inset:auto;z-index:auto;display:block;width:100%;height:100%;min-height:0;aspect-ratio:auto;object-fit:cover;border-radius:0;filter:saturate(.88) brightness(.93);grid-row:1}
+html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard>svg{position:static;inset:auto;place-self:center;grid-row:1;width:48px;height:48px;padding:9px;color:var(--dash-gold);background:#203b52;border:1px solid #657a8b;border-radius:13px;opacity:1}
+html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard::before{content:none}
+html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard::after{opacity:.52;padding:2px;animation-duration:12s}
+html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard>span{display:flex;align-items:center;min-height:0;grid-row:2;padding:7px 10px 2px;color:#edcc83!important;font-size:clamp(.88rem,1.19vw,1.08rem);line-height:1.42;font-weight:850;overflow-wrap:normal;word-break:normal;text-shadow:none}
+html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard>small{display:block;grid-row:3;padding:1px 10px 8px;background:transparent;color:#e3edf6!important;font-size:clamp(.73rem,.93vw,.86rem);line-height:1.45;overflow-wrap:normal;word-break:normal}
+html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard:is(:hover,:focus-visible){border-color:#f0d396;box-shadow:0 9px 22px #0008;filter:none}
+/* Actual news, computed educational content counts and existing student shortcuts. */
+#bioAtlas .bioDashboardSummary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);gap:12px;margin:18px 0 9px;min-width:0;color:var(--dash-ivory)}
+#bioAtlas .bioDashboardSummary[hidden],#bioAtlas .bioDashboardPanel[hidden]{display:none!important}
+#bioAtlas .bioDashboardPanel{background:linear-gradient(160deg,#102a40,#0a1d2f);padding:12px;border:1px solid #4f657c;border-radius:14px;min-width:0;box-shadow:0 5px 13px #06152135}
+html body #bioAtlas .bioDashboardPanel>h3{margin:0 0 10px;color:var(--dash-gold);font-size:1.03rem;font-weight:800;line-height:1.5}
+#bioAtlas .bioDashboardCounts,#bioAtlas .bioDashboardStudentGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#bioAtlas .bioDashboardCounts>div{display:grid;grid-template-columns:26px minmax(0,1fr);gap:1px 5px;align-items:center;min-height:70px;padding:9px 6px;border:1px solid #456076;border-radius:10px;background:#ffffff06}
+#bioAtlas .bioDashboardCounts svg{grid-row:1/3;align-self:center;color:#e7c879;width:24px}
+#bioAtlas .bioDashboardCounts strong{font-size:1.35rem;line-height:1.15;color:white;text-align:center;font-variant-numeric:tabular-nums}
+#bioAtlas .bioDashboardCounts small{font-size:.72rem;line-height:1.35;text-align:center;color:#d0dfeb}
+html body #bioAtlas .bioDashboardStudentGrid>button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;min-height:74px;padding:7px 3px;border:1px solid #48647b;background:#ffffff06!important;color:#f7fbff!important;font-size:.76rem;line-height:1.5;text-align:center;border-radius:10px;box-shadow:none}
+html body #bioAtlas .bioDashboardStudentGrid>button>svg{color:#edce8c;width:25px;height:25px}
+html body #bioAtlas .bioDashboardStudentGrid>button:hover{background:#203f56!important;border-color:#d0af6c}
+html body #bioAtlas .bioDashboardNews .bioHomeNewsFeed{border:0;border-radius:0;background:transparent!important;padding:0;color:#e7f0f8}
+html body #bioAtlas .bioDashboardNews .bioHomeNewsFeed>summary{color:var(--dash-gold);font-size:1.03rem;min-height:0;padding:0 0 8px}
+html body #bioAtlas .bioDashboardNews .bioHomeNewsItem{display:block;background:transparent!important;padding:8px 0;margin:0;border-radius:0;color:#edf4f9}
+html body #bioAtlas .bioDashboardNews .bioHomeNewsItem :is(h4,p,time){color:#dde7f1!important}
+html body #bioAtlas .bioDashboardNews .bioHomeNewsFeed p{color:#c7d7e3!important}
+/* Semantic tool cards: the same underlying buttons, unique visual vocabulary. */
+#bioAtlas .bioSemanticTool{--tool-accent:#a8bed0;--tool-ink:#f3fbff;--tool-tint:#1b344c;--tool-surface:#10283d}
+#bioAtlas .bioSemanticTool[data-tool-tone="teal"]{--tool-accent:#76dfcc;--tool-tint:#174c4b;--tool-surface:#103638}
+#bioAtlas .bioSemanticTool[data-tool-tone="cyan"]{--tool-accent:#81def1;--tool-tint:#16506b;--tool-surface:#12344b}
+#bioAtlas .bioSemanticTool[data-tool-tone="blue"]{--tool-accent:#96caff;--tool-tint:#264b75;--tool-surface:#163654}
+#bioAtlas .bioSemanticTool[data-tool-tone="violet"]{--tool-accent:#d0b6ff;--tool-tint:#493b6a;--tool-surface:#2e294d}
+#bioAtlas .bioSemanticTool[data-tool-tone="gold"]{--tool-accent:#f0cf88;--tool-tint:#705829;--tool-surface:#3b321f}
+#bioAtlas .bioSemanticTool[data-tool-tone="rose"]{--tool-accent:#ffb1ba;--tool-tint:#683a48;--tool-surface:#412836}
+html body #bioAtlas>article>.tiles:not(.bioDashboard)>button.bioSemanticTool:not([data-primary]):not([data-danger]){display:grid;grid-template-columns:42px minmax(0,1fr) 9px;grid-template-rows:auto auto;align-content:center;align-items:center;gap:3px 11px;text-align:start;background:var(--tool-surface)!important;border:1px solid var(--tool-accent)!important;color:var(--tool-ink)!important;min-height:84px;min-width:0;border-radius:13px;padding:11px 12px;position:relative;isolation:isolate;overflow:hidden}
+html body #bioAtlas>article>.tiles:not(.bioDashboard)>button.bioSemanticTool:not([data-primary]):not([data-danger])::before{background:linear-gradient(90deg,var(--tool-surface),var(--tool-tint),var(--tool-surface),var(--tool-tint),var(--tool-surface));opacity:.48;animation-duration:22s}
+html body #bioAtlas>article>.tiles:not(.bioDashboard)>button.bioSemanticTool>svg{grid-column:1;grid-row:1/3;align-self:center;width:40px;height:40px;padding:8px;border:1px solid var(--tool-accent);background:var(--tool-surface)!important;color:var(--tool-accent)!important;border-radius:10px}
+html body #bioAtlas>article>.tiles:not(.bioDashboard)>button.bioSemanticTool>span{grid-column:2;grid-row:1;align-self:end;color:#fff!important;font-size:1rem;font-weight:800;line-height:1.45;overflow-wrap:anywhere;white-space:normal;text-shadow:none}
+html body #bioAtlas>article>.tiles:not(.bioDashboard)>button.bioSemanticTool>small{grid-column:2;grid-row:2;align-self:start;background:none;color:#d6e3ef!important;font-size:.78rem;line-height:1.55;padding:0;font-weight:500;overflow-wrap:anywhere;white-space:normal}
+html body #bioAtlas>article>.tiles:not(.bioDashboard)>button.bioSemanticTool::after{grid-column:3;grid-row:1/3;justify-self:end;align-self:center;color:var(--tool-accent)!important}
+html body #bioAtlas>article>.tiles:not(.bioDashboard)>button.bioSemanticTool:focus-visible{outline:3px solid var(--tool-accent);outline-offset:3px}
+html body #bioAtlas>article>.tiles:not(.bioDashboard)>button.bioSemanticTool[data-city-group]>span{align-self:center}
+/* This does not alter forms, mutation buttons, device photos, or role checks. */
+@media (max-width:1150px){html body #homeSection[data-atlas-page="0"] #bioAtlas>article>.bioDashboard{grid-template-columns:repeat(3,minmax(0,1fr))}#bioAtlas .bioDashboardSummary{grid-template-columns:repeat(2,minmax(0,1fr))}#bioAtlas .bioDashboardNews{grid-column:1/-1;grid-row:2}}
+@media(max-width:850px){html body #homeSection #bioAtlas>nav{width:180px}html body #homeSection[data-atlas-page="0"] #bioAtlas>article>.bioDashboard{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){html body #homeSection[data-atlas-page="0"] #bioAtlas{border-radius:14px}html body #homeSection #bioAtlas>article{padding:10px}html body #homeSection #bioAtlas>article .bioHomeNews:not([hidden]){min-height:174px;padding:16px 12px;background-position:65% center}html body #homeSection #bioAtlas>article .bioHomeNewsBrand{max-width:100%}html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard{grid-template-rows:88px minmax(3.2em,auto) minmax(2.6em,auto);border-radius:11px}html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard>span{font-size:.87rem;padding-inline:8px}html body #homeSection #bioAtlas>article>.bioDashboard>button.bioHomeCard>small{font-size:.73rem;padding-inline:8px}#bioAtlas .bioDashboardSummary{gap:9px;grid-template-columns:minmax(0,1fr)}#bioAtlas .bioDashboardNews{grid-column:auto;grid-row:auto}html body #bioAtlas>article>.tiles:not(.bioDashboard)>button.bioSemanticTool{min-height:76px}}
+@media(max-width:325px){html body #homeSection[data-atlas-page="0"] #bioAtlas>article>.bioDashboard{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){html body #bioAtlas>article>.tiles:not(.bioDashboard)>button.bioSemanticTool::before,html body #bioAtlas>article>.bioDashboard>button.bioHomeCard::after{animation:none!important}}
+
+html body header.top-header .bioDashboardTheme{display:grid;place-items:center;min-height:44px;min-width:44px;padding:7px;line-height:1;background:#102840!important;color:#f2d394!important;border:1px solid #bca164;border-radius:12px}
+html body header.top-header .bioDashboardTheme svg{width:24px;height:24px}
+html body header.top-header .bioDashboardTheme:focus-visible{outline:2px solid #c69443;outline-offset:3px}
