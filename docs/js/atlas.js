@@ -1824,6 +1824,11 @@
   const simulationByBase={"0":"suction","2":"infusion-pump","5":"spectrophotometer","8":"patient-monitor","9":"syringe-pump","10":"ventilator","11":"ultrasound","12":"ecg","13":"centrifuge","14":"dialysis","15":"autoclave","16":"oximeter","17":"bp-monitor","18":"defibrillator","19":"xray","20":"ct","21":"mri","22":"microscope","23":"hematology","26":"myoelectric-hand","27":"prosthetic-leg"};
   const simulationId=Number.isInteger(index)&&devices[index]&&normalize(devices[index][1])===normalize(name)?simulationByBase[index]:null;
   let simulationLink=null;
+  if(simulationId==='ecg'&&readable(12)){
+   const training=button(lesson,'مسار التدريب الهندسي لجهاز ECG',()=>{if(readable(12))openAtlasTool('./ecg-training.html')});
+   training.classList.add('themed-btn','bioEcgTrainingEntry');
+   bindDeviceLanguage(training,()=>syncDeviceButton(training,deviceText('مسار التدريب الهندسي لجهاز ECG','ECG Engineering Training (Arabic)')));
+  }
   if(simulationId){
    simulationLink=node(lesson,'a','');simulationLink.className='themed-btn';
    simulationLink.href='./device-simulation-videos.html?rev=382&bioLang='+deviceText('ar','en')+'#'+simulationId;
@@ -2446,6 +2451,10 @@
     card('طلب رتبة بالموسوعة',()=>location.assign('./account.html#brrank-mine'));
    }
    if(i===12&&readable(12)){
+    const training=button(tiles,'مسار التدريب الهندسي لجهاز ECG',()=>{if(readable(12))openAtlasTool('./ecg-training.html')},'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="3" width="20" height="15" rx="2"/><path d="M4 11h4l2-5 3 10 2-5h5M8 21h8"/></svg>');
+    training.dataset.search=normalize('ECG تخطيط القلب التدريب الهندسي الأعطال الاختبار جهاز');
+    const trainingHint=node(training,'small','المكونات · محاكاة · أعطال · اختبار');
+    bindDeviceLanguage(training,()=>{syncDeviceButton(training,deviceText('مسار التدريب الهندسي لجهاز ECG','ECG Engineering Training (Arabic)'));trainingHint.textContent=deviceText('المكونات · محاكاة · أعطال · اختبار','Components · simulation · faults · assessment');});
     const simulationVideos=button(tiles,'فيديوهات المحاكاة',()=>openAtlasTool('./device-simulation-videos.html?rev=379'),'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3Z" fill="currentColor" stroke="none"/></svg>');
     simulationVideos.classList.add('bioSimulationVideosEntry');
     simulationVideos.dataset.search=normalize('فيديوهات المحاكاة فيديوهات شرح الأجهزة ECG ultrasound sonography X-ray pulse oximeter dialysis فيديو');

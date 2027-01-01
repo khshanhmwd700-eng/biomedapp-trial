@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const t=require('../docs/js/ecg-training.js');
+let s=t.newState();assert.equal(t.ready(s),false);assert.equal(t.passed(s),false);
+assert.deepEqual(t.normalize({read:[0,0,-1,'1',9],solved:[0,0,9],lab:{rate:999},exam:{answers:[0]}}),{read:[0],solved:[0],lab:null,exam:null});
+for(const p of t.ports)assert.equal(t.correctPort(p,p),true);
+assert.equal(t.correctPort('A','B'),false);assert.equal(t.correctPort('X','X'),false);
+for(const x of [0,.5,1,3,5.9]) for(const fault of [null,'lead','noise','drift'])assert.ok(Number.isFinite(t.sample(x,72,100,false,fault)));
+assert.notEqual(t.sample(.393,60,0,false,null),t.sample(.393,120,0,false,null));
+let noFilter=0,filtered=0;for(let i=0;i<200;i++){const x=i/60,clean=t.sample(x,72,0,false,null);noFilter+=Math.abs(t.sample(x,72,100,false,null)-clean);filtered+=Math.abs(t.sample(x,72,100,true,null)-clean)}assert.ok(filtered<noFilter*.3);assert.ok(noFilter>0);
+const key=t.questions.map(q=>q.ok);assert.equal(t.grade(key),8);
+const wrong=key.map(x=>(x+1)%3);assert.equal(t.grade(wrong),0);
+s.read=[0,1,2,3,4];s.lab={rate:72,noise:50,filtered:true,at:'2027-01-01T22:00:00Z'};s.solved=[0,1];s.exam={answers:key,at:'2027-01-01T22:00:00Z'};assert.equal(t.ready(s),false);assert.equal(t.passed(s),false);
+s.solved.push(2);assert.equal(t.ready(s),true);assert.equal(t.passed(s),true);assert.equal(t.passed(t.normalize(JSON.parse(JSON.stringify(s)))),true);
+s.exam.answers=wrong;assert.equal(t.passed(s),false);s.exam.answers=key.map((v,i)=>i<2?(v+1)%3:v);assert.equal(t.grade(s.exam.answers),6);assert.equal(t.passed(s),true);
+s.exam.answers=key.map((v,i)=>i<3?(v+1)%3:v);assert.equal(t.grade(s.exam.answers),5);assert.equal(t.passed(s),false);
+console.log('PASS: input matching, finite signal, rate and filter response, malformed storage normalization, prerequisites, grade thresholds, completion serialization');
