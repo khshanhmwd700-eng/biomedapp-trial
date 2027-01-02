@@ -118,6 +118,34 @@ function formatQualityDateLabel(val) {
     : missing;
 }
 
+// Refresh only exact obsolete bundled public descriptions. User-authored
+// department fields, items, accounts, and study records remain untouched.
+function refreshBundledDepartmentDescriptions(departments, defaults) {
+  if (!Array.isArray(departments) || !Array.isArray(defaults)) return departments;
+  const previous = {
+    imgproc: { note: [36, 2106464612], overview: [86, 1597544228] },
+    informatics: { note: [38, 752618680] }
+  };
+  const fingerprint = text => {
+    let h = 2166136261;
+    for (let i=0; i<text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619) >>> 0;
+    return h;
+  };
+  return departments.map(dept => {
+    const rules = typeof dept?.key === "string" && Object.hasOwn(previous, dept.key) ? previous[dept.key] : null;
+    const canonical = rules && defaults.find(d => d.key === dept.key);
+    if (!canonical) return dept;
+    let revised = dept;
+    for (const [field, [length, hash]] of Object.entries(rules)) {
+      const value = dept[field];
+      if (typeof value === "string" && value.length === length && fingerprint(value) === hash) {
+        revised = { ...revised, [field]: canonical[field] };
+      }
+    }
+    return revised;
+  });
+}
+
 function normalizeStore(raw) {
   const fallbackDepts =
     typeof DEFAULT_DEPARTMENTS !== "undefined" && Array.isArray(DEFAULT_DEPARTMENTS) && DEFAULT_DEPARTMENTS.length
@@ -148,7 +176,7 @@ function normalizeStore(raw) {
     ? raw.departments.filter((d) => typeof d?.key === "string" && d.key && !isReservedKey(d.key))
     : [];
   const hasExplicitDepartments = configured.length > 0;
-  const depts = hasExplicitDepartments ? configured : deepCloneSafe(fallbackDepts);
+  const depts = hasExplicitDepartments ? refreshBundledDepartmentDescriptions(configured, fallbackDepts) : deepCloneSafe(fallbackDepts);
   if (!hasExplicitDepartments) {
     // Recover the three bundled legacy sections without creating controls for arbitrary backup keys.
     const legacyDepartments = [
@@ -265,6 +293,9 @@ function resetLegacyPrivateStore() {
 }
 function publicLocalStore(data) {
   const safe = {...data};
+  if (Array.isArray(safe.departments) && typeof DEFAULT_DEPARTMENTS !== "undefined") {
+    safe.departments = refreshBundledDepartmentDescriptions(safe.departments, DEFAULT_DEPARTMENTS);
+  }
   for (const k of LEGACY_PRIVATE_FIELDS) safe[k] = [];
   // Legacy project access has been withdrawn by the server. Keep the bundled
   // public examples; never resurrect private previously cached project rows.
